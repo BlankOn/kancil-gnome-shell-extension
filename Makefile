@@ -17,8 +17,9 @@ UUID = $(shell tools/gen-distro.sh --print-uuid 2>/dev/null)
 EXT_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 EXT_FILES = extension.js indicator.js constants.js chatbot.js chatbotEndpoint.js taskbar.js \
 	translations.js touch-helper.js startButton.js searchProviders.js \
-	searchResults.js searchEngine.js powerIndicator.js kancilMode.js kancilClient.js preschool.js displayScale.js distro.js metadata.json \
-	contributors.py stylesheet.css lowspec-dialog.py praya-preferences.py distro.py assets locale
+	searchResults.js searchEngine.js powerIndicator.js kancilMode.js kancilClient.js preschool.js displayScale.js restScreen.js distro.js metadata.json \
+	contributors.py stylesheet.css lowspec-dialog.py praya-preferences.py distro.py assets locale \
+	kancil_control.py kancil-control-center.py
 
 # Install the working tree over the user's real installed extension, for
 # trying it in an actual desktop session. `make run` does not need this.
@@ -103,6 +104,17 @@ run-preschool:
 run-preschool-rdp:
 	@$(KANCIL_ENV) $(MAKE) run
 
+# The whole Kancil stack in a devkit window: a development kancild from
+# ../kancil-service (session bus, nothing installed, no enforcement), the
+# extension following it, and the Kancil Control Center (Praya menu, or a long
+# press on the child's name). Settings and the parent PIN persist in
+# .kancil-dev-state; delete it to start over with the setup wizard.
+KANCIL_SERVICE ?= $(abspath $(CURDIR)/../kancil-service)
+run-kancil:
+	@test -d "$(KANCIL_SERVICE)/kancil" || { echo "kancil-service not found at $(KANCIL_SERVICE)"; exit 1; }
+	@KANCIL_SERVICE_DIR="$(KANCIL_SERVICE)" KANCIL_STATE_DIR="$(CURDIR)/.kancil-dev-state" \
+		$(MAKE) run-mutter-devkit
+
 # Generate the variant files without building.
 distro-generic:
 	@$(MAKE) distro PRAYA_GENERIC=1
@@ -152,7 +164,7 @@ i18n: pot update-po build-mo
 # for the preferences/generator helpers. Requires a generated distro.js/py.
 test: distro
 	node --test
-	python3 -m unittest -v test_praya_preferences test_gen_distro test_gen_contributors test_praya_update_user
+	python3 -m unittest -v test_praya_preferences test_gen_distro test_gen_contributors test_praya_update_user test_kancil_control
 
 # Run the test suite against the generic variant.
 test-generic:
@@ -160,7 +172,7 @@ test-generic:
 	@$(MAKE) distro >/dev/null
 
 .PHONY: distro distro-generic contributors hooks run run-generic run-mutter-devkit \
-	run-mutter-devkit-generic run-preschool run-preschool-rdp \
+	run-mutter-devkit-generic run-preschool run-preschool-rdp run-kancil \
 	install-user install-user-generic \
 	install-system install-system-generic \
 	pot update-po build-mo i18n test test-generic

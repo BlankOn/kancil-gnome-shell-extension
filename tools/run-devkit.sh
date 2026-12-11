@@ -16,15 +16,29 @@ UUID="${UUID:-$("$REPO_DIR/tools/uuid.sh")}"
 source "$REPO_DIR/tools/dev-datahome.sh"
 
 SHELL_PID=""
+KANCILD_PID=""
 cleanup() {
 	trap - EXIT INT TERM
 	echo
 	echo "==> Shutting down"
 	[ -n "$SHELL_PID" ] && kill "$SHELL_PID" 2>/dev/null
+	[ -n "$KANCILD_PID" ] && kill "$KANCILD_PID" 2>/dev/null
 	wait 2>/dev/null
 	exit 0
 }
 trap cleanup EXIT INT TERM
+
+# `make run-kancil`: a development kancild (from KANCIL_SERVICE_DIR) on this
+# session bus, with its state kept in KANCIL_STATE_DIR. It counts time but
+# never stops apps or ends sessions (--no-enforce).
+if [ -n "${KANCIL_SERVICE_DIR:-}" ]; then
+	echo "==> Starting development kancild from $KANCIL_SERVICE_DIR"
+	(cd "$KANCIL_SERVICE_DIR" && exec python3 -m kancil.daemon --session --no-enforce \
+		--tick 2 --state-dir "$KANCIL_STATE_DIR") &
+	KANCILD_PID=$!
+	export PRAYA_KANCIL_BUS=session
+	sleep 1
+fi
 
 echo "==> Starting nested GNOME Shell (devkit)"
 gnome-shell --devkit --wayland &

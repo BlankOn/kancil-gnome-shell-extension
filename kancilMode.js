@@ -38,6 +38,10 @@ const UNMANAGED = Object.freeze({
     remainingSeconds: null,
     budgetSeconds: null,
     canUse: true,
+    onTimeUp: 'rest',
+    outsideHours: false,
+    appsTimeUp: [],
+    appRemaining: {},
 });
 
 function toCount(value) {
@@ -84,7 +88,26 @@ export function parseKancilStatus(raw) {
         remainingSeconds: toCount(data.remaining_seconds),
         budgetSeconds: limit === null ? null : limit + extra,
         canUse: data.can_use !== false,
+        onTimeUp: data.on_time_up === 'logout' ? 'logout' : 'rest',
+        outsideHours: data.within_allowed_hours === false,
+        // Apps whose own daily time is used up, and the time left of apps
+        // with their own limit (seconds).
+        appsTimeUp: Array.isArray(data.apps_time_up)
+            ? data.apps_time_up.filter(id => typeof id === 'string') : [],
+        appRemaining: parseAppRemaining(data.apps),
     };
+}
+
+function parseAppRemaining(apps) {
+    let result = {};
+    if (!apps || typeof apps !== 'object')
+        return result;
+    for (let [id, info] of Object.entries(apps)) {
+        let remaining = toCount(info?.remaining_seconds);
+        if (remaining !== null)
+            result[id] = remaining;
+    }
+    return result;
 }
 
 export function isPreschool(status) {
@@ -120,6 +143,10 @@ export function devOverrideStatus(getenv) {
         remainingSeconds: minutes === null ? null : minutes * 60,
         budgetSeconds: minutes === null ? null : minutes * 60,
         canUse: true,
+        onTimeUp: 'rest',
+        outsideHours: false,
+        appsTimeUp: [],
+        appRemaining: {},
     };
 }
 

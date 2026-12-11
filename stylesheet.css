@@ -817,3 +817,123 @@
 .praya-preschool-thumb:active {
     background-color: #EF9F27;
 }
+
+.praya-preschool-tile-badge {
+    color: #3C3489;
+}
+
+/* ---- Kancil time limits (restScreen.js) ---------------------------------- */
+
+.kancil-rest {
+    background-color: #26215C;
+}
+
+.kancil-rest-box {
+    spacing: 18px;
+}
+
+.kancil-rest-moon {
+    color: #CECBF6;
+}
+
+.kancil-rest-title {
+    color: #EEEDFE;
+    font-size: 2.4em;
+    font-weight: bold;
+}
+
+.kancil-rest-subtitle {
+    color: #AFA9EC;
+    font-size: 1.4em;
+    margin-bottom: 36px;
+}
+
+.kancil-parent-grant {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 18px 24px;
+    spacing: 12px;
+}
+
+.kancil-parent-grant-title {
+    color: #CECBF6;
+    font-size: 1em;
+}
+
+.kancil-pin-entry {
+    width: 220px;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 1.2em;
+}
+
+.kancil-grant-row {
+    spacing: 10px;
+}
+
+.kancil-grant-button {
+    background-color: #7F77DD;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: bold;
+}
+
+.kancil-grant-button:hover,
+.kancil-grant-button:focus {
+    background-color: #AFA9EC;
+    color: #26215C;
+}
+
+.kancil-grant-message {
+    color: #F7C1C1;
+    font-size: 0.9em;
+}
+
+.kancil-app-time-up-scrim {
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.kancil-app-time-up {
+    background-color: #2d2d2d;
+    border-radius: 28px;
+    padding: 32px 40px;
+    spacing: 14px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.kancil-app-time-up-title {
+    color: #ffffff;
+    font-size: 1.6em;
+    font-weight: bold;
+}
+
+.kancil-app-time-up-subtitle {
+    color: #D3D1C7;
+    font-size: 1.1em;
+}
+
+.kancil-ok-button {
+    background-color: #FAC775;
+    color: #633806;
+    border-radius: 999px;
+    padding: 10px 48px;
+    font-size: 1.2em;
+    font-weight: bold;
+    margin: 8px 0 12px 0;
+}
+
+.kancil-ok-button:hover,
+.kancil-ok-button:focus {
+    background-color: #FAEEDA;
+}
+
+.kancil-banner {
+    background-color: #FAC775;
+    color: #633806;
+    border-radius: 999px;
+    padding: 12px 28px;
+    font-size: 1.2em;
+    font-weight: bold;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}

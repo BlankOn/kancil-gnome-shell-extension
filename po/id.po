@@ -603,3 +603,399 @@ msgstr "Halo, %s"
 #: preschool.js
 msgid "Ask a grown-up to choose your apps"
 msgstr "Minta Ayah atau Bunda memilih aplikasimu"
+
+#: restScreen.js
+msgid "+%d min"
+msgstr "+%d menit"
+
+#: restScreen.js
+msgid "For parents: add more time"
+msgstr "Untuk Ayah/Bunda: tambah waktu"
+
+#: restScreen.js
+msgid "Parent PIN"
+msgstr "PIN orang tua"
+
+#: restScreen.js
+msgid "The Kancil service is not running."
+msgstr "Layanan Kancil tidak berjalan."
+
+#: restScreen.js
+msgid "Set a parent PIN in Kancil Control Center so only parents can add time."
+msgstr "Atur PIN orang tua di Kancil Control Center agar hanya orang tua yang bisa menambah waktu."
+
+#: restScreen.js
+msgid "Enter the parent PIN first."
+msgstr "Masukkan PIN orang tua dulu."
+
+#: restScreen.js
+msgid "Wrong PIN."
+msgstr "PIN salah."
+
+#: restScreen.js
+msgid "It is not playtime now"
+msgstr "Sekarang bukan waktu bermain"
+
+#: restScreen.js
+msgid "Time to rest"
+msgstr "Waktunya istirahat"
+
+#: restScreen.js
+msgid "Let's play again later"
+msgstr "Main lagi nanti, ya"
+
+#: restScreen.js
+msgid "Time for %s is up for today"
+msgstr "Waktu main %s sudah habis untuk hari ini"
+
+#: restScreen.js
+msgid "You can play with something else."
+msgstr "Kamu bisa main yang lain dulu."
+
+#: restScreen.js
+msgid "OK"
+msgstr "Oke"
+
+#: restScreen.js
+msgid "%s: %d minutes left"
+msgstr "%s: sisa %d menit"
+
+#: restScreen.js
+msgid "%d minutes of playtime left"
+msgstr "Waktu bermain tinggal %d menit"
+
+#: indicator.js
+msgid "Kancil Control Center"
+msgstr "Kancil Control Center"
+
+#: kancil-control-center.py
+msgid "%d h %d min"
+msgstr "%d j %d mnt"
+
+#: kancil-control-center.py
+msgid "%d min"
+msgstr "%d menit"
+
+#: kancil-control-center.py
+msgid "Mode"
+msgstr "Mode"
+
+#: kancil-control-center.py
+msgid "Preschool"
+msgstr "Prasekolah"
+
+#: kancil-control-center.py
+msgid "School"
+msgstr "Sekolah"
+
+#: kancil-control-center.py
+msgid "Search apps"
+msgstr "Cari aplikasi"
+
+#: kancil-control-center.py
+msgid "Earlier on home"
+msgstr "Lebih awal di beranda"
+
+#: kancil-control-center.py
+msgid "Later on home"
+msgstr "Lebih akhir di beranda"
+
+#: kancil-control-center.py
+msgid "No limit"
+msgstr "Tanpa batas"
+
+#: kancil-control-center.py
+msgid "Not today"
+msgstr "Tidak hari ini"
+
+#: kancil-control-center.py
+msgid "%d min a day"
+msgstr "%d menit sehari"
+
+#: kancil-control-center.py
+msgid "Daily time for this app"
+msgstr "Waktu harian untuk aplikasi ini"
+
+#: kancil-control-center.py
+msgid "Switch on the apps shown on the home screen, and put them in order."
+msgstr "Nyalakan aplikasi yang tampil di beranda, lalu atur urutannya."
+
+#: kancil-control-center.py
+msgid "All apps can be used; switch off the ones to block."
+msgstr "Semua aplikasi boleh dipakai; matikan yang ingin diblokir."
+
+#: kancil-control-center.py
+msgid "Position %d on home"
+msgstr "Urutan ke-%d di beranda"
+
+#: kancil-control-center.py
+msgid "Daily screen time"
+msgstr "Waktu layar harian"
+
+#: kancil-control-center.py
+msgid "Time counts while the screen is in use."
+msgstr "Waktu dihitung selama layar dipakai."
+
+#: kancil-control-center.py
+msgid "Limit daily screen time"
+msgstr "Batasi waktu layar harian"
+
+#: kancil-control-center.py
+msgid "Minutes per day"
+msgstr "Menit per hari"
+
+#: kancil-control-center.py
+msgid "Allowed hours"
+msgstr "Jam yang diizinkan"
+
+#: kancil-control-center.py
+msgid "Only at certain hours"
+msgstr "Hanya pada jam tertentu"
+
+#: kancil-control-center.py
+msgid "From"
+msgstr "Dari"
+
+#: kancil-control-center.py
+msgid "Until"
+msgstr "Sampai"
+
+#: kancil-control-center.py
+msgid "When time is up"
+msgstr "Saat waktu habis"
+
+#: kancil-control-center.py
+msgid "Then"
+msgstr "Lalu"
+
+#: kancil-control-center.py
+msgid "Show the rest screen"
+msgstr "Tampilkan layar istirahat"
+
+#: kancil-control-center.py
+msgid "Log out"
+msgstr "Keluar"
+
+#: kancil-control-center.py
+msgid "Today"
+msgstr "Hari ini"
+
+#: kancil-control-center.py
+msgid "Used today"
+msgstr "Terpakai hari ini"
+
+#: kancil-control-center.py
+msgid "Give extra time today"
+msgstr "Beri tambahan waktu hari ini"
+
+#: kancil-control-center.py
+msgid "Reset today's time"
+msgstr "Atur ulang waktu hari ini"
+
+#: kancil-control-center.py
+msgid "Reset"
+msgstr "Atur ulang"
+
+#: kancil-control-center.py
+msgid "%(used)s used, %(left)s left"
+msgstr "%(used)s terpakai, sisa %(left)s"
+
+#: kancil-control-center.py
+msgid "%s used"
+msgstr "%s terpakai"
+
+#: kancil-control-center.py
+msgid "%d minutes added for today."
+msgstr "%d menit ditambahkan untuk hari ini."
+
+#: kancil-control-center.py
+msgid "Today's time was reset."
+msgstr "Waktu hari ini sudah diatur ulang."
+
+#: kancil-control-center.py
+msgid "7 days"
+msgstr "7 hari"
+
+#: kancil-control-center.py
+msgid "30 days"
+msgstr "30 hari"
+
+#: kancil-control-center.py
+msgid "Refresh"
+msgstr "Muat ulang"
+
+#: kancil-control-center.py
+msgid "Screen time"
+msgstr "Waktu layar"
+
+#: kancil-control-center.py
+msgid "Left today"
+msgstr "Sisa hari ini"
+
+#: kancil-control-center.py
+msgid "Average a day"
+msgstr "Rata-rata sehari"
+
+#: kancil-control-center.py
+msgid "Apps"
+msgstr "Aplikasi"
+
+#: kancil-control-center.py
+msgid "Per day"
+msgstr "Per hari"
+
+#: kancil-control-center.py
+msgid "Time of day"
+msgstr "Jam dalam sehari"
+
+#: kancil-control-center.py
+msgid "No screen time yet."
+msgstr "Belum ada waktu layar."
+
+#: kancil-control-center.py
+msgid "Kancil service is not running"
+msgstr "Layanan Kancil tidak berjalan"
+
+#: kancil-control-center.py
+msgid "Install the kancil-service package, then try again."
+msgstr "Pasang paket kancil-service, lalu coba lagi."
+
+#: kancil-control-center.py
+msgid "Try again"
+msgstr "Coba lagi"
+
+#: kancil-control-center.py
+msgid "Enter the parent PIN to open Kancil Control Center."
+msgstr "Masukkan PIN orang tua untuk membuka Kancil Control Center."
+
+#: kancil-control-center.py
+msgid "Unlock"
+msgstr "Buka"
+
+#: kancil-control-center.py
+msgid "Welcome to Kancil"
+msgstr "Selamat datang di Kancil"
+
+#: kancil-control-center.py
+msgid "Set up how %s uses this computer. It takes a minute; you can change everything later."
+msgstr "Atur cara %s memakai komputer ini. Hanya sebentar, dan semuanya bisa diubah nanti."
+
+#: kancil-control-center.py
+msgid "How should the computer look for %s?"
+msgstr "Seperti apa tampilan komputer untuk %s?"
+
+#: kancil-control-center.py
+msgid "A very simple screen with big pictures. For about 3 to 6 years old."
+msgstr "Layar yang sangat sederhana dengan gambar besar. Untuk usia sekitar 3 sampai 6 tahun."
+
+#: kancil-control-center.py
+msgid "The normal desktop, with limits. For older children."
+msgstr "Desktop biasa, dengan batasan. Untuk anak yang lebih besar."
+
+#: kancil-control-center.py
+msgid "From now on, Kancil Control Center and extra time need this PIN. Use at least 4 characters, and keep it away from %s."
+msgstr "Mulai sekarang, Kancil Control Center dan tambahan waktu memerlukan PIN ini. Pakai minimal 4 karakter, dan jangan sampai diketahui %s."
+
+#: kancil-control-center.py
+msgid "New PIN"
+msgstr "PIN baru"
+
+#: kancil-control-center.py
+msgid "Repeat the PIN"
+msgstr "Ulangi PIN"
+
+#: kancil-control-center.py
+msgid "Back"
+msgstr "Kembali"
+
+#: kancil-control-center.py
+msgid "Finish"
+msgstr "Selesai"
+
+#: kancil-control-center.py
+msgid "Next"
+msgstr "Lanjut"
+
+#: kancil-control-center.py
+msgid "Choose at least one app for the home screen."
+msgstr "Pilih paling sedikit satu aplikasi untuk beranda."
+
+#: kancil-control-center.py
+msgid "Setup"
+msgstr "Penyiapan"
+
+#: kancil-control-center.py
+msgid "The PIN needs at least 4 characters."
+msgstr "PIN perlu paling sedikit 4 karakter."
+
+#: kancil-control-center.py
+msgid "The two PINs are not the same."
+msgstr "Kedua PIN tidak sama."
+
+#: kancil-control-center.py
+msgid "Kancil is set up."
+msgstr "Kancil sudah siap."
+
+#: kancil-control-center.py
+msgid "Dashboard"
+msgstr "Dasbor"
+
+#: kancil-control-center.py
+msgid "Security"
+msgstr "Keamanan"
+
+#: kancil-control-center.py
+msgid "Change the parent PIN"
+msgstr "Ganti PIN orang tua"
+
+#: kancil-control-center.py
+msgid "Change PIN"
+msgstr "Ganti PIN"
+
+#: kancil-control-center.py
+msgid "Forgot the PIN?"
+msgstr "Lupa PIN?"
+
+#: kancil-control-center.py
+msgid "In a terminal, with administrator rights, run: sudo kancilctl reset-pin. Then set a new one here."
+msgstr "Di terminal, dengan hak administrator, jalankan: sudo kancilctl reset-pin. Lalu atur PIN baru di sini."
+
+#: kancil-control-center.py
+msgid "Stop Kancil"
+msgstr "Hentikan Kancil"
+
+#: kancil-control-center.py
+msgid "Stop Kancil for this account"
+msgstr "Hentikan Kancil untuk akun ini"
+
+#: kancil-control-center.py
+msgid "Removes all limits. The history stays."
+msgstr "Menghapus semua batasan. Riwayat tetap tersimpan."
+
+#: kancil-control-center.py
+msgid "Stop"
+msgstr "Hentikan"
+
+#: kancil-control-center.py
+msgid "Parent PIN changed."
+msgstr "PIN orang tua sudah diganti."
+
+#: kancil-control-center.py
+msgid "Stop Kancil?"
+msgstr "Hentikan Kancil?"
+
+#: kancil-control-center.py
+msgid "All limits for this account are removed."
+msgstr "Semua batasan untuk akun ini akan dihapus."
+
+#: kancil-control-center.py
+msgid "Cancel"
+msgstr "Batal"
+
+#: kancil-control-center.py
+msgid "Enter the parent PIN again."
+msgstr "Masukkan PIN orang tua lagi."
+
+#: kancil-control-center.py
+msgid "Get started"
+msgstr "Mulai"

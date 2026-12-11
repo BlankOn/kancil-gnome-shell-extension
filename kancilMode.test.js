@@ -34,6 +34,10 @@ const PRESCHOOL_REPLY = JSON.stringify({
     used_seconds: 1200,
     remaining_seconds: 3000,
     can_use: true,
+    on_time_up: 'rest',
+    apps: {'tuxpaint.desktop': {limit_seconds: 600, remaining_seconds: 0},
+        'org.gnome.Calculator.desktop': {limit_seconds: 900, remaining_seconds: 300}},
+    apps_time_up: ['tuxpaint.desktop'],
 });
 
 test('parseKancilStatus reads a preschool reply', () => {
@@ -44,6 +48,10 @@ test('parseKancilStatus reads a preschool reply', () => {
         remainingSeconds: 3000,
         budgetSeconds: 4200,
         canUse: true,
+        onTimeUp: 'rest',
+        outsideHours: false,
+        appsTimeUp: ['tuxpaint.desktop'],
+        appRemaining: {'tuxpaint.desktop': 0, 'org.gnome.Calculator.desktop': 300},
     });
 });
 
@@ -100,6 +108,10 @@ test('devOverrideStatus reads the environment', () => {
         remainingSeconds: 1800,
         budgetSeconds: 1800,
         canUse: true,
+        onTimeUp: 'rest',
+        outsideHours: false,
+        appsTimeUp: [],
+        appRemaining: {},
     });
 
     assert.equal(devOverrideStatus(() => null), null);
@@ -178,4 +190,12 @@ test('scrollThumb', () => {
     // Overscroll is clamped.
     assert.deepEqual(scrollThumb(400, {value: 900, lower: 0, upper: 1000, pageSize: 500}),
         {size: 200, offset: 200});
+});
+
+test('on_time_up logout and junk per-app data', () => {
+    let status = parseKancilStatus({managed: true, mode: 'school', on_time_up: 'logout',
+        apps: {'a.desktop': {remaining_seconds: 'x'}, 'b.desktop': null}, apps_time_up: [1, 'b.desktop']});
+    assert.equal(status.onTimeUp, 'logout');
+    assert.deepEqual(status.appRemaining, {});
+    assert.deepEqual(status.appsTimeUp, ['b.desktop']);
 });

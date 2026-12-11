@@ -57,6 +57,8 @@ const TILE_ICON_SIZE = 96;
 // how long the list slides when a chevron is pressed.
 const SCROLLER_WIDTH = 64;
 const SCROLL_STEP_MS = 350;
+// Holding the child's name this long opens the Kancil Control Center.
+const PARENT_HOLD_MS = 1500;
 // A mouse-wheel notch glides this share of a row, over WHEEL_GLIDE_MS.
 const WHEEL_ROW_SHARE = 0.5;
 const WHEEL_GLIDE_MS = 220;
@@ -125,8 +127,10 @@ function settingsFor(schemaId) {
 // Home: the almost full-screen Praya panel with big app tiles
 // ---------------------------------------------------------------------------
 class PreschoolHome {
-    constructor({onLaunch}) {
+    constructor({onLaunch, onParentHold}) {
         this._onLaunch = onLaunch;
+        this._onParentHold = onParentHold;
+        this._timeUp = new Set();
         this._appIds = [];
         this._currentAppId = null;
         this._shown = false;
@@ -139,13 +143,22 @@ class PreschoolHome {
             opacity: 0,
         });
 
-        let header = new St.BoxLayout({style_class: 'praya-preschool-header'});
+        // The parent corner: a long press on the name opens the Kancil
+        // Control Center. A quick tap does nothing, so children do not
+        // stumble into it.
+        let header = new St.BoxLayout({
+            style_class: 'praya-preschool-header',
+            reactive: true,
+            x_align: Clutter.ActorAlign.START,
+        });
+        header.connect('event', (_actor, event) => this._onHeaderEvent(event));
         let avatar = new St.Bin({
             style_class: 'praya-preschool-avatar',
             child: new St.Icon({icon_name: 'face-smile-symbolic', icon_size: 48}),
             y_align: Clutter.ActorAlign.CENTER,
         });
         header.add_child(avatar);
+        this._avatar = avatar;
         let name = (GLib.get_real_name() || '').trim().split(/\s+/)[0];
         if (!name || name === 'Unknown')
             name = GLib.get_user_name();
@@ -207,6 +220,54 @@ class PreschoolHome {
             return;
         this._appIds = appIds;
         this._rebuild();
+    }
+
+    _onHeaderEvent(event) {
+        let type = event.type();
+        if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
+            this._cancelHold();
+            this._avatar.set_pivot_point(0.5, 0.5);
+            this._avatar.ease({
+                scale_x: 1.25, scale_y: 1.25,
+                duration: PARENT_HOLD_MS,
+                mode: Clutter.AnimationMode.LINEAR,
+            });
+            this._holdId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PARENT_HOLD_MS, () => {
+                this._holdId = 0;
+                this._cancelHold();
+                this._onParentHold?.();
+                return GLib.SOURCE_REMOVE;
+            });
+            return Clutter.EVENT_STOP;
+        }
+        if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END ||
+            type === Clutter.EventType.TOUCH_CANCEL || type === Clutter.EventType.LEAVE) {
+            this._cancelHold();
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _cancelHold() {
+        if (this._holdId) {
+            GLib.source_remove(this._holdId);
+            this._holdId = 0;
+        }
+        this._avatar.remove_all_transitions();
+        this._avatar.ease({scale_x: 1, scale_y: 1, duration: 150});
+    }
+
+    // Apps whose own time is used up today: shown asleep, not launched.
+    setTimeUp(appIds) {
+        let timeUp = new Set(appIds);
+        if (timeUp.size === this._timeUp.size && [...timeUp].every(id => this._timeUp.has(id)))
+            return;
+        this._timeUp = timeUp;
+        this._rebuild();
+    }
+
+    isTimeUp(appId) {
+        return this._timeUp.has(appId);
     }
 
     setCurrentApp(appId) {
@@ -517,10 +578,34 @@ class PreschoolHome {
         });
         label.clutter_text.set_ellipsize(3); // Pango.EllipsizeMode.END
         box.add_child(label);
-        tile.set_child(box);
+        // Tile content and, for time-up apps, a moon badge in the corner,
+        // layered so the badge does not push the icon around.
+        let layers = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            x_expand: true,
+            y_expand: true,
+        });
+        box.x_expand = true;
+        box.y_expand = true;
+        layers.add_child(box);
+        tile.set_child(layers);
         tile._appId = id;
         if (id === this._currentAppId)
             tile.add_style_class_name('current');
+        if (this._timeUp.has(id)) {
+            tile.add_style_class_name('time-up');
+            tile.opacity = 150;
+            let badge = new St.Icon({
+                icon_name: 'weather-clear-night-symbolic',
+                icon_size: 28,
+                style_class: 'praya-preschool-tile-badge',
+                x_align: Clutter.ActorAlign.END,
+                y_align: Clutter.ActorAlign.START,
+                x_expand: true,
+                y_expand: true,
+            });
+            layers.add_child(badge);
+        }
         connectClickHandler(tile, () => this._onLaunch(id));
         return tile;
     }
@@ -581,6 +666,10 @@ class PreschoolHome {
     }
 
     destroy() {
+        if (this._holdId) {
+            GLib.source_remove(this._holdId);
+            this._holdId = 0;
+        }
         this._endThumbDrag();
         Main.layoutManager.disconnect(this._monitorsId);
         Main.layoutManager.panelBox.disconnect(this._panelHeightId);
@@ -791,7 +880,10 @@ export class PreschoolMode {
         indicator._homeOverride = () => this._onLogo();
 
         this._setupTopBar();
-        this._home = new PreschoolHome({onLaunch: id => this._launch(id)});
+        this._home = new PreschoolHome({
+            onLaunch: id => this._launch(id),
+            onParentHold: () => this._ext.openKancilControlCenter(),
+        });
         this._applyLockdown();
         // Everything 150% bigger for small children (Settings → Displays →
         // Scale), put back when the mode ends.
@@ -822,6 +914,7 @@ export class PreschoolMode {
             return;
         this._status = status;
         this._home.setApps(homeAppIds(status));
+        this._home.setTimeUp(status.appsTimeUp ?? []);
         this._updateTime();
     }
 
@@ -1319,6 +1412,11 @@ export class PreschoolMode {
     }
 
     _launch(appId) {
+        // Its time for today is used up: say so instead of opening it.
+        if (this._home.isTimeUp(appId)) {
+            this._ext._kancilAppTimeUp?.show(appId);
+            return;
+        }
         let appSystem = Shell.AppSystem.get_default();
         let target = appSystem.lookup_app(appId);
         let current = this._currentApp();

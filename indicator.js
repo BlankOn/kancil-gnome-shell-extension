@@ -1815,6 +1815,21 @@ class PrayaIndicator extends PanelMenu.Button {
         menuBox.add_child(settingsItem);
         navItems.push(settingsItem);
 
+        // Kancil Control Center (parental controls), when kancild is there.
+        let kancilExt = Main.extensionManager.lookup(UUID)?.stateObj;
+        if (kancilExt?.kancilAvailable) {
+            let kancilItem = this._createMenuItem(_('Kancil Control Center'),
+                'preferences-system-parental-controls-symbolic', false);
+            kancilItem._hasChildren = false;
+            kancilItem._activateCallback = () => {
+                this._hidePanel();
+                kancilExt.openKancilControlCenter();
+            };
+            connectClickHandler(kancilItem, () => kancilItem._activateCallback());
+            menuBox.add_child(kancilItem);
+            navItems.push(kancilItem);
+        }
+
         // Praya Preferences item (opens preferences dialog)
         let prefsItem = this._createMenuItem(_('Praya Preferences'), 'preferences-other-symbolic', false);
         prefsItem._hasChildren = false;

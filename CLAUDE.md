@@ -115,6 +115,18 @@ which also enforces them. The extension only shapes the interface:
   opened from the logo; windows stay maximized and only one app runs at a time.
   Shortcuts that move, minimize, switch apps or open the overview are turned
   off while it is active and reset to their defaults when it ends.
+- **`restScreen.js`**: in both modes, the full-screen rest screen when the
+  day's time is up (the GNOME lock screen would not hold: the account password
+  is the child's), the card shown when one app's time is up, and the "minutes
+  left" banner. Parents add time there with the parent PIN.
+- **`kancil-control-center.py`** (with the pure **`kancil_control.py`**, tested
+  by `test_kancil_control.py`): the parents' GTK4/libadwaita app, run inside
+  the child's session from Praya's menu or a long press on the child's name.
+  First-run setup wizard, then a parent PIN (held by kancild, never the
+  account password); dashboard, apps with per-app limits, screen time,
+  security. `id.blankonlinux.KancilControlCenter.desktop` gives it a name.
+- The extension reports the app in front and idle time to kancild
+  (`ReportActivity`) for the per-app history and limits.
 - **`displayScale.js`**: while preschool is on, the display scale is set to
   150% (or the closest scale the screen mode supports) as a temporary Mutter
   configuration, never saved to `monitors.xml`, and put back afterwards.
@@ -132,4 +144,8 @@ or simply `make run-preschool` (devkit window) / `make run-preschool-rdp`
 (RDP), which set a default app list of twenty apps (override with
 `KANCIL_APPS=...` and `KANCIL_LIMIT_MINUTES=...`).
 
-The override is ignored whenever kancild is running.
+The override is ignored whenever kancild is running. To try the whole stack (real kancild
+on the session bus, PIN, Control Center, per-app limits, rest screen) without
+installing anything: `make run-kancil` (needs `../kancil-service`; state in
+`.kancil-dev-state`, delete it to see the setup wizard again). Anything that
+talks to such a development kancild needs `PRAYA_KANCIL_BUS=session`.

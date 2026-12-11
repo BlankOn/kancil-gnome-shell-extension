@@ -22,3 +22,6 @@ __pycache__/
 debian/praya-gnome-shell-extension/
 debian/praya-gnome-shell-extension-generic/
 debian/.debhelper/
+
+# make run-kancil: development kancild state
+/.kancil-dev-state/

@@ -32,6 +32,12 @@ import { PrayaTaskbar } from './taskbar.js';
 import { KancilClient } from './kancilClient.js';
 import { isPreschool } from './kancilMode.js';
 import { PreschoolMode } from './preschool.js';
+import {
+    KancilAppTimeUp,
+    KancilBanner,
+    KancilRestScreen,
+    minutesLeftText,
+} from './restScreen.js';
 import { connectClickHandler } from './touch-helper.js';
 import {
     POWER_INDICATOR_RETRY_MS,
@@ -230,7 +236,27 @@ export default class PrayaExtension extends Extension {
         // Kancil (children's mode): follow the mode kancild gives this user.
         this._preschool = new PreschoolMode(this);
         this._kancilLockdownChecked = false;
-        this._kancil = new KancilClient(status => this._onKancilStatus(status));
+        this._kancilBanner = new KancilBanner();
+        this._kancil = new KancilClient(status => this._onKancilStatus(status), {
+            onTimeWarning: seconds => this._kancilBanner.show(minutesLeftText(seconds)),
+            onAppTimeWarning: (app, seconds) =>
+                this._kancilBanner.show(minutesLeftText(seconds, app)),
+            // Only when it matters now: the app is open (kancild closes it).
+            // Opening it later is covered by AppBlocked and the home tiles.
+            onAppTimeUp: app => {
+                let running = Shell.AppSystem.get_default().lookup_app(app);
+                if (running && running.state !== Shell.AppState.STOPPED)
+                    this._kancilAppTimeUp?.show(app);
+            },
+            // A time-up app opened again is stopped again; say why.
+            onAppBlocked: app => {
+                if (this._kancil?.status.appsTimeUp.includes(app))
+                    this._kancilAppTimeUp?.show(app);
+            },
+        });
+        this._kancilRest = new KancilRestScreen(this._kancil);
+        this._kancilAppTimeUp = new KancilAppTimeUp(this._kancil);
+        this._onKancilStatus(this._kancil.status);
 
         // Only initialize posture features if enabled in config
         if (this._servicesConfig.posture) {
@@ -248,6 +274,13 @@ export default class PrayaExtension extends Extension {
     _onKancilStatus(status) {
         if (!this._preschool)
             return;
+        // Whole day used up (or outside the allowed hours): the rest screen,
+        // in either mode. kancild ends the session when it is not shown.
+        if (status.managed && !status.canUse)
+            this._kancilRest?.show(status.outsideHours);
+        else
+            this._kancilRest?.hide();
+
         if (isPreschool(status)) {
             this._preschool.enable(status);
             return;
@@ -259,6 +292,37 @@ export default class PrayaExtension extends Extension {
             PreschoolMode.restoreLeftoverLockdown();
         }
         this._kancilLockdownChecked = true;
+    }
+
+    // Kancil Control Center: the parents' settings and dashboard, a GTK app
+    // like Praya Preferences, run in this (the child's) session. It asks for
+    // the parent PIN once one is set.
+    get kancilAvailable() {
+        return Boolean(this._kancil?.serviceRunning || this._kancil?.status.managed);
+    }
+
+    openKancilControlCenter(page = null) {
+        if (this._kancilControlCenter)
+            return; // It is a unique app; a second start would just raise it.
+        let script = GLib.build_filenamev([this.path, 'kancil-control-center.py']);
+        try {
+            let launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
+            let waylandDisplay = GLib.getenv('WAYLAND_DISPLAY');
+            if (waylandDisplay)
+                launcher.setenv('WAYLAND_DISPLAY', waylandDisplay, true);
+            launcher.setenv('GDK_BACKEND', waylandDisplay ? 'wayland' : 'x11', true);
+            let argv = ['python3', script];
+            if (page)
+                argv.push(`--page=${page}`);
+            this._kancilControlCenter = launcher.spawnv(argv);
+            this._kancilControlCenter.wait_async(null, () => {
+                this._kancilControlCenter = null;
+                this._kancil?.refresh();
+            });
+        } catch (e) {
+            log(`Praya: Kancil: could not start the Control Center: ${e.message}`);
+            this._kancilControlCenter = null;
+        }
     }
 
     _loadServicesConfig() {
@@ -2410,6 +2474,16 @@ export default class PrayaExtension extends Extension {
 
         // Leave Kancil preschool mode before the panel pieces it hides and
         // reuses are torn down below.
+        this._kancilRest?.hide();
+        this._kancilRest = null;
+        this._kancilAppTimeUp?.hide();
+        this._kancilAppTimeUp = null;
+        this._kancilBanner?.hide();
+        this._kancilBanner = null;
+        if (this._kancilControlCenter) {
+            this._kancilControlCenter.force_exit();
+            this._kancilControlCenter = null;
+        }
         if (this._kancil) {
             this._kancil.destroy();
             this._kancil = null;

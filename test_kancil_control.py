@@ -1,0 +1,106 @@
+"""Unit tests for kancil_control.py (the Control Center's pure helpers)."""
+
+import datetime
+import unittest
+
+import kancil_control as kc
+
+
+class PolicyEditTest(unittest.TestCase):
+    def test_default_and_normalized(self):
+        p = kc.default_policy('preschool')
+        self.assertEqual(p['allowed_apps'], [])
+        self.assertEqual(kc.default_policy('school')['allowed_apps'], None)
+        n = kc.normalized_policy({'mode': 'school', 'colour': 'red', 'blocked_apps': None})
+        self.assertNotIn('colour', n)
+        self.assertEqual(n['blocked_apps'], [])
+        self.assertEqual(n['app_limits'], {})
+        self.assertEqual(kc.normalized_policy(None)['mode'], 'preschool')
+
+    def test_set_mode(self):
+        p = kc.set_mode(kc.default_policy('school'), 'preschool')
+        self.assertEqual(p['allowed_apps'], [])
+        p = kc.set_app_enabled(p, 'tuxpaint', True)
+        school = kc.set_mode(p, 'school')
+        self.assertIsNone(school['allowed_apps'])
+        with self.assertRaises(ValueError):
+            kc.set_mode(p, 'toddler')
+
+    def test_enable_in_preschool_uses_allow_list(self):
+        p = kc.default_policy('preschool')
+        p = kc.set_app_enabled(p, 'tuxpaint', True)
+        p = kc.set_app_enabled(p, 'gcompris.desktop', True)
+        self.assertEqual(p['allowed_apps'], ['tuxpaint.desktop', 'gcompris.desktop'])
+        self.assertTrue(kc.app_enabled(p, 'tuxpaint'))
+        self.assertFalse(kc.app_enabled(p, 'firefox'))
+        p = kc.set_app_enabled(p, 'tuxpaint', False)
+        self.assertEqual(p['allowed_apps'], ['gcompris.desktop'])
+
+    def test_enable_in_school_uses_block_list(self):
+        p = kc.default_policy('school')
+        p = kc.set_app_enabled(p, 'steam', False)
+        self.assertEqual(p['blocked_apps'], ['steam.desktop'])
+        self.assertFalse(kc.app_enabled(p, 'steam'))
+        self.assertTrue(kc.app_enabled(p, 'firefox'))
+        p = kc.set_app_enabled(p, 'steam', True)
+        self.assertEqual(p['blocked_apps'], [])
+
+    def test_move_app(self):
+        p = kc.default_policy('preschool')
+        for app in ['a', 'b', 'c']:
+            p = kc.set_app_enabled(p, app, True)
+        p = kc.move_app(p, 'c', -1)
+        self.assertEqual(p['allowed_apps'], ['a.desktop', 'c.desktop', 'b.desktop'])
+        p = kc.move_app(p, 'a', -1)  # already first
+        self.assertEqual(p['allowed_apps'][0], 'a.desktop')
+        p = kc.move_app(p, 'missing', 1)
+        self.assertEqual(len(p['allowed_apps']), 3)
+
+    def test_app_limits(self):
+        p = kc.set_app_limit(kc.default_policy(), 'tuxpaint', 30)
+        self.assertEqual(p['app_limits'], {'tuxpaint.desktop': 30})
+        p = kc.set_app_limit(p, 'tuxpaint', 0)
+        self.assertEqual(p['app_limits'], {'tuxpaint.desktop': 0})
+        p = kc.set_app_limit(p, 'tuxpaint', None)
+        self.assertEqual(p['app_limits'], {})
+        p = kc.set_app_limit(p, 'x', 99999)
+        self.assertEqual(p['app_limits']['x.desktop'], 24 * 60)
+
+
+class SmallHelpersTest(unittest.TestCase):
+    def test_hhmm(self):
+        self.assertEqual(kc.parse_hhmm('07:30'), (7, 30))
+        self.assertEqual(kc.hhmm(7, 5), '07:05')
+        for bad in ['24:00', '7', 'aa:bb', '07:60']:
+            with self.assertRaises(ValueError):
+                kc.parse_hhmm(bad)
+
+    def test_check_pin(self):
+        self.assertEqual(kc.check_pin('12', '12'), 'short')
+        self.assertEqual(kc.check_pin('1234', '1235'), 'mismatch')
+        self.assertIsNone(kc.check_pin('1234', '1234'))
+
+    def test_split_duration(self):
+        self.assertEqual(kc.split_duration(0), (0, 0))
+        self.assertEqual(kc.split_duration(89), (0, 1))
+        self.assertEqual(kc.split_duration(3900), (1, 5))
+        self.assertEqual(kc.split_duration(None), (0, 0))
+
+
+class DashboardDataTest(unittest.TestCase):
+    def test_day_series_fills_gaps(self):
+        report = {'days': {'2026-12-10': {'total': 600}, '2026-12-12': {'total': 1200}}}
+        series = kc.day_series(report, datetime.date(2026, 12, 12), 3)
+        self.assertEqual([(d.isoformat(), s) for d, s in series],
+                         [('2026-12-10', 600), ('2026-12-11', 0), ('2026-12-12', 1200)])
+        self.assertEqual(len(kc.day_series(None, datetime.date(2026, 12, 12), 7)), 7)
+
+    def test_top_apps(self):
+        apps = {'a': 10, 'b': 300, 'c': 200, '': 50, 'd': 0}
+        self.assertEqual(kc.top_apps(apps, limit=2), [('b', 300), ('c', 200), ('', 60)])
+        self.assertEqual(kc.top_apps({}), [])
+        self.assertEqual(kc.top_apps({'a': 5}), [('a', 5)])
+
+
+if __name__ == '__main__':
+    unittest.main()

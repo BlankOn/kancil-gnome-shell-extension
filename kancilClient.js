@@ -1,34 +1,50 @@
 /* kancilClient.js
  *
- * Reads the current user's Kancil status from kancild, the parental controls
- * system service (id.blankonlinux.Kancil on the system bus), and follows its
- * signals. The desktop only displays what kancild decides; limits are
- * enforced by kancild itself.
+ * Talks to kancild, the Kancil parental controls system service
+ * (id.blankonlinux.Kancil on the system bus):
+ *
+ *   - reads the current user's status and follows its signals;
+ *   - reports which app is in front and whether the user is idle, so kancild
+ *     can keep the detailed per-app history and per-app limits;
+ *   - offers the parent actions the rest screen needs (PIN unlock, extra
+ *     time).
+ *
+ * kancild enforces the limits; the desktop only shows them.
  *
  * When kancild is not installed, a development override from the environment
  * can stand in for it (see devOverrideStatus in kancilMode.js). It is ignored
  * whenever kancild is running, so it cannot be used to leave preschool mode.
+ * PRAYA_KANCIL_BUS=session talks to a development kancild on the session bus
+ * (`python3 -m kancil.daemon --session`).
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 
 import { devOverrideStatus, parseKancilStatus } from './kancilMode.js';
 
 const BUS_NAME = 'id.blankonlinux.Kancil';
 const OBJECT_PATH = '/id/blankonlinux/Kancil';
 const INTERFACE = 'id.blankonlinux.Kancil1';
-const CALL_TIMEOUT_MS = 5000;
+const CALL_TIMEOUT_MS = 30000;
 // Re-read the status this often while managed, so the time bar keeps moving
 // even between kancild's signals.
 const REFRESH_SECONDS = 30;
+// Activity reports: on every change, and at least this often (kancild drops
+// reports older than 90 s).
+const HEARTBEAT_SECONDS = 30;
+// No keyboard or pointer input for this long counts as idle.
+const IDLE_MS = 2 * 60 * 1000;
 
 export class KancilClient {
     /**
      * @param {function(object)} onStatus - called with the parsed status
      *   (see parseKancilStatus) whenever it may have changed
-     * @param {object} [hooks] - optional {onTimeWarning(secondsLeft), onTimeUp(), onAppBlocked(appId)}
+     * @param {object} [hooks] - optional {onTimeWarning(secondsLeft),
+     *   onTimeUp(), onAppTimeWarning(appId, secondsLeft), onAppTimeUp(appId),
+     *   onAppBlocked(appId)}
      */
     constructor(onStatus, hooks = {}) {
         this._onStatus = onStatus;
@@ -39,11 +55,14 @@ export class KancilClient {
         this._cancellable = new Gio.Cancellable();
         this._signalId = 0;
         this._refreshId = 0;
+        this._reporting = false;
 
+        let busType = GLib.getenv('PRAYA_KANCIL_BUS') === 'session'
+            ? Gio.BusType.SESSION : Gio.BusType.SYSTEM;
         try {
-            this._bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, null);
+            this._bus = Gio.bus_get_sync(busType, null);
         } catch (e) {
-            log(`Praya: Kancil: no system bus: ${e.message}`);
+            log(`Praya: Kancil: no bus: ${e.message}`);
             this._bus = null;
         }
 
@@ -77,20 +96,64 @@ export class KancilClient {
         return this._status;
     }
 
+    get user() {
+        return this._user;
+    }
+
+    get serviceRunning() {
+        return this._serviceRunning;
+    }
+
+    /** Call a kancild method; resolves with the unpacked reply. */
+    call(method, signature = null, values = [], replyType = null) {
+        return new Promise((resolve, reject) => {
+            if (!this._bus || !this._serviceRunning) {
+                reject(new Error('kancild is not running'));
+                return;
+            }
+            this._bus.call(BUS_NAME, OBJECT_PATH, INTERFACE, method,
+                signature ? new GLib.Variant(signature, values) : null,
+                replyType ? new GLib.VariantType(replyType) : null,
+                Gio.DBusCallFlags.NONE, CALL_TIMEOUT_MS, this._cancellable,
+                (conn, result) => {
+                    try {
+                        let reply = conn.call_finish(result);
+                        resolve(replyType ? reply.deepUnpack() : null);
+                    } catch (e) {
+                        if (e instanceof GLib.Error)
+                            Gio.DBusError.strip_remote_error(e);
+                        reject(e);
+                    }
+                });
+        });
+    }
+
+    async getAuthState() {
+        let [json] = await this.call('GetAuthState', null, [], '(s)');
+        return JSON.parse(json);
+    }
+
+    async unlock(pin) {
+        let [ok] = await this.call('Unlock', '(s)', [pin], '(b)');
+        return ok;
+    }
+
+    grantExtraTime(minutes) {
+        return this.call('GrantExtraTime', '(su)', [this._user, minutes]);
+    }
+
+    grantAppExtraTime(appId, minutes) {
+        return this.call('GrantAppExtraTime', '(ssu)', [this._user, appId, minutes]);
+    }
+
     refresh() {
         if (!this._bus || !this._serviceRunning)
             return;
-        this._bus.call(BUS_NAME, OBJECT_PATH, INTERFACE, 'GetStatus', null,
-            new GLib.VariantType('(s)'), Gio.DBusCallFlags.NONE,
-            CALL_TIMEOUT_MS, this._cancellable, (conn, result) => {
-                try {
-                    let [json] = conn.call_finish(result).deepUnpack();
-                    this._setStatus(parseKancilStatus(json));
-                } catch (e) {
-                    if (e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        return;
+        this.call('GetStatus', null, [], '(s)')
+            .then(([json]) => this._setStatus(parseKancilStatus(json)))
+            .catch(e => {
+                if (!(e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)))
                     log(`Praya: Kancil: GetStatus failed: ${e.message}`);
-                }
             });
     }
 
@@ -103,6 +166,7 @@ export class KancilClient {
 
     _setStatus(status) {
         this._status = status;
+        this._syncReporting();
         try {
             this._onStatus(status);
         } catch (e) {
@@ -111,8 +175,8 @@ export class KancilClient {
     }
 
     _onSignal(name, params) {
-        let args = params.deepUnpack();
-        if (args[0] !== this._user)
+        let args = params ? params.deepUnpack() : [];
+        if (name !== 'AuthChanged' && args[0] !== this._user)
             return;
 
         try {
@@ -120,6 +184,10 @@ export class KancilClient {
                 this._hooks.onTimeWarning?.(args[1]);
             else if (name === 'TimeUp')
                 this._hooks.onTimeUp?.();
+            else if (name === 'AppTimeWarning')
+                this._hooks.onAppTimeWarning?.(args[1], args[2]);
+            else if (name === 'AppTimeUp')
+                this._hooks.onAppTimeUp?.(args[1]);
             else if (name === 'AppBlocked')
                 this._hooks.onAppBlocked?.(args[1]);
         } catch (e) {
@@ -128,7 +196,72 @@ export class KancilClient {
         this.refresh();
     }
 
+    // ---- activity reports ----------------------------------------------------
+
+    _syncReporting() {
+        let want = this._serviceRunning && this._status.managed;
+        if (want && !this._reporting)
+            this._startReporting();
+        else if (!want && this._reporting)
+            this._stopReporting();
+    }
+
+    _startReporting() {
+        this._reporting = true;
+        this._idle = false;
+        this._tracker = Shell.WindowTracker.get_default();
+        this._focusAppId = this._tracker.connect('notify::focus-app', () => this._report());
+        this._idleMonitor = global.backend.get_core_idle_monitor();
+        this._armIdleWatch();
+        this._heartbeatId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, HEARTBEAT_SECONDS, () => {
+            this._report();
+            return GLib.SOURCE_CONTINUE;
+        });
+        this._report();
+    }
+
+    _armIdleWatch() {
+        this._idleWatchId = this._idleMonitor.add_idle_watch(IDLE_MS, () => {
+            this._idleWatchId = 0;
+            this._idle = true;
+            this._report();
+            this._activeWatchId = this._idleMonitor.add_user_active_watch(() => {
+                this._activeWatchId = 0;
+                this._idle = false;
+                this._report();
+                this._armIdleWatch();
+            });
+        });
+    }
+
+    _stopReporting() {
+        this._reporting = false;
+        if (this._focusAppId) {
+            this._tracker.disconnect(this._focusAppId);
+            this._focusAppId = 0;
+        }
+        for (let key of ['_idleWatchId', '_activeWatchId']) {
+            if (this[key]) {
+                this._idleMonitor.remove_watch(this[key]);
+                this[key] = 0;
+            }
+        }
+        if (this._heartbeatId) {
+            GLib.source_remove(this._heartbeatId);
+            this._heartbeatId = 0;
+        }
+    }
+
+    _report() {
+        if (!this._reporting)
+            return;
+        let appId = this._tracker.focus_app?.get_id() ?? '';
+        this.call('ReportActivity', '(sb)', [appId, this._idle])
+            .catch(e => log(`Praya: Kancil: ReportActivity failed: ${e.message}`));
+    }
+
     destroy() {
+        this._stopReporting();
         this._cancellable.cancel();
         if (this._refreshId) {
             GLib.source_remove(this._refreshId);
