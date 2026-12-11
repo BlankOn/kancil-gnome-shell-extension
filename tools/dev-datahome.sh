@@ -26,6 +26,11 @@ link_through() {
 	done
 }
 
+# A previous run may still be up (frozen, started twice, killed without
+# cleaning up). Stop it before its data home is replaced under it.
+source "$REPO_DIR/tools/dev-cleanup.sh"
+praya_dev_cleanup
+
 rm -rf "$DEV_DATA_HOME"
 link_through "$REAL_DATA_HOME" "$DEV_DATA_HOME" gnome-shell
 link_through "$REAL_DATA_HOME/gnome-shell" "$DEV_DATA_HOME/gnome-shell" extensions

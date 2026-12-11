@@ -76,6 +76,11 @@ make test-generic
 make distro / distro-generic
 ```
 
+`make run` and `make run-mutter-devkit` first stop anything a previous run
+left behind (its shell, the devkit viewer, gnome-remote-desktop, the RDP
+client and apps opened inside), via **`tools/dev-cleanup.sh`**, so a frozen or
+doubled-up run never leaves the next one blank.
+
 Always run `make distro` (or `distro-generic`) before the `run*`/`install*`/
 `test*` targets; they depend on it. Debian builds two binary packages
 (`praya-gnome-shell-extension` and `praya-gnome-shell-extension-generic`) from

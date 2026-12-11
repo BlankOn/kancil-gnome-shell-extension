@@ -34,7 +34,9 @@ source "$REPO_DIR/tools/dev-datahome.sh"
 # this script has exited.
 LOCK="${XDG_RUNTIME_DIR:-/tmp}/praya-run-rdp.lock"
 exec {LOCKFD}>"$LOCK"
-if ! flock -n "$LOCKFD"; then
+# dev-datahome.sh has just stopped any previous run; give its script a moment
+# to finish exiting and release the lock.
+if ! flock -w 15 "$LOCKFD"; then
 	echo "!!! Another $(basename "$0") is already running."
 	echo "!!! Stop it first - gnome-remote-desktop config is per-user and global,"
 	echo "!!! so a second session would break the one you are already using."
