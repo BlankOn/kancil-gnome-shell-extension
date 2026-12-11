@@ -595,3 +595,11 @@ msgstr "Kunci API (opsional)"
 
 #~ msgid "Disable a few features"
 #~ msgstr "Nonaktifkan beberapa fitur"
+
+#: preschool.js
+msgid "Hi, %s"
+msgstr "Halo, %s"
+
+#: preschool.js
+msgid "Ask a grown-up to choose your apps"
+msgstr "Minta Ayah atau Bunda memilih aplikasimu"

@@ -29,6 +29,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { _ } from './translations.js';
 import { PrayaIndicator } from './indicator.js';
 import { PrayaTaskbar } from './taskbar.js';
+import { KancilClient } from './kancilClient.js';
+import { isPreschool } from './kancilMode.js';
+import { PreschoolMode } from './preschool.js';
 import { connectClickHandler } from './touch-helper.js';
 import {
     POWER_INDICATOR_RETRY_MS,
@@ -224,6 +227,11 @@ export default class PrayaExtension extends Extension {
         this._autoCloseTimeoutId = null;
         this._autoCloseTolerance = 0.1; // Cancel auto-close if score exceeds this
 
+        // Kancil (children's mode): follow the mode kancild gives this user.
+        this._preschool = new PreschoolMode(this);
+        this._kancilLockdownChecked = false;
+        this._kancil = new KancilClient(status => this._onKancilStatus(status));
+
         // Only initialize posture features if enabled in config
         if (this._servicesConfig.posture) {
             // Setup D-Bus connection for posture status
@@ -235,6 +243,22 @@ export default class PrayaExtension extends Extension {
             // Start posture polling loop (similar to Praya Preferences)
             this._startPosturePolling();
         }
+    }
+
+    _onKancilStatus(status) {
+        if (!this._preschool)
+            return;
+        if (isPreschool(status)) {
+            this._preschool.enable(status);
+            return;
+        }
+        if (this._preschool.active) {
+            this._preschool.disable();
+        } else if (!this._kancilLockdownChecked) {
+            // A shell that stopped mid-preschool may have left shortcuts off.
+            PreschoolMode.restoreLeftoverLockdown();
+        }
+        this._kancilLockdownChecked = true;
     }
 
     _loadServicesConfig() {
@@ -1031,6 +1055,9 @@ export default class PrayaExtension extends Extension {
                 if ((symbol === Clutter.KEY_Alt_L || symbol === Clutter.KEY_Alt_R) &&
                     this._altTapState === 'pressed') {
                     this._altTapState = null;
+                    // No overview for preschool children.
+                    if (this._preschool?.active)
+                        return Clutter.EVENT_PROPAGATE;
                     // Close our panel first: it holds a modal grab, and letting
                     // the overview stack its own on top leaves Praya lingering
                     // behind it.
@@ -2004,6 +2031,9 @@ export default class PrayaExtension extends Extension {
         this._stageMotionId = global.stage.connect('captured-event', (actor, event) => {
             if (event.type() !== Clutter.EventType.MOTION)
                 return Clutter.EVENT_PROPAGATE;
+            // The calendar and quick settings are hidden in preschool mode.
+            if (this._preschool?.active)
+                return Clutter.EVENT_PROPAGATE;
 
             let [px, py] = event.get_coords();
 
@@ -2376,6 +2406,17 @@ export default class PrayaExtension extends Extension {
         // dead keyboard.
         if (this._indicator) {
             this._indicator._releaseKeyboard();
+        }
+
+        // Leave Kancil preschool mode before the panel pieces it hides and
+        // reuses are torn down below.
+        if (this._kancil) {
+            this._kancil.destroy();
+            this._kancil = null;
+        }
+        if (this._preschool) {
+            this._preschool.disable();
+            this._preschool = null;
         }
 
         // Stop config file monitors

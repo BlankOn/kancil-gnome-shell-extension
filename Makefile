@@ -17,7 +17,7 @@ UUID = $(shell tools/gen-distro.sh --print-uuid 2>/dev/null)
 EXT_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 EXT_FILES = extension.js indicator.js constants.js chatbot.js chatbotEndpoint.js taskbar.js \
 	translations.js touch-helper.js startButton.js searchProviders.js \
-	searchResults.js searchEngine.js powerIndicator.js distro.js metadata.json \
+	searchResults.js searchEngine.js powerIndicator.js kancilMode.js kancilClient.js preschool.js displayScale.js distro.js metadata.json \
 	contributors.py stylesheet.css lowspec-dialog.py praya-preferences.py distro.py assets locale
 
 # Install the working tree over the user's real installed extension, for
@@ -74,6 +74,34 @@ run-mutter-devkit: distro build-mo
 # Generic variant of run-mutter-devkit.
 run-mutter-devkit-generic:
 	@$(MAKE) run-mutter-devkit PRAYA_GENERIC=1
+
+# Kancil preschool mode without kancild, through its development override
+# (see kancilClient.js). Override the app list or the limit on the command
+# line, e.g. `make run-preschool KANCIL_LIMIT_MINUTES=5`.
+# Twenty apps, enough for home to scroll. Written space-separated so it can
+# span lines; joined with commas below.
+KANCIL_APP_LIST ?= org.gnome.Calculator org.gnome.clocks org.gnome.Characters \
+	org.gnome.Weather org.gnome.Snapshot org.gnome.Loupe org.gnome.Maps \
+	ca.vtrlx.Parchment org.gnome.Sudoku io.github.bgrabitmap.LazPaint \
+	org.kde.krita org.gnome.Rhythmbox3 org.gnome.Calendar org.gnome.Contacts \
+	org.gnome.font-viewer org.gnome.TextEditor org.gnome.Papers \
+	io.github.vallabhvidy.CubeTimer io.github.amit9838.mousam com.github.hugolabe.Wike
+_kancil_comma := ,
+_kancil_empty :=
+_kancil_space := $(_kancil_empty) $(_kancil_empty)
+KANCIL_APPS ?= $(subst $(_kancil_space),$(_kancil_comma),$(strip $(KANCIL_APP_LIST)))
+KANCIL_LIMIT_MINUTES ?= 45
+KANCIL_ENV = PRAYA_KANCIL_MODE=preschool PRAYA_KANCIL_APPS=$(KANCIL_APPS) \
+	PRAYA_KANCIL_LIMIT_MINUTES=$(KANCIL_LIMIT_MINUTES)
+
+# Preschool in a devkit window (the default), or over RDP. GNOME turns all
+# animations off during remote-desktop sessions, so use the devkit one to see
+# them.
+run-preschool:
+	@$(KANCIL_ENV) $(MAKE) run-mutter-devkit
+
+run-preschool-rdp:
+	@$(KANCIL_ENV) $(MAKE) run
 
 # Generate the variant files without building.
 distro-generic:
@@ -132,6 +160,7 @@ test-generic:
 	@$(MAKE) distro >/dev/null
 
 .PHONY: distro distro-generic contributors hooks run run-generic run-mutter-devkit \
-	run-mutter-devkit-generic install-user install-user-generic \
+	run-mutter-devkit-generic run-preschool run-preschool-rdp \
+	install-user install-user-generic \
 	install-system install-system-generic \
 	pot update-po build-mo i18n test test-generic

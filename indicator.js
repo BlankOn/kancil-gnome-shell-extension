@@ -119,6 +119,10 @@ class PrayaIndicator extends PanelMenu.Button {
         // Multi-monitor support - track which monitor the panel is on
         this._currentMonitor = null;
 
+        // Set by Kancil preschool mode (preschool.js): the start button and
+        // the Super key then open its home view instead of this panel.
+        this._homeOverride = null;
+
         // Delay initial load to ensure shell is ready (1 second)
         this._loadAppsTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
             this._loadApplicationsData();
@@ -133,7 +137,8 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Connect hover handler to show panel (only if enabled in config)
         this.connect('enter-event', () => {
-            if (!this._mainMenuHoverActivate) return Clutter.EVENT_PROPAGATE;
+            if (!this._mainMenuHoverActivate || this._homeOverride)
+                return Clutter.EVENT_PROPAGATE;
             if (this._hoverTimeoutId) {
                 GLib.source_remove(this._hoverTimeoutId);
                 this._hoverTimeoutId = null;
@@ -146,6 +151,10 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Click/touch handler for indicator button
         let onIndicatorClick = () => {
+            if (this._homeOverride) {
+                this._homeOverride();
+                return;
+            }
             // Cancel any pending hide timeout
             if (this._hoverTimeoutId) {
                 GLib.source_remove(this._hoverTimeoutId);
@@ -195,6 +204,10 @@ class PrayaIndicator extends PanelMenu.Button {
     }
 
     _applyStartButtonConfig() {
+        // Preschool mode always shows the BlankOn logo; the setting applies
+        // again when the mode ends.
+        if (this._homeOverride)
+            return;
         let cfg = normalizeStartButtonConfig(
             (this._servicesConfig && this._servicesConfig.startButton) || {}
         );
@@ -728,6 +741,10 @@ class PrayaIndicator extends PanelMenu.Button {
     }
 
     _togglePanel() {
+        if (this._homeOverride) {
+            this._homeOverride();
+            return;
+        }
         if (this._panelVisible) {
             this._hidePanel();
         } else {

@@ -1,0 +1,181 @@
+/* kancilMode.test.js
+ *
+ * Unit tests for the pure Kancil helpers. Run with `node --test` or
+ * `make test`.
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    TILE_COLORS,
+    devOverrideStatus,
+    homeAppIds,
+    pickScale,
+    rescaledPositions,
+    scrollThumb,
+    homeColumns,
+    isPreschool,
+    parseKancilStatus,
+    remainingFraction,
+    tileColors,
+    timeLevel,
+} from './kancilMode.js';
+
+const PRESCHOOL_REPLY = JSON.stringify({
+    user: 'ani',
+    managed: true,
+    mode: 'preschool',
+    allowed_apps: ['org.gnome.Calculator.desktop', 'tuxpaint.desktop'],
+    blocked_apps: [],
+    daily_limit_seconds: 3600,
+    extra_seconds: 600,
+    used_seconds: 1200,
+    remaining_seconds: 3000,
+    can_use: true,
+});
+
+test('parseKancilStatus reads a preschool reply', () => {
+    assert.deepEqual(parseKancilStatus(PRESCHOOL_REPLY), {
+        managed: true,
+        mode: 'preschool',
+        allowedApps: ['org.gnome.Calculator.desktop', 'tuxpaint.desktop'],
+        remainingSeconds: 3000,
+        budgetSeconds: 4200,
+        canUse: true,
+    });
+});
+
+test('parseKancilStatus falls back to unmanaged on anything odd', () => {
+    for (let raw of [null, '', '{broken', '[]', '{"managed": false}',
+        '{"managed": true, "mode": "toddler"}', 42]) {
+        let status = parseKancilStatus(raw);
+        assert.equal(status.managed, false, `for ${raw}`);
+        assert.equal(status.canUse, true);
+        assert.equal(isPreschool(status), false);
+    }
+});
+
+test('parseKancilStatus handles no limit and junk numbers', () => {
+    let status = parseKancilStatus({
+        managed: true, mode: 'school', allowed_apps: null,
+        daily_limit_seconds: null, remaining_seconds: null, can_use: true,
+    });
+    assert.equal(status.budgetSeconds, null);
+    assert.equal(status.remainingSeconds, null);
+    assert.equal(status.allowedApps, null);
+
+    let junk = parseKancilStatus({
+        managed: true, mode: 'school', daily_limit_seconds: 'x',
+        remaining_seconds: -5, allowed_apps: ['ok.desktop', 3, ''],
+    });
+    assert.equal(junk.budgetSeconds, null);
+    assert.equal(junk.remainingSeconds, null);
+    assert.deepEqual(junk.allowedApps, ['ok.desktop']);
+});
+
+test('can_use false is kept', () => {
+    let status = parseKancilStatus({managed: true, mode: 'school', can_use: false});
+    assert.equal(status.canUse, false);
+});
+
+test('isPreschool', () => {
+    assert.equal(isPreschool(parseKancilStatus(PRESCHOOL_REPLY)), true);
+    assert.equal(isPreschool({managed: true, mode: 'school'}), false);
+    assert.equal(isPreschool(null), false);
+});
+
+test('devOverrideStatus reads the environment', () => {
+    let env = {
+        PRAYA_KANCIL_MODE: 'preschool',
+        PRAYA_KANCIL_APPS: ' org.gnome.Calculator , tuxpaint.desktop,, ',
+        PRAYA_KANCIL_LIMIT_MINUTES: '30',
+    };
+    let status = devOverrideStatus(key => env[key] ?? null);
+    assert.deepEqual(status, {
+        managed: true,
+        mode: 'preschool',
+        allowedApps: ['org.gnome.Calculator.desktop', 'tuxpaint.desktop'],
+        remainingSeconds: 1800,
+        budgetSeconds: 1800,
+        canUse: true,
+    });
+
+    assert.equal(devOverrideStatus(() => null), null);
+    assert.equal(devOverrideStatus(key => (key === 'PRAYA_KANCIL_MODE' ? 'other' : null)), null);
+    let noLimit = devOverrideStatus(key => (key === 'PRAYA_KANCIL_MODE' ? 'school' : null));
+    assert.equal(noLimit.budgetSeconds, null);
+    assert.equal(noLimit.allowedApps, null);
+});
+
+test('remainingFraction and timeLevel', () => {
+    assert.equal(remainingFraction(null), null);
+    assert.equal(remainingFraction({budgetSeconds: null, remainingSeconds: null}), null);
+    assert.equal(remainingFraction({budgetSeconds: 0, remainingSeconds: 0}), 0);
+    assert.equal(remainingFraction({budgetSeconds: 100, remainingSeconds: 50}), 0.5);
+    assert.equal(remainingFraction({budgetSeconds: 100, remainingSeconds: 500}), 1);
+
+    assert.equal(timeLevel(null), 'ok');
+    assert.equal(timeLevel(0.9), 'ok');
+    assert.equal(timeLevel(0.25), 'low');
+    assert.equal(timeLevel(0.1), 'very-low');
+    assert.equal(timeLevel(0), 'very-low');
+});
+
+test('tileColors cycles through the palette', () => {
+    assert.deepEqual(tileColors(0), TILE_COLORS[0]);
+    assert.deepEqual(tileColors(TILE_COLORS.length + 2), TILE_COLORS[2]);
+    assert.deepEqual(tileColors(-1), TILE_COLORS[TILE_COLORS.length - 1]);
+});
+
+test('homeColumns keeps tiles big', () => {
+    assert.equal(homeColumns(0), 1);
+    assert.equal(homeColumns(150), 1);
+    assert.equal(homeColumns(800), 4);
+    assert.equal(homeColumns(1900), 5);
+    assert.equal(homeColumns(NaN), 1);
+});
+
+test('homeAppIds normalizes and deduplicates', () => {
+    assert.deepEqual(homeAppIds({allowedApps: ['a', 'a.desktop', 'b.desktop']}),
+        ['a.desktop', 'b.desktop']);
+    assert.deepEqual(homeAppIds({allowedApps: null}), []);
+    assert.deepEqual(homeAppIds(null), []);
+});
+
+test('pickScale picks the supported scale closest to 150%', () => {
+    assert.equal(pickScale([1, 1.25, 1.3333333730697632, 1.5, 2]), 1.5);
+    assert.equal(pickScale([1, 1.25, 1.3333333730697632]), 1.3333333730697632);
+    assert.equal(pickScale([1, 1.25, 1.75, 2]), 1.25);
+    assert.equal(pickScale([1]), 1);
+    assert.equal(pickScale([]), null);
+    assert.equal(pickScale(null), null);
+    assert.equal(pickScale([1, 2], 1.5), 1);
+});
+
+test('rescaledPositions keeps monitors side by side', () => {
+    assert.deepEqual(rescaledPositions(
+        [{x: 0, y: 0, scale: 1}, {x: 1920, y: 0, scale: 1}], [1.5, 1.5]),
+    [{x: 0, y: 0}, {x: 1280, y: 0}]);
+    assert.deepEqual(rescaledPositions(
+        [{x: 0, y: 0, scale: 1.5}, {x: 0, y: 720, scale: 1.5}], [1, 1]),
+    [{x: 0, y: 0}, {x: 0, y: 1080}]);
+});
+
+test('scrollThumb', () => {
+    assert.equal(scrollThumb(400, {value: 0, lower: 0, upper: 500, pageSize: 500}), null);
+    assert.equal(scrollThumb(0, {value: 0, lower: 0, upper: 1000, pageSize: 500}), null);
+    assert.deepEqual(scrollThumb(400, {value: 0, lower: 0, upper: 1000, pageSize: 500}),
+        {size: 200, offset: 0});
+    assert.deepEqual(scrollThumb(400, {value: 500, lower: 0, upper: 1000, pageSize: 500}),
+        {size: 200, offset: 200});
+    assert.deepEqual(scrollThumb(400, {value: 250, lower: 0, upper: 1000, pageSize: 500}),
+        {size: 200, offset: 100});
+    // Very long list: the thumb keeps a usable size.
+    assert.deepEqual(scrollThumb(400, {value: 0, lower: 0, upper: 100000, pageSize: 500}),
+        {size: 48, offset: 0});
+    // Overscroll is clamped.
+    assert.deepEqual(scrollThumb(400, {value: 900, lower: 0, upper: 1000, pageSize: 500}),
+        {size: 200, offset: 200});
+});

@@ -98,3 +98,38 @@ the same source via `debian/install-extension.sh`.
   plus the BlankOn updater and gschema override. It then refreshes the
   per-user copy, which GNOME Shell prefers over the system one. The next
   package upgrade overwrites these files.
+
+## Kancil (children's mode)
+
+Kancil is Praya for children. The mode of each child account (`preschool` or
+`school`) and its limits come from **kancild**, a separate root system service
+(`id.blankonlinux.Kancil` on the system bus, repository `kancil-service`),
+which also enforces them. The extension only shapes the interface:
+
+- **`kancilMode.js`**: pure helpers (status parsing, time bar, tile colours),
+  tested by `kancilMode.test.js`.
+- **`kancilClient.js`**: reads `GetStatus` and follows kancild's signals.
+- **`preschool.js`**: preschool mode. Bigger top bar with the BlankOn logo,
+  app name and big close button, sun-to-moon time bar and volume; the Praya
+  panel becomes an almost full-screen home of big tiles, shown at start and
+  opened from the logo; windows stay maximized and only one app runs at a time.
+  Shortcuts that move, minimize, switch apps or open the overview are turned
+  off while it is active and reset to their defaults when it ends.
+- **`displayScale.js`**: while preschool is on, the display scale is set to
+  150% (or the closest scale the screen mode supports) as a temporary Mutter
+  configuration, never saved to `monitors.xml`, and put back afterwards.
+
+Without kancild (development), set the mode through the environment of the
+shell, for example in a nested or headless test shell:
+
+```
+PRAYA_KANCIL_MODE=preschool \
+PRAYA_KANCIL_APPS=org.gnome.Calculator,org.gnome.clocks \
+PRAYA_KANCIL_LIMIT_MINUTES=45 make run
+```
+
+or simply `make run-preschool` (devkit window) / `make run-preschool-rdp`
+(RDP), which set a default app list of twenty apps (override with
+`KANCIL_APPS=...` and `KANCIL_LIMIT_MINUTES=...`).
+
+The override is ignored whenever kancild is running.

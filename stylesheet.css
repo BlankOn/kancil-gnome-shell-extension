@@ -603,3 +603,217 @@
     color: #ffffff;
 }
 
+
+/* ---- Kancil preschool mode (preschool.js) ---------------------------- */
+
+#panel.praya-preschool {
+    /* Preschool also sets the display to 150%, so this ends up 66 px. */
+    height: 44px;
+}
+
+.praya-preschool-logo {
+    height: 22px;
+    width: 110px;
+    margin: 0 6px;
+}
+
+.praya-preschool-app-box {
+    spacing: 10px;
+    padding: 0 10px;
+}
+
+.praya-preschool-app-label {
+    color: #F1EFE8;
+    font-size: 1em;
+    font-weight: bold;
+}
+
+.praya-preschool-close {
+    background-color: #E24B4A;
+    color: #FCEBEB;
+    border-radius: 999px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0 4px 0 8px;
+}
+
+.praya-preschool-close:hover,
+.praya-preschool-close:focus {
+    background-color: #F09595;
+    color: #501313;
+}
+
+.praya-preschool-right {
+    spacing: 14px;
+    padding: 0 8px;
+}
+
+.praya-preschool-time {
+    spacing: 8px;
+}
+
+.praya-preschool-sun {
+    color: #EF9F27;
+}
+
+.praya-preschool-moon {
+    color: #B4B2A9;
+}
+
+.praya-preschool-time-track {
+    background-color: #5F5E5A;
+    border-radius: 5px;
+    width: 96px;
+    height: 10px;
+}
+
+.praya-preschool-time-fill {
+    background-color: #97C459;
+    border-radius: 5px;
+    height: 10px;
+}
+
+.praya-preschool-time-fill.low {
+    background-color: #EF9F27;
+}
+
+.praya-preschool-time-fill.very-low {
+    background-color: #E24B4A;
+}
+
+.praya-preschool-icon-button {
+    color: #F1EFE8;
+    border-radius: 999px;
+    padding: 6px;
+}
+
+.praya-preschool-icon-button:hover,
+.praya-preschool-icon-button:focus {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.praya-preschool-popup {
+    background-color: #2d2d2d;
+    color: #F1EFE8;
+    border-radius: 18px;
+    padding: 18px 22px;
+    spacing: 14px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.praya-preschool-slider {
+    height: 40px;
+    color: #F1EFE8;
+    -barlevel-height: 10px;
+    -barlevel-background-color: #5F5E5A;
+    -barlevel-active-background-color: #FAC775;
+    -barlevel-overdrive-color: #E24B4A;
+    -slider-handle-radius: 16px;
+}
+
+.praya-preschool-home {
+    padding: 24px 28px;
+    spacing: 24px;
+}
+
+.praya-preschool-header {
+    spacing: 20px;
+}
+
+.praya-preschool-avatar {
+    background-color: #FAEEDA;
+    color: #633806;
+    border-radius: 999px;
+    width: 80px;
+    height: 80px;
+}
+
+.praya-preschool-greeting {
+    color: #ffffff;
+    font-size: 2.4em;
+    font-weight: bold;
+}
+
+.praya-preschool-grid {
+    spacing: 20px;
+}
+
+.praya-preschool-row {
+    spacing: 20px;
+}
+
+.praya-preschool-tile {
+    border-radius: 28px;
+    border: 5px solid transparent;
+}
+
+.praya-preschool-tile:hover,
+.praya-preschool-tile:focus {
+    border-color: rgba(255, 255, 255, 0.85);
+}
+
+.praya-preschool-tile.current {
+    border-color: #FAC775;
+}
+
+.praya-preschool-tile-box {
+    spacing: 12px;
+}
+
+.praya-preschool-tile-label {
+    font-size: 1.35em;
+    font-weight: bold;
+}
+
+.praya-preschool-empty {
+    color: #D3D1C7;
+    font-size: 1.4em;
+}
+
+/* Home scrolling: a big, rounded, child-sized scroller beside the tiles. */
+.praya-preschool-body {
+    spacing: 20px;
+}
+
+.praya-preschool-scroller {
+    width: 64px;
+    spacing: 12px;
+}
+
+.praya-preschool-chevron {
+    background-color: #FAC775;
+    color: #633806;
+    border-radius: 999px;
+    width: 60px;
+    height: 60px;
+    padding: 0;
+}
+
+.praya-preschool-chevron:hover,
+.praya-preschool-chevron:focus {
+    background-color: #FAEEDA;
+}
+
+.praya-preschool-chevron:active {
+    background-color: #EF9F27;
+}
+
+.praya-preschool-track {
+    background-color: #444441;
+    border-radius: 14px;
+    width: 28px;
+}
+
+.praya-preschool-thumb {
+    background-color: #FAC775;
+    border-radius: 14px;
+}
+
+.praya-preschool-thumb:hover {
+    background-color: #FAEEDA;
+}
+
+.praya-preschool-thumb:active {
+    background-color: #EF9F27;
+}

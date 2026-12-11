@@ -1,0 +1,1369 @@
+/* preschool.js
+ *
+ * Kancil preschool mode: Praya turned into a very simple, tablet-like
+ * desktop for young children. It is switched on by kancild (see
+ * kancilClient.js) and switched off again when the mode changes.
+ *
+ *   - Top bar: bigger, with a larger BlankOn logo (opens home), the open
+ *     app's name with a big close button, a sun-to-moon time bar and a
+ *     volume button. Taskbar, date/time, show desktop and the quick settings
+ *     menu are hidden; only the battery icon stays.
+ *   - Home: the Praya panel as an almost full-screen grid of big tiles for
+ *     the apps the parent allowed. It opens by itself at start; after
+ *     that the logo opens and closes it, also over a running app ("peek").
+ *   - Windows: always maximized, never minimized, one app at a time.
+ *     Shortcuts that move, minimize or resize windows, switch apps or open
+ *     the overview are turned off while the mode is active.
+ *
+ * Limits themselves (allowed apps, screen time) are enforced by kancild;
+ * this file only shapes the interface.
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GioUnix from 'gi://GioUnix';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
+import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
+
+import { _ } from './translations.js';
+import { connectClickHandler, enableTouchScroll } from './touch-helper.js';
+import { KancilDisplayScale } from './displayScale.js';
+import {
+    homeAppIds,
+    homeColumns,
+    remainingFraction,
+    scrollThumb,
+    tileColors,
+    timeLevel,
+} from './kancilMode.js';
+
+const HOME_MARGIN = 10;
+// Home is much wider than the regular Praya panel (indicator.js), so it
+// slides in more slowly to keep the same calm feel; closing stays quick.
+const HOME_SHOW_MS = 400;
+const HOME_HIDE_MS = 180;
+const TILE_GAP = 20;
+// Matches the .praya-preschool-tile border; St widths exclude the border.
+const TILE_BORDER = 5;
+const TILE_ICON_SIZE = 96;
+// The scroller column beside the tiles (see .praya-preschool-scroller), and
+// how long the list slides when a chevron is pressed.
+const SCROLLER_WIDTH = 64;
+const SCROLL_STEP_MS = 350;
+// A mouse-wheel notch glides this share of a row, over WHEEL_GLIDE_MS.
+const WHEEL_ROW_SHARE = 0.5;
+const WHEEL_GLIDE_MS = 220;
+const TIME_TRACK_WIDTH = 96;
+
+// Marker left while the shortcuts below are turned off, so they are put back
+// even if the shell stopped without disabling the mode cleanly.
+const LOCKDOWN_MARKER = GLib.build_filenamev(
+    [GLib.get_user_config_dir(), 'praya', 'kancil-lockdown']);
+
+// Keybindings turned off in preschool mode: [schema, keys]. Keys missing
+// from the installed schema are skipped. They are restored with reset(),
+// i.e. back to the system default.
+const LOCKED_KEYBINDINGS = [
+    ['org.gnome.desktop.wm.keybindings', [
+        'minimize', 'toggle-maximized', 'maximize', 'unmaximize',
+        'maximize-horizontally', 'maximize-vertically',
+        'begin-move', 'begin-resize', 'activate-window-menu', 'show-desktop',
+        'panel-run-dialog', 'panel-main-menu',
+        'switch-applications', 'switch-applications-backward',
+        'switch-windows', 'switch-windows-backward', 'switch-group',
+        'switch-group-backward', 'cycle-windows', 'cycle-windows-backward',
+        'cycle-group', 'cycle-group-backward',
+        'switch-to-workspace-left', 'switch-to-workspace-right',
+        'switch-to-workspace-up', 'switch-to-workspace-down',
+        'move-to-workspace-left', 'move-to-workspace-right',
+        'move-to-workspace-up', 'move-to-workspace-down',
+        'move-to-monitor-left', 'move-to-monitor-right',
+        'move-to-monitor-up', 'move-to-monitor-down',
+    ]],
+    ['org.gnome.mutter.keybindings', ['toggle-tiled-left', 'toggle-tiled-right']],
+    ['org.gnome.shell.keybindings', [
+        'toggle-overview', 'toggle-application-view', 'toggle-quick-settings',
+        'toggle-message-tray', 'focus-active-notification',
+        'show-screenshot-ui', 'show-screen-recording-ui',
+        'shift-overview-up', 'shift-overview-down',
+    ]],
+];
+// Other settings: [schema, key, preschool value as a GLib.Variant factory].
+const LOCKED_VALUES = [
+    ['org.gnome.mutter', 'edge-tiling', () => new GLib.Variant('b', false)],
+    // No buttons at all in app title bars: the big close button in the top
+    // bar replaces them.
+    ['org.gnome.desktop.wm.preferences', 'button-layout', () => new GLib.Variant('s', '')],
+];
+
+// Add a Kancil actor above app windows but below the lock screen, the top
+// bar, modal dialogs (password prompts, polkit) and the on-screen keyboard.
+// addTopChrome() would put it above all of those: a dialog would then open
+// hidden behind home while taking all input, and nothing could be clicked.
+// Calling it again raises @actor within that layer.
+function addKancilChrome(actor) {
+    let layout = Main.layoutManager;
+    if (actor.get_parent() !== layout.uiGroup)
+        layout.addChrome(actor);
+    layout.uiGroup.set_child_below_sibling(actor, layout.screenShieldGroup);
+}
+
+function settingsFor(schemaId) {
+    let source = Gio.SettingsSchemaSource.get_default();
+    let schema = source && source.lookup(schemaId, true);
+    return schema ? {settings: new Gio.Settings({settings_schema: schema}), schema} : null;
+}
+
+// ---------------------------------------------------------------------------
+// Home: the almost full-screen Praya panel with big app tiles
+// ---------------------------------------------------------------------------
+class PreschoolHome {
+    constructor({onLaunch}) {
+        this._onLaunch = onLaunch;
+        this._appIds = [];
+        this._currentAppId = null;
+        this._shown = false;
+
+        this.actor = new St.BoxLayout({
+            style_class: 'praya-panel praya-preschool-home',
+            orientation: Clutter.Orientation.VERTICAL,
+            reactive: true,
+            visible: false,
+            opacity: 0,
+        });
+
+        let header = new St.BoxLayout({style_class: 'praya-preschool-header'});
+        let avatar = new St.Bin({
+            style_class: 'praya-preschool-avatar',
+            child: new St.Icon({icon_name: 'face-smile-symbolic', icon_size: 48}),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        header.add_child(avatar);
+        let name = (GLib.get_real_name() || '').trim().split(/\s+/)[0];
+        if (!name || name === 'Unknown')
+            name = GLib.get_user_name();
+        this._greeting = new St.Label({
+            text: _('Hi, %s').replace('%s', name),
+            style_class: 'praya-preschool-greeting',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        header.add_child(this._greeting);
+        this.actor.add_child(header);
+
+        // Tiles in a scroll view, with a big child-sized scroller beside it:
+        // ▲ button, a rounded track with its thumb, ▼ button. Swiping and the
+        // mouse wheel scroll as well; the scroller only shows when needed.
+        let body = new St.BoxLayout({
+            style_class: 'praya-preschool-body',
+            x_expand: true,
+            y_expand: true,
+        });
+        this._scroll = new St.ScrollView({
+            style_class: 'praya-preschool-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.EXTERNAL,
+            x_expand: true,
+            y_expand: true,
+        });
+        this._grid = new St.BoxLayout({
+            style_class: 'praya-preschool-grid',
+            orientation: Clutter.Orientation.VERTICAL,
+            x_expand: true,
+        });
+        this._scroll.set_child(this._grid);
+        enableTouchScroll(this._scroll);
+        // GNOME's scroll view jumps a fixed step per mouse-wheel notch; make
+        // each notch glide instead. Touchpads and touch already scroll
+        // smoothly and are left to it.
+        this._scroll.connect('scroll-event', (_actor, event) => this._onScrollEvent(event));
+        body.add_child(this._scroll);
+        body.add_child(this._createScroller());
+        this.actor.add_child(body);
+        this.actor.connect('notify::translation-x', () => this._clipToMonitor());
+
+        addKancilChrome(this.actor);
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this.relayout());
+        // The bar grows once the preschool style applies; follow it.
+        this._panelHeightId = Main.layoutManager.panelBox.connect('notify::height',
+            () => this.relayout());
+        this._installedId = Shell.AppSystem.get_default().connect('installed-changed',
+            () => this._rebuild());
+        this.relayout();
+    }
+
+    get shown() {
+        return this._shown;
+    }
+
+    setApps(appIds) {
+        if (JSON.stringify(appIds) === JSON.stringify(this._appIds))
+            return;
+        this._appIds = appIds;
+        this._rebuild();
+    }
+
+    setCurrentApp(appId) {
+        if (appId === this._currentAppId)
+            return;
+        this._currentAppId = appId;
+        for (let tile of this._grid.get_children().flatMap(row => row.get_children())) {
+            if (tile._appId === appId)
+                tile.add_style_class_name('current');
+            else
+                tile.remove_style_class_name('current');
+        }
+    }
+
+    _geometry() {
+        let monitor = Main.layoutManager.primaryMonitor;
+        let panelBox = Main.layoutManager.panelBox;
+        let panelHeight = panelBox.height;
+        let atBottom = panelBox.y > monitor.y + monitor.height / 2;
+        return {
+            x: monitor.x + HOME_MARGIN,
+            y: monitor.y + HOME_MARGIN + (atBottom ? 0 : panelHeight),
+            width: monitor.width - HOME_MARGIN * 2,
+            height: monitor.height - panelHeight - HOME_MARGIN * 2,
+        };
+    }
+
+    relayout() {
+        if (!Main.layoutManager.primaryMonitor)
+            return;
+        let g = this._geometry();
+        this.actor.set_position(g.x, g.y);
+        this.actor.set_size(g.width, g.height);
+        this._rebuild();
+    }
+
+    _createScroller() {
+        this._scroller = new St.BoxLayout({
+            style_class: 'praya-preschool-scroller',
+            orientation: Clutter.Orientation.VERTICAL,
+            visible: false,
+        });
+        let chevron = (iconName, direction) => {
+            let button = new St.Button({
+                style_class: 'praya-preschool-chevron',
+                can_focus: true,
+                reactive: true,
+                track_hover: true,
+                x_align: Clutter.ActorAlign.CENTER,
+                child: new St.Icon({icon_name: iconName, icon_size: 28}),
+            });
+            connectClickHandler(button, () => this._scrollBy(direction * this._rowStep()));
+            return button;
+        };
+        this._upButton = chevron('go-up-symbolic', -1);
+        this._downButton = chevron('go-down-symbolic', 1);
+
+        this._track = new St.Widget({
+            style_class: 'praya-preschool-track',
+            reactive: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        this._thumb = new St.Widget({
+            style_class: 'praya-preschool-thumb',
+            reactive: true,
+            track_hover: true,
+        });
+        this._thumb.connect('event', (_actor, event) => this._onThumbEvent(event));
+        this._track.add_child(this._thumb);
+        // A tap on the track pages towards it.
+        this._track.connect('event', (_actor, event) => {
+            let type = event.type();
+            if (type !== Clutter.EventType.BUTTON_PRESS && type !== Clutter.EventType.TOUCH_BEGIN)
+                return Clutter.EVENT_PROPAGATE;
+            if (this._drag)
+                return Clutter.EVENT_STOP;
+            let [, stageY] = event.get_coords();
+            let [ok, , y] = this._track.transform_stage_point(0, stageY);
+            if (ok) {
+                let page = this._scroll.vadjustment.page_size;
+                if (y < this._thumb.y)
+                    this._scrollBy(-page);
+                else if (y > this._thumb.y + this._thumb.height)
+                    this._scrollBy(page);
+            }
+            return Clutter.EVENT_STOP;
+        });
+        this._track.connect('notify::height', () => this._syncScroller());
+
+        this._scroller.add_child(this._upButton);
+        this._scroller.add_child(this._track);
+        this._scroller.add_child(this._downButton);
+
+        let adjustment = this._scroll.vadjustment;
+        adjustment.connect('notify::value', () => this._syncScroller());
+        adjustment.connect('changed', () => this._syncScroller());
+        return this._scroller;
+    }
+
+    _rowStep() {
+        return (this._tileHeight || 200) + TILE_GAP;
+    }
+
+    // Drag the thumb to scroll. While held, the thumb has the pointer to
+    // itself (a stage grab), so the drag keeps working when the finger or
+    // pointer leaves the narrow track.
+    _onThumbEvent(event) {
+        let type = event.type();
+        let [, y] = event.get_coords();
+        let adjustment = this._scroll.vadjustment;
+
+        if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
+            adjustment.remove_transition('value');
+            this._scrollTarget = undefined;
+            this._drag = {
+                startY: y,
+                startValue: adjustment.value,
+                grab: global.stage.grab(this._thumb),
+                sequence: event.get_event_sequence(),
+            };
+            this._thumb.add_style_pseudo_class('active');
+            return Clutter.EVENT_STOP;
+        }
+
+        if (!this._drag)
+            return Clutter.EVENT_PROPAGATE;
+
+        if (type === Clutter.EventType.MOTION || type === Clutter.EventType.TOUCH_UPDATE) {
+            let travel = this._track.height - this._thumb.height;
+            let range = adjustment.upper - adjustment.page_size - adjustment.lower;
+            if (travel > 0 && range > 0) {
+                let value = this._drag.startValue + (y - this._drag.startY) * range / travel;
+                adjustment.value = Math.max(adjustment.lower,
+                    Math.min(adjustment.upper - adjustment.page_size, value));
+            }
+            return Clutter.EVENT_STOP;
+        }
+
+        if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END ||
+            type === Clutter.EventType.TOUCH_CANCEL) {
+            this._endThumbDrag();
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _endThumbDrag() {
+        if (!this._drag)
+            return;
+        this._drag.grab?.dismiss();
+        this._drag = null;
+        this._thumb.remove_style_pseudo_class('active');
+    }
+
+    _onScrollEvent(event) {
+        if (event.is_pointer_emulated?.())
+            return Clutter.EVENT_STOP; // The real event is handled below.
+
+        let notches;
+        let direction = event.get_scroll_direction();
+        if (direction === Clutter.ScrollDirection.UP) {
+            notches = -1;
+        } else if (direction === Clutter.ScrollDirection.DOWN) {
+            notches = 1;
+        } else if (direction === Clutter.ScrollDirection.SMOOTH &&
+                   event.get_scroll_source() === Clutter.ScrollSource.WHEEL) {
+            // High-resolution wheels: one notch is a delta of 1.
+            let [, dy] = event.get_scroll_delta();
+            notches = dy;
+        } else {
+            return Clutter.EVENT_PROPAGATE; // Touchpad: already smooth.
+        }
+        if (!notches)
+            return Clutter.EVENT_STOP;
+        this._scrollBy(notches * this._rowStep() * WHEEL_ROW_SHARE, WHEEL_GLIDE_MS);
+        return Clutter.EVENT_STOP;
+    }
+
+    // Glide by @delta pixels. Steps that come while a glide is still running
+    // add up from where that glide is heading, so quick wheel notches or
+    // chevron taps make one continuous, smooth movement.
+    _scrollBy(delta, duration = SCROLL_STEP_MS) {
+        let adjustment = this._scroll.vadjustment;
+        let max = adjustment.upper - adjustment.page_size;
+        let gliding = adjustment.get_transition('value') !== null &&
+            this._scrollTarget !== undefined;
+        let from = gliding ? this._scrollTarget : adjustment.value;
+        let target = Math.max(adjustment.lower, Math.min(max, from + delta));
+        this._scrollTarget = target;
+        adjustment.remove_transition('value');
+        adjustment.ease(target, {
+            duration,
+            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            onComplete: () => {
+                if (this._scrollTarget === target)
+                    this._scrollTarget = undefined;
+            },
+        });
+    }
+
+    _syncScroller() {
+        let adjustment = this._scroll.vadjustment;
+        let thumb = scrollThumb(this._track.height, {
+            value: adjustment.value,
+            lower: adjustment.lower,
+            upper: adjustment.upper,
+            pageSize: adjustment.page_size,
+        });
+        if (!thumb)
+            return;
+        this._thumb.set_size(this._track.width, thumb.size);
+        this._thumb.set_position(0, thumb.offset);
+        let atTop = adjustment.value <= adjustment.lower + 0.5;
+        let atBottom = adjustment.value >= adjustment.upper - adjustment.page_size - 0.5;
+        // Dimmed, not hidden, so the buttons do not jump around.
+        this._upButton.opacity = atTop ? 90 : 255;
+        this._downButton.opacity = atBottom ? 90 : 255;
+    }
+
+    _rebuild() {
+        this._grid.destroy_all_children();
+        let g = this._geometry();
+
+        let apps = [];
+        let appSystem = Shell.AppSystem.get_default();
+        for (let id of this._appIds) {
+            let app = appSystem.lookup_app(id);
+            let info = app ? app.get_app_info() : GioUnix.DesktopAppInfo.new(id);
+            if (app || info)
+                apps.push({id, app, info});
+        }
+
+        if (apps.length === 0) {
+            this._scroller.visible = false;
+            this._grid.add_child(new St.Label({
+                text: _('Ask a grown-up to choose your apps'),
+                style_class: 'praya-preschool-empty',
+                x_align: Clutter.ActorAlign.CENTER,
+                y_align: Clutter.ActorAlign.CENTER,
+                x_expand: true,
+                y_expand: true,
+            }));
+            return;
+        }
+
+        // Inner size: home padding (28 px each side) and the header row.
+        let innerWidth = g.width - 56;
+        // Height left for tiles: home padding and the greeting row (80 px
+        // avatar plus the spacing below it).
+        let innerHeight = g.height - 48 - 110;
+
+        // Tiles keep a comfortable size, about two rows on screen; more
+        // apps than that scroll, with the scroller taking a column.
+        let layout = width => {
+            let columns = homeColumns(width);
+            let rows = Math.ceil(apps.length / columns);
+            let tileWidth = Math.floor((width - (columns - 1) * TILE_GAP) / columns);
+            let visibleRows = Math.min(rows, 2);
+            let tileHeight = Math.floor(Math.min(tileWidth * 0.8,
+                (innerHeight - (visibleRows - 1) * TILE_GAP) / visibleRows));
+            let height = rows * tileHeight + (rows - 1) * TILE_GAP;
+            return {columns, tileWidth, tileHeight, scrolls: height > innerHeight + 1};
+        };
+        let {columns, tileWidth, tileHeight, scrolls} = layout(innerWidth);
+        if (scrolls)
+            ({columns, tileWidth, tileHeight} = layout(innerWidth - SCROLLER_WIDTH - TILE_GAP));
+        this._scroller.visible = scrolls;
+        this._tileHeight = tileHeight;
+        this._scroll.vadjustment.value = 0;
+        let iconSize = Math.max(48, Math.min(TILE_ICON_SIZE, tileHeight - 70));
+
+        let row = null;
+        apps.forEach(({id, app, info}, index) => {
+            if (index % columns === 0) {
+                row = new St.BoxLayout({style_class: 'praya-preschool-row'});
+                this._grid.add_child(row);
+            }
+            row.add_child(this._createTile(id, app, info, index, tileWidth, tileHeight, iconSize));
+        });
+    }
+
+    _createTile(id, app, info, index, width, height, iconSize) {
+        let [bg, fg] = tileColors(index);
+        let tile = new St.Button({
+            style_class: 'praya-preschool-tile',
+            style: `background-color: ${bg}; color: ${fg};` +
+                ` width: ${width - TILE_BORDER * 2}px; height: ${height - TILE_BORDER * 2}px;`,
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+        });
+        let box = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+            style_class: 'praya-preschool-tile-box',
+        });
+        let icon = app
+            ? app.create_icon_texture(iconSize)
+            : new St.Icon({gicon: info.get_icon(), icon_size: iconSize});
+        icon.x_align = Clutter.ActorAlign.CENTER;
+        box.add_child(icon);
+        let label = new St.Label({
+            text: app ? app.get_name() : info.get_name(),
+            style_class: 'praya-preschool-tile-label',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        label.clutter_text.set_ellipsize(3); // Pango.EllipsizeMode.END
+        box.add_child(label);
+        tile.set_child(box);
+        tile._appId = id;
+        if (id === this._currentAppId)
+            tile.add_style_class_name('current');
+        connectClickHandler(tile, () => this._onLaunch(id));
+        return tile;
+    }
+
+    // Slide in from the left like the regular Praya panel: fade in while
+    // moving from just off the monitor's left edge. Whatever lies past that
+    // edge is clipped so it never shows on a monitor placed to the left.
+    show() {
+        if (this._shown)
+            return;
+        this._shown = true;
+        this.actor.remove_all_transitions();
+        // Always open at the top of the list.
+        let adjustment = this._scroll.vadjustment;
+        adjustment.remove_transition('value');
+        this._scrollTarget = undefined;
+        adjustment.value = adjustment.lower;
+
+        this.actor.visible = true;
+        this.actor.translation_x = -this.actor.width;
+        this._clipToMonitor();
+        this.actor.ease({
+            opacity: 255,
+            translation_x: 0,
+            duration: HOME_SHOW_MS,
+            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+        });
+    }
+
+    hide() {
+        if (!this._shown)
+            return;
+        this._shown = false;
+        this._endThumbDrag();
+        this.actor.remove_all_transitions();
+        this.actor.ease({
+            opacity: 0,
+            translation_x: -this.actor.width,
+            duration: HOME_HIDE_MS,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => {
+                if (!this._shown)
+                    this.actor.visible = false;
+            },
+        });
+    }
+
+    _clipToMonitor() {
+        let monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+        // In the actor's own coordinates; leave room for the shadow on the
+        // other sides.
+        const pad = 64;
+        let left = Math.max(monitor.x - (this.actor.x + this.actor.translation_x), -pad);
+        this.actor.set_clip(left, -pad,
+            this.actor.width + pad - left, this.actor.height + pad * 2);
+    }
+
+    destroy() {
+        this._endThumbDrag();
+        Main.layoutManager.disconnect(this._monitorsId);
+        Main.layoutManager.panelBox.disconnect(this._panelHeightId);
+        Shell.AppSystem.get_default().disconnect(this._installedId);
+        Main.layoutManager.removeChrome(this.actor);
+        this.actor.destroy();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Volume: a big button with a slider popup
+// ---------------------------------------------------------------------------
+class PreschoolVolume {
+    constructor() {
+        this._control = Volume.getMixerControl();
+        this._stream = null;
+        this._streamIds = [];
+
+        this.button = new St.Button({
+            style_class: 'praya-preschool-icon-button',
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._icon = new St.Icon({icon_name: 'audio-volume-high-symbolic', icon_size: 20});
+        this.button.set_child(this._icon);
+        connectClickHandler(this.button, () => this._togglePopup());
+
+        this._popup = new St.BoxLayout({
+            style_class: 'praya-preschool-popup',
+            reactive: true,
+            visible: false,
+        });
+        this._popup.add_child(new St.Icon({icon_name: 'audio-volume-low-symbolic', icon_size: 24}));
+        this._slider = new Slider.Slider(0);
+        this._slider.x_expand = true;
+        // Keep GNOME's 'slider' class: it is what draws the track line.
+        this._slider.add_style_class_name('praya-preschool-slider');
+        this._sliderId = this._slider.connect('notify::value', () => this._onSliderChanged());
+        this._popup.add_child(this._slider);
+        this._popup.add_child(new St.Icon({icon_name: 'audio-volume-high-symbolic', icon_size: 24}));
+        addKancilChrome(this._popup);
+
+        this._sinkId = this._control.connect('default-sink-changed', () => this._bindStream());
+        this._stateId = this._control.connect('state-changed', () => this._bindStream());
+        this._bindStream();
+    }
+
+    _bindStream() {
+        for (let id of this._streamIds)
+            this._stream.disconnect(id);
+        this._streamIds = [];
+        this._stream = this._control.get_default_sink();
+        if (this._stream) {
+            this._streamIds.push(this._stream.connect('notify::volume', () => this._sync()));
+            this._streamIds.push(this._stream.connect('notify::is-muted', () => this._sync()));
+        }
+        this._sync();
+    }
+
+    _level() {
+        if (!this._stream || this._stream.is_muted)
+            return 0;
+        return Math.min(1, this._stream.volume / this._control.get_vol_max_norm());
+    }
+
+    _sync() {
+        let level = this._level();
+        let name = 'audio-volume-muted-symbolic';
+        if (level > 0.66)
+            name = 'audio-volume-high-symbolic';
+        else if (level > 0.33)
+            name = 'audio-volume-medium-symbolic';
+        else if (level > 0)
+            name = 'audio-volume-low-symbolic';
+        this._icon.icon_name = name;
+        this.syncVisibility();
+        if (!this._settingVolume) {
+            this._slider.block_signal_handler(this._sliderId);
+            this._slider.value = level;
+            this._slider.unblock_signal_handler(this._sliderId);
+        }
+    }
+
+    // Shown when there is an output to control, unless the top bar has
+    // put the quick-access icons away (an app is on screen).
+    syncVisibility() {
+        this.button.visible = Boolean(this._stream) && !this.suppressed;
+    }
+
+    _onSliderChanged() {
+        if (!this._stream)
+            return;
+        this._settingVolume = true;
+        let value = this._slider.value;
+        this._stream.volume = value * this._control.get_vol_max_norm();
+        this._stream.push_volume();
+        if (this._stream.is_muted && value > 0)
+            this._stream.change_is_muted(false);
+        this._settingVolume = false;
+    }
+
+    _togglePopup() {
+        if (this._popup.visible) {
+            this.closePopup();
+            return;
+        }
+        let [bx, by] = this.button.get_transformed_position();
+        let [, bh] = this.button.get_transformed_size();
+        let monitor = Main.layoutManager.primaryMonitor;
+        let width = 320;
+        this._popup.set_width(width);
+        let x = Math.min(bx, monitor.x + monitor.width - width - HOME_MARGIN);
+        this._popup.set_position(Math.max(monitor.x + HOME_MARGIN, x), by + bh + 8);
+        this._popup.visible = true;
+
+        // An invisible layer behind the popup catches the next tap anywhere
+        // else (on an app too, whose input never reaches the shell) and
+        // closes the popup without passing that tap on.
+        this._scrim = new St.Widget({
+            reactive: true,
+            x: monitor.x,
+            y: monitor.y,
+            width: monitor.width,
+            height: monitor.height,
+        });
+        addKancilChrome(this._scrim);
+        // Above home (and so above everything Kancil shows), popup on top.
+        addKancilChrome(this._popup);
+        connectClickHandler(this._scrim, () => this.closePopup());
+
+        // The layer sits below the top bar, so also close on a tap on any
+        // other part of the bar (the logo, the clock, the battery, …).
+        this._outsideId = global.stage.connect('captured-event', (_actor, event) => {
+            let type = event.type();
+            if (type !== Clutter.EventType.BUTTON_PRESS && type !== Clutter.EventType.TOUCH_BEGIN)
+                return Clutter.EVENT_PROPAGATE;
+            let [x, y] = event.get_coords();
+            let target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+            if (target && !this._popup.contains(target) && !this.button.contains(target) &&
+                target !== this._scrim)
+                this.closePopup();
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    closePopup() {
+        this._popup.visible = false;
+        if (this._outsideId) {
+            global.stage.disconnect(this._outsideId);
+            this._outsideId = 0;
+        }
+        if (this._scrim) {
+            Main.layoutManager.removeChrome(this._scrim);
+            this._scrim.destroy();
+            this._scrim = null;
+        }
+    }
+
+    destroy() {
+        this.closePopup();
+        for (let id of this._streamIds)
+            this._stream.disconnect(id);
+        this._streamIds = [];
+        this._control.disconnect(this._sinkId);
+        this._control.disconnect(this._stateId);
+        Main.layoutManager.removeChrome(this._popup);
+        this._popup.destroy();
+        this.button.destroy();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The mode itself
+// ---------------------------------------------------------------------------
+export class PreschoolMode {
+    constructor(extension) {
+        this._ext = extension;
+        this._active = false;
+    }
+
+    get active() {
+        return this._active;
+    }
+
+    // Undo a lockdown left over from a shell that stopped while preschool
+    // mode was on. Called at startup when the mode turns out to be off.
+    static restoreLeftoverLockdown() {
+        if (GLib.file_test(LOCKDOWN_MARKER, GLib.FileTest.EXISTS))
+            PreschoolMode._resetLockedSettings();
+    }
+
+    enable(status) {
+        if (this._active) {
+            this.update(status);
+            return;
+        }
+        this._active = true;
+        this._homeShownAtStart = false;
+        this._keptHidden = [];
+        this._windowSignals = new Map();
+        this._tracker = Shell.WindowTracker.get_default();
+
+        let indicator = this._ext._indicator;
+        if (indicator._panelVisible)
+            indicator._hidePanel();
+        indicator._homeOverride = () => this._onLogo();
+
+        this._setupTopBar();
+        this._home = new PreschoolHome({onLaunch: id => this._launch(id)});
+        this._applyLockdown();
+        // Everything 150% bigger for small children (Settings → Displays →
+        // Scale), put back when the mode ends.
+        this._displayScale = new KancilDisplayScale();
+        this._displayScale.enable();
+        this._setupWindows();
+        // No overview for preschool children. GNOME also opens it by itself
+        // at startup when there are no windows, possibly before this point.
+        this._overviewId = Main.overview.connect('showing', () => this._hideOverview());
+        this._overviewShownId = Main.overview.connect('shown', () => this._hideOverview());
+        if (Main.layoutManager._startingUp) {
+            // The startup overview ends with 'shown' before startup is
+            // marked complete, so hide it once startup really is done.
+            this._startupId = Main.layoutManager.connect('startup-complete', () => {
+                Main.layoutManager.disconnect(this._startupId);
+                this._startupId = 0;
+                this._hideOverview();
+            });
+        }
+        this._hideOverview();
+
+        this.update(status);
+        this._sync();
+    }
+
+    update(status) {
+        if (!this._active)
+            return;
+        this._status = status;
+        this._home.setApps(homeAppIds(status));
+        this._updateTime();
+    }
+
+    disable() {
+        if (!this._active)
+            return;
+        this._active = false;
+
+        if (this._startupId) {
+            Main.layoutManager.disconnect(this._startupId);
+            this._startupId = 0;
+        }
+        if (this._overviewId) {
+            Main.overview.disconnect(this._overviewId);
+            Main.overview.disconnect(this._overviewShownId);
+            this._overviewId = 0;
+            this._overviewShownId = 0;
+        }
+        if (this._syncIdleId) {
+            GLib.source_remove(this._syncIdleId);
+            this._syncIdleId = 0;
+        }
+        this._teardownWindows();
+        this._displayScale.disable();
+        this._displayScale = null;
+        this._disconnectHomeOutside();
+        PreschoolMode._resetLockedSettings();
+        this._ext._indicator._homeOverride = null;
+        this._setQuickAccessHidden(false);
+        this._home.destroy();
+        this._home = null;
+        this._teardownTopBar();
+    }
+
+    _hideOverview() {
+        // Hiding it during the startup animation is not supported by GNOME;
+        // the 'startup-complete' handler in enable() calls this again.
+        if (Main.layoutManager._startingUp)
+            return;
+        if (Main.overview.visible)
+            this._idle(() => Main.overview.hide());
+    }
+
+    // ---- top bar -----------------------------------------------------------
+
+    _keepHidden(actor) {
+        if (!actor)
+            return;
+        let wasVisible = actor.visible;
+        actor.visible = false;
+        // GNOME shows some of these again on its own (session mode updates,
+        // network state, …); hide them again whenever that happens.
+        let id = actor.connect('notify::visible', () => {
+            if (actor.visible)
+                actor.visible = false;
+        });
+        this._keptHidden.push({actor, id, wasVisible});
+    }
+
+    _setupTopBar() {
+        let ext = this._ext;
+        let indicator = ext._indicator;
+        Main.panel.add_style_class_name('praya-preschool');
+
+        // Always the BlankOn logo, bigger, whatever the start button setting.
+        indicator._startButtonBox.destroy_all_children();
+        indicator._startButtonBox.add_child(new St.Widget({
+            style_class: 'praya-panel-logo praya-preschool-logo',
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+
+        this._keepHidden(ext._taskbar);
+        this._keepHidden(ext._showDesktopHoverArea);
+        this._keepHidden(Main.panel.statusArea.dateMenu?.container);
+
+        // Quick settings: keep only the battery icon, and no menu (it holds
+        // Wi-Fi, Settings, power off, …, which belong to the parent).
+        let quickSettings = Main.panel.statusArea.quickSettings;
+        if (quickSettings) {
+            this._quickSettingsReactive = quickSettings.reactive;
+            quickSettings.reactive = false;
+            if (quickSettings.menu.isOpen)
+                quickSettings.menu.close();
+            let battery = quickSettings._system ?? quickSettings._power;
+            let indicators = quickSettings._indicators;
+            if (indicators) {
+                for (let child of indicators.get_children()) {
+                    if (child !== battery)
+                        this._keepHidden(child);
+                }
+                // GNOME adds some indicators later (network, power profile,
+                // …), after the mode is already on; hide those too.
+                this._indicatorsBox = indicators;
+                this._indicatorAddedId = indicators.connect('child-added', (_box, child) => {
+                    if (child !== (quickSettings._system ?? quickSettings._power))
+                        this._keepHidden(child);
+                });
+            }
+        }
+
+        // Centre: the open app's icon and name. Praya takes GNOME's centre
+        // box out of the bar (so its taskbar can use the full width), so
+        // this is a label laid over the middle of the bar instead. It is not
+        // reactive: taps go to the bar underneath.
+        this._appBox = new St.BoxLayout({
+            style_class: 'praya-preschool-app-box',
+            visible: false,
+            reactive: false,
+        });
+        this._appIcon = new St.Bin({y_align: Clutter.ActorAlign.CENTER});
+        this._appBox.add_child(this._appIcon);
+        this._appLabel = new St.Label({
+            style_class: 'praya-preschool-app-label',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._appBox.add_child(this._appLabel);
+        this._closeButton = new St.Button({
+            style_class: 'praya-preschool-close',
+            accessible_name: _('Close'),
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            child: new St.Icon({icon_name: 'window-close-symbolic', icon_size: 18}),
+        });
+        this._closeButton.visible = false;
+        connectClickHandler(this._closeButton, () => this._closeCurrentApp());
+        Main.layoutManager.addChrome(this._appBox, {trackFullscreen: true});
+        Main.layoutManager.uiGroup.set_child_above_sibling(this._appBox,
+            Main.layoutManager.panelBox);
+        // Re-centred when the app changes (_sync) and when monitors change.
+        // Do not follow allocation signals here: moving this actor makes the
+        // shell lay out again, which fired them again and froze the shell.
+        this._appBoxIds = [
+            [Main.layoutManager, Main.layoutManager.connect('monitors-changed',
+                () => this._placeAppBox())],
+        ];
+
+        // Right: time as a sun-to-moon bar, then the volume button.
+        this._rightBox = new St.BoxLayout({
+            style_class: 'praya-preschool-right',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._timeBox = new St.BoxLayout({
+            style_class: 'praya-preschool-time',
+            visible: false,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._timeBox.add_child(new St.Icon({
+            icon_name: 'weather-clear-symbolic', icon_size: 18,
+            style_class: 'praya-preschool-sun',
+        }));
+        this._timeTrack = new St.Widget({
+            style_class: 'praya-preschool-time-track',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._timeFill = new St.Widget({style_class: 'praya-preschool-time-fill'});
+        this._timeTrack.add_child(this._timeFill);
+        this._timeBox.add_child(this._timeTrack);
+        this._timeBox.add_child(new St.Icon({
+            icon_name: 'weather-clear-night-symbolic', icon_size: 16,
+            style_class: 'praya-preschool-moon',
+        }));
+        this._rightBox.add_child(this._timeBox);
+        this._volume = new PreschoolVolume();
+        this._rightBox.add_child(this._volume.button);
+        Main.panel._rightBox.insert_child_at_index(this._rightBox, 0);
+        // The big close button sits at the right end of the bar, above where
+        // apps normally put their own close button (hidden in this mode).
+        Main.panel._rightBox.add_child(this._closeButton);
+    }
+
+    _teardownTopBar() {
+        if (this._indicatorAddedId) {
+            this._indicatorsBox.disconnect(this._indicatorAddedId);
+            this._indicatorAddedId = 0;
+            this._indicatorsBox = null;
+        }
+        for (let {actor, id, wasVisible} of this._keptHidden) {
+            actor.disconnect(id);
+            actor.visible = wasVisible;
+        }
+        this._keptHidden = [];
+
+        let quickSettings = Main.panel.statusArea.quickSettings;
+        if (quickSettings && this._quickSettingsReactive !== undefined)
+            quickSettings.reactive = this._quickSettingsReactive;
+
+        this._volume.destroy();
+        this._volume = null;
+        this._rightBox.destroy();
+        this._closeButton.destroy();
+        for (let [actor, id] of this._appBoxIds)
+            actor.disconnect(id);
+        this._appBoxIds = [];
+        Main.layoutManager.removeChrome(this._appBox);
+        this._appBox.destroy();
+        Main.panel.remove_style_class_name('praya-preschool');
+        this._ext._indicator._applyStartButtonConfig();
+    }
+
+    _updateTime() {
+        let fraction = remainingFraction(this._status);
+        this._timeBox.visible = fraction !== null;
+        if (fraction === null)
+            return;
+        this._timeFill.set_width(Math.round(TIME_TRACK_WIDTH * fraction));
+        for (let level of ['low', 'very-low'])
+            this._timeFill.remove_style_class_name(level);
+        let level = timeLevel(fraction);
+        if (level !== 'ok')
+            this._timeFill.add_style_class_name(level);
+    }
+
+    // ---- settings lockdown -------------------------------------------------
+
+    _applyLockdown() {
+        try {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(LOCKDOWN_MARKER), 0o700);
+            GLib.file_set_contents(LOCKDOWN_MARKER, 'preschool\n');
+        } catch (e) {
+            log(`Praya: Kancil: could not write ${LOCKDOWN_MARKER}: ${e.message}`);
+        }
+        for (let [schemaId, keys] of LOCKED_KEYBINDINGS) {
+            let found = settingsFor(schemaId);
+            if (!found)
+                continue;
+            for (let key of keys) {
+                if (found.schema.has_key(key))
+                    found.settings.set_strv(key, []);
+            }
+        }
+        for (let [schemaId, key, value] of LOCKED_VALUES) {
+            let found = settingsFor(schemaId);
+            if (found && found.schema.has_key(key))
+                found.settings.set_value(key, value());
+        }
+    }
+
+    static _resetLockedSettings() {
+        for (let [schemaId, keys] of LOCKED_KEYBINDINGS) {
+            let found = settingsFor(schemaId);
+            if (!found)
+                continue;
+            for (let key of keys) {
+                if (found.schema.has_key(key))
+                    found.settings.reset(key);
+            }
+        }
+        for (let [schemaId, key] of LOCKED_VALUES) {
+            let found = settingsFor(schemaId);
+            if (!found || !found.schema.has_key(key))
+                continue;
+            // Praya itself manages the button layout; hand it back its value.
+            if (key === 'button-layout')
+                found.settings.set_string(key, ':minimize,maximize,close');
+            else
+                found.settings.reset(key);
+        }
+        try {
+            GLib.unlink(LOCKDOWN_MARKER);
+        } catch (e) {
+            // Not there: nothing to do.
+        }
+    }
+
+    // ---- windows -----------------------------------------------------------
+
+    _isAppWindow(window) {
+        return window.get_window_type() === Meta.WindowType.NORMAL &&
+            !window.is_skip_taskbar() &&
+            !window.get_transient_for();
+    }
+
+    _setupWindows() {
+        this._windowCreatedId = global.display.connect('window-created',
+            (_display, window) => this._trackWindow(window, true));
+        this._focusId = global.display.connect('notify::focus-window', () => this._queueSync());
+        for (let actor of global.get_window_actors())
+            this._trackWindow(actor.meta_window, false);
+    }
+
+    _teardownWindows() {
+        global.display.disconnect(this._windowCreatedId);
+        global.display.disconnect(this._focusId);
+        for (let [window, ids] of this._windowSignals) {
+            for (let id of ids)
+                window.disconnect(id);
+        }
+        this._windowSignals.clear();
+    }
+
+    _trackWindow(window, isNew) {
+        if (this._windowSignals.has(window))
+            return;
+        let ids = [];
+        ids.push(window.connect('unmanaged', () => {
+            for (let id of this._windowSignals.get(window) ?? [])
+                window.disconnect(id);
+            this._windowSignals.delete(window);
+            this._queueSync();
+        }));
+
+        if (this._isAppWindow(window)) {
+            let keepMaximized = () => {
+                if (!this._active || window.minimized || window.is_fullscreen())
+                    return;
+                if (!window.is_maximized() && window.can_maximize())
+                    window.maximize();
+            };
+            ids.push(window.connect('notify::minimized', () => {
+                if (window.minimized)
+                    window.unminimize();
+            }));
+            ids.push(window.connect('notify::maximized-horizontally', () => this._idle(keepMaximized)));
+            ids.push(window.connect('notify::maximized-vertically', () => this._idle(keepMaximized)));
+            ids.push(window.connect('shown', () => {
+                keepMaximized();
+                this._queueSync();
+            }));
+            if (window.minimized)
+                window.unminimize();
+            this._idle(keepMaximized);
+            if (isNew && this._home)
+                this._hideHome(false);
+        }
+        this._windowSignals.set(window, ids);
+        this._queueSync();
+    }
+
+    _idle(fn) {
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            if (this._active)
+                fn();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _appWindows() {
+        return [...this._windowSignals.keys()].filter(w => this._isAppWindow(w));
+    }
+
+    _currentApp() {
+        let focus = this._tracker.focus_app;
+        if (focus && focus.get_windows().some(w => this._isAppWindow(w)))
+            return focus;
+        let windows = this._appWindows();
+        return windows.length > 0 ? this._tracker.get_window_app(windows[0]) : null;
+    }
+
+    _queueSync() {
+        if (this._syncIdleId)
+            return;
+        this._syncIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._syncIdleId = 0;
+            if (this._active)
+                this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _sync() {
+        let app = this._currentApp();
+        // Home opens by itself once, at start when no app is open. Closing an
+        // app leaves the desktop showing; the logo opens home again.
+        if (!app && !this._homeShownAtStart)
+            this._showHome();
+        this._homeShownAtStart = true;
+
+        this._currentAppForBar = app;
+        if (app) {
+            this._appIcon.set_child(app.create_icon_texture(20));
+            this._appLabel.text = app.get_name();
+            // Keep long names from running into the bar's own items.
+            this._appLabel.set_width(-1);
+            let cap = Math.round(Main.panel.width * 0.35);
+            let [, natural] = this._appLabel.get_preferred_width(-1);
+            if (natural > cap)
+                this._appLabel.set_width(cap);
+            this._placeAppBox();
+        }
+        this._home.setCurrentApp(app ? app.get_id() : null);
+        this._updateTopBar();
+    }
+
+    // Two states for the top bar:
+    //   - an app on screen: its icon and name in the middle, the big close
+    //     button on the right, and the quick-access icons hidden;
+    //   - home open, or no app: the quick-access icons, and no app title or
+    //     close button.
+    // The time bar stays in both, so the child can see time running down.
+    _updateTopBar() {
+        let showApp = Boolean(this._currentAppForBar) && !this._home.shown;
+        this._appBox.visible = showApp;
+        this._closeButton.visible = showApp;
+        this._setQuickAccessHidden(showApp);
+        if (showApp)
+            this._placeAppBox();
+    }
+
+    _setQuickAccessHidden(hidden) {
+        if (hidden === Boolean(this._quickHidden))
+            return;
+        if (hidden) {
+            this._quickHidden = [];
+            let keep = [this._closeButton, this._rightBox];
+            for (let child of Main.panel._rightBox.get_children()) {
+                if (keep.includes(child))
+                    continue;
+                let wasVisible = child.visible;
+                child.visible = false;
+                let id = child.connect('notify::visible', () => {
+                    if (child.visible)
+                        child.visible = false;
+                });
+                this._quickHidden.push({actor: child, id, wasVisible});
+            }
+            this._volume.suppressed = true;
+            this._volume.syncVisibility();
+            this._volume.closePopup();
+        } else {
+            for (let {actor, id, wasVisible} of this._quickHidden) {
+                actor.disconnect(id);
+                actor.visible = wasVisible;
+            }
+            this._quickHidden = null;
+            this._volume.suppressed = false;
+            this._volume.syncVisibility();
+        }
+    }
+
+    _placeAppBox() {
+        let monitor = Main.layoutManager.primaryMonitor;
+        if (!this._appBox || !monitor)
+            return;
+        // Natural size, so this does not depend on a finished layout.
+        let [, w] = this._appBox.get_preferred_width(-1);
+        let [, h] = this._appBox.get_preferred_height(w);
+        let panelBox = Main.layoutManager.panelBox;
+        this._appBox.set_position(
+            Math.round(monitor.x + (monitor.width - w) / 2),
+            Math.round(panelBox.y + (panelBox.height - h) / 2));
+    }
+
+    // ---- actions -----------------------------------------------------------
+
+    _onLogo() {
+        this._volume.closePopup();
+        if (!this._home.shown) {
+            this._showHome();
+            return;
+        }
+        this._hideHome();
+    }
+
+    _disconnectHomeOutside() {
+        if (this._homeOutsideId) {
+            global.stage.disconnect(this._homeOutsideId);
+            this._homeOutsideId = 0;
+        }
+    }
+
+    _showHome() {
+        this._home.show();
+        this._updateTopBar();
+        if (this._homeOutsideId)
+            return;
+        // Close home on a tap anywhere outside it. The logo is left out: its
+        // own handler toggles home.
+        this._homeOutsideId = global.stage.connect('captured-event', (_actor, event) => {
+            let type = event.type();
+            if (type !== Clutter.EventType.BUTTON_PRESS && type !== Clutter.EventType.TOUCH_BEGIN)
+                return Clutter.EVENT_PROPAGATE;
+            let [x, y] = event.get_coords();
+            let target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+            if (target && !this._home.actor.contains(target) &&
+                !this._ext._indicator.contains(target))
+                this._hideHome();
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    // Close home and, peek-style, go back to the running app if any
+    // (@activate false when another app is about to open instead).
+    _hideHome(activate = true) {
+        this._disconnectHomeOutside();
+        this._home.hide();
+        this._updateTopBar();
+        if (!activate)
+            return;
+        let app = this._currentApp();
+        let window = app?.get_windows().find(w => this._isAppWindow(w));
+        if (window)
+            Main.activateWindow(window);
+    }
+
+    _launch(appId) {
+        let appSystem = Shell.AppSystem.get_default();
+        let target = appSystem.lookup_app(appId);
+        let current = this._currentApp();
+
+        if (current && target && current === target) {
+            this._hideHome();
+            return;
+        }
+
+        // One app at a time: close the running app(s) first. They may still
+        // ask to save; that dialog stays on top of the new app.
+        for (let app of appSystem.get_running()) {
+            if (app !== target && app.get_windows().some(w => this._isAppWindow(w)))
+                this._closeApp(app);
+        }
+
+        this._hideHome(false);
+        let info = target ? target.get_app_info() : GioUnix.DesktopAppInfo.new(appId);
+        this._ext._indicator._launchApp(target, info, appId);
+    }
+
+    _closeCurrentApp() {
+        let app = this._currentApp();
+        if (app) {
+            this._closeApp(app);
+            return;
+        }
+        let window = global.display.focus_window;
+        if (window && this._isAppWindow(window))
+            window.delete(global.get_current_time());
+    }
+
+    // Close an app the way its own close button would: close its windows.
+    // Some apps keep running in the background (Clocks, for alarms), which
+    // is fine. If a window is still there a little later, ask the app to quit.
+    _closeApp(app) {
+        let time = global.get_current_time();
+        for (let window of app.get_windows()) {
+            if (this._isAppWindow(window))
+                window.delete(time);
+        }
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2000, () => {
+            if (this._active && app.get_windows().some(w => this._isAppWindow(w)))
+                app.request_quit();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+}
