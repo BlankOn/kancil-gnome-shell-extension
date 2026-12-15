@@ -38,6 +38,17 @@ if [ -n "${KANCIL_SERVICE_DIR:-}" ]; then
 	KANCILD_PID=$!
 	export PRAYA_KANCIL_BUS=session
 	sleep 1
+	# `make run-kancil-preschool`: start managed right away instead of going
+	# through the Control Center's setup, unless settings already exist.
+	if [ -n "${KANCIL_SEED_APPS:-}" ] && [ ! -s "$KANCIL_STATE_DIR/policies.json" ]; then
+		echo "==> Giving $(id -un) a preschool policy (no settings yet)"
+		set -- --mode preschool --limit "${KANCIL_SEED_LIMIT:-45}"
+		for app in ${KANCIL_SEED_APPS//,/ }; do
+			set -- "$@" --allow "$app"
+		done
+		(cd "$KANCIL_SERVICE_DIR" && python3 -m kancil.ctl --session set "$(id -un)" "$@" >/dev/null) ||
+			echo "!!! Could not set the policy; use the Control Center instead."
+	fi
 fi
 
 echo "==> Starting nested GNOME Shell (devkit)"

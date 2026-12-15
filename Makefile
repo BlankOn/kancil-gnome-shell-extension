@@ -115,6 +115,12 @@ run-kancil:
 	@KANCIL_SERVICE_DIR="$(KANCIL_SERVICE)" KANCIL_STATE_DIR="$(CURDIR)/.kancil-dev-state" \
 		$(MAKE) run-mutter-devkit
 
+# Same, but when there are no settings yet the test account starts managed in
+# preschool mode with the default test apps, skipping the setup wizard.
+run-kancil-preschool:
+	@KANCIL_SEED_APPS="$(KANCIL_APPS)" KANCIL_SEED_LIMIT="$(KANCIL_LIMIT_MINUTES)" \
+		$(MAKE) run-kancil
+
 # Generate the variant files without building.
 distro-generic:
 	@$(MAKE) distro PRAYA_GENERIC=1
@@ -172,7 +178,7 @@ test-generic:
 	@$(MAKE) distro >/dev/null
 
 .PHONY: distro distro-generic contributors hooks run run-generic run-mutter-devkit \
-	run-mutter-devkit-generic run-preschool run-preschool-rdp run-kancil \
+	run-mutter-devkit-generic run-preschool run-preschool-rdp run-kancil run-kancil-preschool \
 	install-user install-user-generic \
 	install-system install-system-generic \
 	pot update-po build-mo i18n test test-generic

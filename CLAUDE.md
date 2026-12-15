@@ -147,5 +147,7 @@ or simply `make run-preschool` (devkit window) / `make run-preschool-rdp`
 The override is ignored whenever kancild is running. To try the whole stack (real kancild
 on the session bus, PIN, Control Center, per-app limits, rest screen) without
 installing anything: `make run-kancil` (needs `../kancil-service`; state in
-`.kancil-dev-state`, delete it to see the setup wizard again). Anything that
+`.kancil-dev-state`, delete it to see the setup wizard again), or
+`make run-kancil-preschool` to start managed in preschool mode straight away
+when there are no settings yet. Anything that
 talks to such a development kancild needs `PRAYA_KANCIL_BUS=session`.
