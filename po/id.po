@@ -999,3 +999,7 @@ msgstr "Masukkan PIN orang tua lagi."
 #: kancil-control-center.py
 msgid "Get started"
 msgstr "Mulai"
+
+#: kancil-control-center.py
+msgid "A smiling baby kancil"
+msgstr "Anak kancil yang tersenyum"

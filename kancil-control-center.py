@@ -743,12 +743,7 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         steps = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, vexpand=True)
         order = ['welcome', 'mode', 'apps', 'time', 'pin']
 
-        welcome = Adw.StatusPage(
-            icon_name='preferences-system-parental-controls-symbolic',
-            title=_('Welcome to Kancil'),
-            description=_('Set up how %s uses this computer. It takes a minute; you can '
-                          'change everything later.') % name)
-        steps.add_named(welcome, 'welcome')
+        steps.add_named(self._build_welcome(name), 'welcome')
 
         mode_page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(title=_('How should the computer look for %s?') % name)
@@ -846,6 +841,37 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         view.set_content(steps)
         view.add_bottom_bar(bar)
         return view
+
+    def _build_welcome(self, name):
+        """The kancil illustration, a title and a short explanation."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                      halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
+                      margin_top=24, margin_bottom=24, margin_start=24, margin_end=24)
+        picture_path = os.path.join(_script_dir, 'assets', 'kancil.png')
+        if os.path.exists(picture_path):
+            # A fixed size (it fits inside a 240 px square): a Gtk.Picture
+            # would grow with the window.
+            picture = Gtk.Image.new_from_file(picture_path)
+            picture.set_pixel_size(240)
+            picture.update_property([Gtk.AccessibleProperty.LABEL],
+                                    [_('A smiling baby kancil')])
+            box.append(picture)
+        else:
+            icon = Gtk.Image.new_from_icon_name('preferences-system-parental-controls-symbolic')
+            icon.set_pixel_size(128)
+            icon.add_css_class('dim-label')
+            box.append(icon)
+        title = Gtk.Label(label=_('Welcome to Kancil'), wrap=True, justify=Gtk.Justification.CENTER)
+        title.add_css_class('title-1')
+        box.append(title)
+        description = Gtk.Label(
+            label=_('Set up how %s uses this computer. It takes a minute; you can '
+                    'change everything later.') % name,
+            wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=60)
+        box.append(description)
+        scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroll.set_child(box)
+        return scroll
 
     def _finish_setup(self):
         pin = self._new_pin.get_text()

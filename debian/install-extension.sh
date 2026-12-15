@@ -49,6 +49,7 @@ install -m 644 "$SCRATCH/distro.js" "$SCRATCH/distro.py" "$SCRATCH/metadata.json
 # Assets and translations.
 install -d "$EXT/assets"
 install -m 644 assets/logo-white.png "$EXT/assets/"
+install -m 644 assets/kancil.png "$EXT/assets/"
 install -d "$EXT/locale"
 for lang in $(cat po/LINGUAS); do
 	install -d "$EXT/locale/$lang/LC_MESSAGES"

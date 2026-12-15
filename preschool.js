@@ -154,7 +154,7 @@ class PreschoolHome {
         header.connect('event', (_actor, event) => this._onHeaderEvent(event));
         let avatar = new St.Bin({
             style_class: 'praya-preschool-avatar',
-            child: new St.Icon({icon_name: 'face-smile-symbolic', icon_size: 48}),
+            child: new St.Icon({icon_name: 'face-smile-symbolic', icon_size: 38}),
             y_align: Clutter.ActorAlign.CENTER,
         });
         header.add_child(avatar);
@@ -516,9 +516,9 @@ class PreschoolHome {
 
         // Inner size: home padding (28 px each side) and the header row.
         let innerWidth = g.width - 56;
-        // Height left for tiles: home padding and the greeting row (80 px
+        // Height left for tiles: home padding and the greeting row (64 px
         // avatar plus the spacing below it).
-        let innerHeight = g.height - 48 - 110;
+        let innerHeight = g.height - 48 - 94;
 
         // Tiles keep a comfortable size, about two rows on screen; more
         // apps than that scroll, with the scroller taking a column.
@@ -1118,7 +1118,8 @@ export class PreschoolMode {
 
     _updateTime() {
         let fraction = remainingFraction(this._status);
-        this._timeBox.visible = fraction !== null;
+        // Shown with the quick-access icons only: not while an app is open.
+        this._timeBox.visible = fraction !== null && !this._appOnBar;
         if (fraction === null)
             return;
         this._timeFill.set_width(Math.round(TIME_TRACK_WIDTH * fraction));
@@ -1302,12 +1303,13 @@ export class PreschoolMode {
 
     // Two states for the top bar:
     //   - an app on screen: its icon and name in the middle, the big close
-    //     button on the right, and the quick-access icons hidden;
-    //   - home open, or no app: the quick-access icons, and no app title or
-    //     close button.
-    // The time bar stays in both, so the child can see time running down.
+    //     button on the right, and the quick-access icons and time bar hidden;
+    //   - home open, or no app: the quick-access icons and the time bar, and
+    //     no app title or close button.
     _updateTopBar() {
         let showApp = Boolean(this._currentAppForBar) && !this._home.shown;
+        this._appOnBar = showApp;
+        this._updateTime();
         this._appBox.visible = showApp;
         this._closeButton.visible = showApp;
         this._setQuickAccessHidden(showApp);
