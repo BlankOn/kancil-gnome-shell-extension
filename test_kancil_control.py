@@ -26,6 +26,39 @@ class PolicyEditTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             kc.set_mode(p, 'toddler')
 
+    def test_switching_back_keeps_each_mode(self):
+        p = kc.default_policy('preschool')
+        p = kc.set_app_enabled(p, 'tuxpaint', True)
+        p = kc.set_app_limit(p, 'tuxpaint', 20)
+        p['daily_limit_minutes'] = 45
+        p['allowed_hours'] = {'start': '07:00', 'end': '18:00'}
+        preschool = kc.normalized_policy(p)
+
+        school = kc.set_mode(p, 'school')
+        self.assertIsNone(school['allowed_apps'])
+        school = kc.set_app_enabled(school, 'steam', False)
+        school['daily_limit_minutes'] = 120
+        school['allowed_hours'] = None
+        school = kc.set_app_limit(school, 'tuxpaint', None)
+
+        back = kc.set_mode(school, 'preschool')
+        for key in kc.MODE_SETTINGS:
+            self.assertEqual(back[key], preschool[key], key)
+        again = kc.set_mode(back, 'school')
+        self.assertEqual(again['blocked_apps'], ['steam.desktop'])
+        self.assertEqual(again['daily_limit_minutes'], 120)
+        self.assertIsNone(again['allowed_hours'])
+        self.assertIn('preschool', again['saved_modes'])
+        self.assertNotIn('school', again['saved_modes'])
+
+    def test_saved_settings_are_copies(self):
+        p = kc.set_app_enabled(kc.default_policy('preschool'), 'tuxpaint', True)
+        school = kc.set_mode(p, 'school')
+        back = kc.set_mode(school, 'preschool')
+        back['allowed_apps'].append('x.desktop')
+        self.assertEqual(school['saved_modes']['preschool']['allowed_apps'],
+                         ['tuxpaint.desktop'])
+
     def test_enable_in_preschool_uses_allow_list(self):
         p = kc.default_policy('preschool')
         p = kc.set_app_enabled(p, 'tuxpaint', True)

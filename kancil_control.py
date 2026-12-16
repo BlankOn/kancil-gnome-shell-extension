@@ -5,9 +5,15 @@ No GTK or D-Bus here, so this is unit tested with plain Python
 DBUS.md in kancil-service).
 """
 
+import copy
 import datetime
 
 MODES = ('preschool', 'school')
+# Each mode keeps its own copy of these (kancild's saved_modes): switching a
+# child to school and back to preschool brings the preschool apps and limits
+# back.
+MODE_SETTINGS = ('allowed_apps', 'blocked_apps', 'daily_limit_minutes',
+                 'allowed_hours', 'app_limits', 'on_time_up')
 MIN_PIN_LENGTH = 4
 # Shown in the dashboard; the rest are summed as "other apps".
 TOP_APPS = 8
@@ -27,6 +33,7 @@ def default_policy(mode='preschool'):
         'allowed_hours': None,
         'app_limits': {},
         'on_time_up': 'rest',
+        'saved_modes': {},
     }
 
 
@@ -41,18 +48,33 @@ def normalized_policy(policy):
     if result.get('allowed_apps') is not None:
         result['allowed_apps'] = list(result['allowed_apps'])
     result['app_limits'] = dict(result.get('app_limits') or {})
+    result['saved_modes'] = copy.deepcopy(result.get('saved_modes') or {})
     return result
 
 
 def set_mode(policy, mode):
-    """Switch mode, keeping what still makes sense. Preschool always has an
-    allow-list (kept from before when there was one); school has none."""
+    """Switch mode, keeping each mode's own settings.
+
+    The settings in use are saved for the old mode and the new mode gets its
+    saved settings back. A mode used for the first time starts from the
+    current settings: preschool with an empty app list, school without one.
+    """
     if mode not in MODES:
         raise ValueError(mode)
     policy = normalized_policy(policy)
-    if mode == 'preschool' and policy.get('allowed_apps') is None:
+    current = policy['mode']
+    if mode == current:
+        return policy
+    saved = policy['saved_modes']
+    saved[current] = {key: copy.deepcopy(policy[key]) for key in MODE_SETTINGS}
+    restored = saved.pop(mode, None)
+    if restored is not None:
+        base = default_policy(mode)
+        for key in MODE_SETTINGS:
+            policy[key] = copy.deepcopy(restored.get(key, base[key]))
+    elif mode == 'preschool':
         policy['allowed_apps'] = []
-    if mode == 'school':
+    else:
         policy['allowed_apps'] = None
     policy['mode'] = mode
     return policy

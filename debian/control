@@ -11,7 +11,7 @@ Rules-Requires-Root: no
 Package: kancil-gnome-shell-extension
 Architecture: all
 Depends: gnome-shell (>= 50~),
-         kancil-service (>= 0.2.0),
+         kancil-service (>= 0.2.1),
          python3,
          python3-gi,
          gir1.2-gtk-4.0,

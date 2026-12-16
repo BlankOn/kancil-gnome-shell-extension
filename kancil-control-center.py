@@ -115,6 +115,9 @@ class Kancil:
         return self.json('GetPolicy', '(s)', (self.user,))
 
     def set_policy(self, policy):
+        # kancild before 0.2.1 rejects saved_modes; leave it out when empty.
+        if not policy.get('saved_modes'):
+            policy = {k: v for k, v in policy.items() if k != 'saved_modes'}
         self.call('SetPolicy', '(ss)', (self.user, json.dumps(policy)))
 
     def remove_policy(self):
