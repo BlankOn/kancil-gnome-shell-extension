@@ -124,6 +124,10 @@ which also enforces them. The extension only shapes the interface:
   app name and big close button, sun-to-moon time bar and volume; the Kancil
   panel becomes an almost full-screen home of big tiles, shown at start and
   opened from the logo; windows stay maximized and only one app runs at a time.
+  Children reorder the tiles by holding one (saved in
+  `~/.config/kancil/home-order.json`). A power button at home's top right
+  opens a big dialog to turn off, restart or log out, through gnome-session;
+  GNOME's own end-session dialog is skipped unless an app has unsaved work.
   Shortcuts that move, minimize, switch apps or open the overview are turned
   off while it is active and reset to their defaults when it ends.
 - **`restScreen.js`**: in both modes, the full-screen rest screen when the

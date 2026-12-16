@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kancil\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 17:43+0700\n"
+"POT-Creation-Date: 2026-12-16 22:49+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -194,7 +194,7 @@ msgstr ""
 msgid "Suspend"
 msgstr ""
 
-#: indicator.js:3259
+#: indicator.js:3259 preschool.js:1032
 msgid "Restart"
 msgstr ""
 
@@ -266,7 +266,7 @@ msgstr ""
 msgid "Maximize"
 msgstr ""
 
-#: taskbar.js:863 preschool.js:1314
+#: taskbar.js:863 preschool.js:1526
 msgid "Close"
 msgstr ""
 
@@ -278,13 +278,29 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: preschool.js:215
+#: preschool.js:231
 #, javascript-format
 msgid "Hi, %s"
 msgstr ""
 
-#: preschool.js:562
+#: preschool.js:247 preschool.js:1031
+msgid "Turn off"
+msgstr ""
+
+#: preschool.js:594
 msgid "Ask a grown-up to choose your apps"
+msgstr ""
+
+#: preschool.js:1021
+msgid "Done for now?"
+msgstr ""
+
+#: preschool.js:1033 kancil-control-center.py:310
+msgid "Log out"
+msgstr ""
+
+#: preschool.js:1061 kancil-control-center.py:778
+msgid "Back"
 msgstr ""
 
 #: restScreen.js:44 kancil-control-center.py:321
@@ -746,10 +762,6 @@ msgstr ""
 msgid "Show the rest screen"
 msgstr ""
 
-#: kancil-control-center.py:310
-msgid "Log out"
-msgstr ""
-
 #: kancil-control-center.py:316 kancil-control-center.py:470
 msgid "Today"
 msgstr ""
@@ -875,10 +887,6 @@ msgstr ""
 
 #: kancil-control-center.py:767 kancil-control-center.py:913
 msgid "Repeat the PIN"
-msgstr ""
-
-#: kancil-control-center.py:778
-msgid "Back"
 msgstr ""
 
 #: kancil-control-center.py:779 kancil-control-center.py:790

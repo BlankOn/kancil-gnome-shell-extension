@@ -214,6 +214,93 @@ class UpdateUserTest(unittest.TestCase):
         self.assertEqual(leftovers, [])
 
     # ------------------------------------------------------------------
+    # Enabling Kancil and cleaning up after Praya.
+    # ------------------------------------------------------------------
+    def _stub(self, name, body):
+        path = os.path.join(self.bin, name)
+        _write(path, '#!/bin/sh\n' + body)
+        os.chmod(path, 0o755)
+
+    def _log_calls(self, name, exit_code=0, output=''):
+        """Stub @name so it records its arguments in calls.log."""
+        log = os.path.join(self.tmp, 'calls.log')
+        self._stub(name, f'echo "{name} $*" >> "{log}"\n'
+                         f'printf %s "{output}"\nexit {exit_code}\n')
+        return log
+
+    def _calls(self):
+        path = os.path.join(self.tmp, 'calls.log')
+        return _read(path).splitlines() if os.path.exists(path) else []
+
+    def test_enables_kancil_even_when_up_to_date(self):
+        # Installed from the postinst, where enabling could not work.
+        _write(os.path.join(self.dest, '.installed-version'), '9.9.9-1')
+        self._log_calls('gnome-extensions')
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('gnome-extensions enable kancil@blankonlinux.id', self._calls())
+
+    def test_enables_through_gsettings_without_the_shell(self):
+        self._log_calls('gnome-extensions', exit_code=1)
+        self._stub('gsettings', textwrap.dedent(f'''\
+            echo "gsettings $*" >> "{self.tmp}/calls.log"
+            [ "$1" = get ] && echo "['praya@blankonlinux.id']"
+            exit 0
+            '''))
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("gsettings set org.gnome.shell enabled-extensions "
+                      "['praya@blankonlinux.id', 'kancil@blankonlinux.id']",
+                      self._calls())
+
+    def test_gsettings_empty_list_and_already_enabled(self):
+        self._log_calls('gnome-extensions', exit_code=1)
+        for current, expected in (('@as []', "['kancil@blankonlinux.id']"),
+                                  ("['kancil@blankonlinux.id']", None)):
+            log = os.path.join(self.tmp, 'calls.log')
+            if os.path.exists(log):
+                os.remove(log)
+            self._stub('gsettings', textwrap.dedent(f'''\
+                echo "gsettings $*" >> "{log}"
+                [ "$1" = get ] && echo "{current}"
+                exit 0
+                '''))
+            os.remove(os.path.join(self.dest, '.installed-version')) \
+                if os.path.exists(os.path.join(self.dest, '.installed-version')) else None
+            result = self._run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            sets = [c for c in self._calls() if c.startswith('gsettings set')]
+            if expected:
+                self.assertEqual(sets, ['gsettings set org.gnome.shell '
+                                        'enabled-extensions ' + expected])
+            else:
+                self.assertEqual(sets, [])
+
+    def test_removes_praya_leftovers_when_praya_is_gone(self):
+        system = os.path.join(self.tmp, 'system-extensions')
+        os.makedirs(system)
+        user_dir = os.path.dirname(self.dest)
+        _write(os.path.join(user_dir, 'praya@blankonlinux.id', 'metadata.json'), '{}')
+        praya_autostart = os.path.join(self.home, '.config', 'autostart',
+                                       'praya-extension-update.desktop')
+        _write(praya_autostart, '[Desktop Entry]')
+        self._log_calls('gnome-extensions')
+        result = self._run(KANCIL_SYSTEM_EXT_DIR=system)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(os.path.exists(os.path.join(user_dir, 'praya@blankonlinux.id')))
+        self.assertFalse(os.path.exists(praya_autostart))
+        self.assertIn('gnome-extensions disable praya@blankonlinux.id', self._calls())
+
+    def test_keeps_praya_while_its_package_is_installed(self):
+        system = os.path.join(self.tmp, 'system-extensions')
+        _write(os.path.join(system, 'praya@blankonlinux.id', 'metadata.json'), '{}')
+        user_praya = os.path.join(os.path.dirname(self.dest), 'praya@blankonlinux.id')
+        _write(os.path.join(user_praya, 'metadata.json'), '{}')
+        result = self._run(KANCIL_SYSTEM_EXT_DIR=system)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(os.path.exists(user_praya))
+
+    # ------------------------------------------------------------------
     # Gettext mapping tests.
     #
     # These load a real .mo through glibc, then either overwrite it in place

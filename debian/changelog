@@ -1,3 +1,17 @@
+kancil-gnome-shell-extension (0.1.1-1) sinambung; urgency=medium
+
+  * Turn Kancil on at every login, also for users who already had their own
+    list of extensions (every Praya user), and remove the leftover per-user
+    copy of Praya once the Praya package is gone.
+  * Preschool home: a power button at the top right with a big dialog to
+    turn off, restart or log out.
+  * Preschool home: children reorder the tiles by holding one; tiles start
+    in alphabetical order.
+  * Kancil Control Center: apps listed alphabetically without ordering
+    buttons; app usage bars all the same width.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Wed, 16 Dec 2026 22:55:38 +0700
+
 kancil-gnome-shell-extension (0.1.0-1) sinambung; urgency=medium
 
   * First release of Kancil, the BlankOn desktop for children, as its own

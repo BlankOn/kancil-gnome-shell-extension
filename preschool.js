@@ -11,6 +11,8 @@
  *   - Home: the Kancil panel as an almost full-screen grid of big tiles for
  *     the apps the parent allowed. It opens by itself at start; after
  *     that the logo opens and closes it, also over a running app ("peek").
+ *     A power button at its top right offers, in a big child-sized dialog,
+ *     turning the computer off, restarting it or logging out.
  *     Tiles are in alphabetical order until the child moves them: holding a
  *     tile picks it up, like on a phone, and the order is kept in
  *     ~/.config/kancil/home-order.json.
@@ -146,6 +148,20 @@ const LOCKED_VALUES = [
     ['org.gnome.desktop.wm.preferences', 'button-layout', () => new GLib.Variant('s', '')],
 ];
 
+// Ending the session goes through gnome-session, like GNOME's own menu, so
+// apps can still ask to save their work. gnome-session then asks GNOME
+// Shell to show its end-session dialog; after the child already chose in
+// Kancil's dialog, that second, small dialog is skipped unless an app is
+// holding the session up (unsaved work), when a grown-up should see it.
+const END_SESSION = {
+    shutdown: {method: 'Shutdown', params: null, dialogType: 1, signal: 'ConfirmedShutdown'},
+    restart: {method: 'Reboot', params: null, dialogType: 2, signal: 'ConfirmedReboot'},
+    logout: {method: 'Logout', params: () => new GLib.Variant('(u)', [0]),
+        dialogType: 0, signal: 'ConfirmedLogout'},
+};
+// How long a choice in Kancil's dialog stands in for GNOME's dialog.
+const END_SESSION_CONFIRM_MS = 15000;
+
 // Add a Kancil actor above app windows but below the lock screen, the top
 // bar, modal dialogs (password prompts, polkit) and the on-screen keyboard.
 // addTopChrome() would put it above all of those: a dialog would then open
@@ -168,7 +184,7 @@ function settingsFor(schemaId) {
 // Home: the almost full-screen Kancil panel with big app tiles
 // ---------------------------------------------------------------------------
 class PreschoolHome {
-    constructor({onLaunch, onParentHold}) {
+    constructor({onLaunch, onParentHold, onPower}) {
         this._onLaunch = onLaunch;
         this._onParentHold = onParentHold;
         this._timeUp = new Set();
@@ -217,7 +233,23 @@ class PreschoolHome {
             y_align: Clutter.ActorAlign.CENTER,
         });
         header.add_child(this._greeting);
-        this.actor.add_child(header);
+
+        // Top right: turn off, restart or log out (see PreschoolPowerDialog).
+        let topRow = new St.BoxLayout({x_expand: true});
+        topRow.add_child(header);
+        topRow.add_child(new St.Widget({x_expand: true}));
+        this._powerButton = new St.Button({
+            style_class: 'kancil-preschool-power',
+            child: new St.Icon({icon_name: 'system-shutdown-symbolic', icon_size: 32}),
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+            accessible_name: _('Turn off'),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        connectClickHandler(this._powerButton, () => onPower?.());
+        topRow.add_child(this._powerButton);
+        this.actor.add_child(topRow);
 
         // Tiles in a scroll view, with a big child-sized scroller beside it:
         // ▲ button, a rounded track with its thumb, ▼ button. Swiping and the
@@ -958,6 +990,125 @@ class PreschoolHome {
 }
 
 // ---------------------------------------------------------------------------
+// Power: a big, child-sized choice to turn off, restart or log out
+// ---------------------------------------------------------------------------
+class PreschoolPowerDialog {
+    constructor({onChoose}) {
+        this._onChoose = onChoose;
+
+        // Covers the whole monitor, top bar included; a tap outside the card
+        // goes back.
+        this.actor = new St.Widget({
+            style_class: 'kancil-power-scrim',
+            layout_manager: new Clutter.BinLayout(),
+            reactive: true,
+            visible: false,
+            opacity: 0,
+        });
+        connectClickHandler(this.actor, () => this.close());
+
+        let card = new St.BoxLayout({
+            style_class: 'kancil-power-card',
+            orientation: Clutter.Orientation.VERTICAL,
+            reactive: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        // Taps on the card itself do not go back.
+        card.connect('button-press-event', () => Clutter.EVENT_STOP);
+        card.connect('touch-event', () => Clutter.EVENT_STOP);
+        card.add_child(new St.Label({
+            text: _('Done for now?'),
+            style_class: 'kancil-power-title',
+            x_align: Clutter.ActorAlign.CENTER,
+        }));
+
+        let choices = new St.BoxLayout({
+            style_class: 'kancil-power-choices',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        for (let [action, icon, label] of [
+            ['shutdown', 'system-shutdown-symbolic', _('Turn off')],
+            ['restart', 'system-reboot-symbolic', _('Restart')],
+            ['logout', 'system-log-out-symbolic', _('Log out')],
+        ]) {
+            let box = new St.BoxLayout({
+                orientation: Clutter.Orientation.VERTICAL,
+                style_class: 'kancil-power-choice-box',
+                x_align: Clutter.ActorAlign.CENTER,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            box.add_child(new St.Icon({icon_name: icon, icon_size: 64,
+                x_align: Clutter.ActorAlign.CENTER}));
+            box.add_child(new St.Label({text: label, x_align: Clutter.ActorAlign.CENTER}));
+            let button = new St.Button({
+                style_class: `kancil-power-choice ${action}`,
+                child: box,
+                can_focus: true,
+                reactive: true,
+                track_hover: true,
+            });
+            connectClickHandler(button, () => {
+                this.close();
+                this._onChoose(action);
+            });
+            choices.add_child(button);
+        }
+        card.add_child(choices);
+
+        let back = new St.Button({
+            style_class: 'kancil-power-back',
+            label: _('Back'),
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        connectClickHandler(back, () => this.close());
+        card.add_child(back);
+        this.actor.add_child(card);
+
+        addKancilChrome(this.actor);
+    }
+
+    get shown() {
+        return this.actor.visible;
+    }
+
+    open() {
+        let monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+        this.actor.set_position(monitor.x, monitor.y);
+        this.actor.set_size(monitor.width, monitor.height);
+        // Above home, which may have been raised since.
+        addKancilChrome(this.actor);
+        this.actor.remove_all_transitions();
+        this.actor.visible = true;
+        this.actor.ease({opacity: 255, duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    close() {
+        if (!this.actor.visible)
+            return;
+        this.actor.remove_all_transitions();
+        this.actor.ease({
+            opacity: 0,
+            duration: 120,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => {
+                this.actor.visible = false;
+            },
+        });
+    }
+
+    destroy() {
+        Main.layoutManager.removeChrome(this.actor);
+        this.actor.destroy();
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Volume: a big button with a slider popup
 // ---------------------------------------------------------------------------
 class PreschoolVolume {
@@ -1161,7 +1312,10 @@ export class PreschoolMode {
         this._home = new PreschoolHome({
             onLaunch: id => this._launch(id),
             onParentHold: () => this._ext.openKancilControlCenter(),
+            onPower: () => this._power.open(),
         });
+        this._power = new PreschoolPowerDialog({onChoose: action => this._endSession(action)});
+        this._patchEndSessionDialog();
         this._applyLockdown();
         // Everything 150% bigger for small children (Settings → Displays →
         // Scale), put back when the mode ends.
@@ -1224,7 +1378,65 @@ export class PreschoolMode {
         this._setQuickAccessHidden(false);
         this._home.destroy();
         this._home = null;
+        this._power.destroy();
+        this._power = null;
+        this._unpatchEndSessionDialog();
         this._teardownTopBar();
+    }
+
+    // ---- turning off, restarting, logging out ------------------------------
+
+    _endSession(action) {
+        let end = END_SESSION[action];
+        this._endSessionChosen = {
+            dialogType: end.dialogType,
+            until: GLib.get_monotonic_time() + END_SESSION_CONFIRM_MS * 1000,
+        };
+        Gio.DBus.session.call(
+            'org.gnome.SessionManager', '/org/gnome/SessionManager',
+            'org.gnome.SessionManager', end.method, end.params?.() ?? null,
+            null, Gio.DBusCallFlags.NONE, -1, null,
+            (connection, result) => {
+                try {
+                    connection.call_finish(result);
+                } catch (e) {
+                    this._endSessionChosen = null;
+                    console.warn(`Kancil: ${end.method} failed: ${e.message}`);
+                }
+            });
+    }
+
+    // When gnome-session asks for GNOME's end-session dialog right after the
+    // child chose the same thing in Kancil's, confirm it straight away
+    // instead of showing it, unless apps are holding the session up.
+    _patchEndSessionDialog() {
+        let dialog = Main.endSessionDialog;
+        if (!dialog || typeof dialog.OpenAsync !== 'function')
+            return;
+        let original = Object.getPrototypeOf(dialog).OpenAsync;
+        dialog.OpenAsync = (parameters, invocation) => {
+            let chosen = this._endSessionChosen;
+            this._endSessionChosen = null;
+            let [type, , , inhibitors] = parameters;
+            let end = Object.values(END_SESSION).find(e => e.dialogType === type);
+            if (chosen && end && chosen.dialogType === type &&
+                GLib.get_monotonic_time() < chosen.until &&
+                inhibitors.length === 0 && dialog._dbusImpl) {
+                invocation.return_value(null);
+                dialog._dbusImpl.emit_signal(end.signal, null);
+                return Promise.resolve();
+            }
+            return original.call(dialog, parameters, invocation);
+        };
+        this._endSessionPatched = dialog;
+    }
+
+    _unpatchEndSessionDialog() {
+        if (this._endSessionPatched) {
+            delete this._endSessionPatched.OpenAsync;
+            this._endSessionPatched = null;
+        }
+        this._endSessionChosen = null;
     }
 
     _hideOverview() {
@@ -1671,6 +1883,7 @@ export class PreschoolMode {
             let [x, y] = event.get_coords();
             let target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
             if (target && !this._home.actor.contains(target) &&
+                !this._power.actor.contains(target) &&
                 !this._ext._indicator.contains(target))
                 this._hideHome();
             return Clutter.EVENT_PROPAGATE;
@@ -1680,6 +1893,7 @@ export class PreschoolMode {
     // Close home and, peek-style, go back to the running app if any
     // (@activate false when another app is about to open instead).
     _hideHome(activate = true) {
+        this._power?.close();
         this._disconnectHomeOutside();
         this._home.hide();
         this._updateTopBar();

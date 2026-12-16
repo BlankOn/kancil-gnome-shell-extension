@@ -729,6 +729,90 @@
     height: 64px;
 }
 
+/* Top right of home: turn off, restart, log out. */
+.kancil-preschool-power {
+    background-color: #E24B4A;
+    color: #FCEBEB;
+    border-radius: 999px;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+}
+
+.kancil-preschool-power:hover,
+.kancil-preschool-power:focus {
+    background-color: #F09595;
+    color: #501313;
+}
+
+.kancil-power-scrim {
+    background-color: rgba(20, 16, 50, 0.75);
+}
+
+.kancil-power-card {
+    background-color: #26215C;
+    color: #FFFFFF;
+    border-radius: 36px;
+    padding: 36px 44px;
+    spacing: 28px;
+}
+
+.kancil-power-title {
+    font-size: 2em;
+    font-weight: bold;
+}
+
+.kancil-power-choices {
+    spacing: 24px;
+}
+
+.kancil-power-choice {
+    border-radius: 28px;
+    border: 5px solid transparent;
+    width: 170px;
+    height: 170px;
+}
+
+.kancil-power-choice:hover,
+.kancil-power-choice:focus {
+    border-color: rgba(255, 255, 255, 0.85);
+}
+
+.kancil-power-choice-box {
+    spacing: 12px;
+    font-size: 1.35em;
+    font-weight: bold;
+}
+
+.kancil-power-choice.shutdown {
+    background-color: #E24B4A;
+    color: #FFFFFF;
+}
+
+.kancil-power-choice.restart {
+    background-color: #E6F1FB;
+    color: #0C447C;
+}
+
+.kancil-power-choice.logout {
+    background-color: #FAEEDA;
+    color: #633806;
+}
+
+.kancil-power-back {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 14px 48px;
+    font-size: 1.35em;
+    font-weight: bold;
+}
+
+.kancil-power-back:hover,
+.kancil-power-back:focus {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
 .kancil-preschool-greeting {
     color: #ffffff;
     font-size: 1.9em;

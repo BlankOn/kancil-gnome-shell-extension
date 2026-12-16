@@ -1007,3 +1007,11 @@ msgstr "Opasitas panel"
 #: kancil-preferences.py
 msgid "Transparency of the panel, from 20% to 100%."
 msgstr "Transparansi panel, dari 20% sampai 100%."
+
+#: preschool.js
+msgid "Done for now?"
+msgstr "Sudah selesai main?"
+
+#: preschool.js
+msgid "Turn off"
+msgstr "Matikan"
