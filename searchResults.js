@@ -2,7 +2,7 @@
  *
  * Pure helpers for shaping the results returned by GNOME Shell's search
  * providers (applications, system actions, remote D-Bus providers) into a
- * single ordered list that the Praya panel can render and navigate.
+ * single ordered list that the Kancil panel can render and navigate.
  *
  * This module deliberately has no `gi://…` imports so its logic can be
  * unit tested with plain Node. The GNOME Shell glue lives in

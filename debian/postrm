@@ -9,7 +9,7 @@ case "$1" in
             USER_NAME=$(basename "$HOME_DIR")
             USER_UID=$(id -u "$USER_NAME" 2>/dev/null) || continue
             [ "$USER_UID" -ge 1000 ] || continue
-            rm -f "$HOME_DIR/.config/autostart/praya-extension-update.desktop"
+            rm -f "$HOME_DIR/.config/autostart/kancil-extension-update.desktop"
         done
         ;;
 esac

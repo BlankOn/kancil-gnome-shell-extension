@@ -1,13 +1,13 @@
 /* constants.js
  *
- * Shared constants for Praya extension
+ * Shared constants for Kancil extension
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 import GLib from 'gi://GLib';
 
 // Version
-export const VERSION = '0.1.50';
+export const VERSION = '0.1.0';
 
 // Panel dimensions
 export const PANEL_WIDTH = 325;
@@ -35,8 +35,8 @@ export const CHATBOT_HEADER_HEIGHT = 60;
 export const CHATBOT_INPUT_HEIGHT = 80;
 
 // File paths
-export const FAVOURITES_FILE = GLib.build_filenamev([GLib.get_user_config_dir(), 'praya', 'favourites.json']);
-export const CHATBOT_SETTINGS_FILE = GLib.build_filenamev([GLib.get_user_config_dir(), 'praya', 'chatbot.json']);
+export const FAVOURITES_FILE = GLib.build_filenamev([GLib.get_user_config_dir(), 'kancil', 'favourites.json']);
+export const CHATBOT_SETTINGS_FILE = GLib.build_filenamev([GLib.get_user_config_dir(), 'kancil', 'chatbot.json']);
 
 // AI Providers configuration (defined in the pure chatbotEndpoint.js so it
 // can be unit tested with plain Node).

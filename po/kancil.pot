@@ -1,0 +1,1002 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the kancil package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: kancil\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 01:24+0700\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: extension.js:1599
+msgid "Bad Posture Detected"
+msgstr ""
+
+#: extension.js:1605
+msgid "Please correct your posture"
+msgstr ""
+
+#: extension.js:1641
+msgid "Click anywhere to dismiss (10s pause)"
+msgstr ""
+
+#: extension.js:1667 kancil-preferences.py:703
+msgid "Recalibrate"
+msgstr ""
+
+#: extension.js:1679
+msgid "Disable Posture Monitoring Service"
+msgstr ""
+
+#: indicator.js:235 indicator.js:255
+msgid "Start"
+msgstr ""
+
+#: indicator.js:513
+msgid "Unpin"
+msgstr ""
+
+#: indicator.js:513
+msgid "Pin to Menu"
+msgstr ""
+
+#: indicator.js:1688
+msgid "Menu"
+msgstr ""
+
+#: indicator.js:1772 indicator.js:1931 indicator.js:3456
+msgid "Applications"
+msgstr ""
+
+#: indicator.js:1784 indicator.js:2102
+msgid "Places"
+msgstr ""
+
+#: indicator.js:1799 indicator.js:3539
+msgid "System Settings"
+msgstr ""
+
+#: indicator.js:1821 kancil-control-center.py:614 kancil-control-center.py:840
+msgid "Kancil Control Center"
+msgstr ""
+
+#: indicator.js:1834 kancil-preferences.py:312
+msgid "Kancil Preferences"
+msgstr ""
+
+#: indicator.js:1878 indicator.js:3565
+msgid "About BlankOn"
+msgstr ""
+
+#: indicator.js:1911
+msgid "Sound & Video"
+msgstr ""
+
+#: indicator.js:1912
+msgid "Audio"
+msgstr ""
+
+#: indicator.js:1913
+msgid "Video"
+msgstr ""
+
+#: indicator.js:1914
+msgid "Development"
+msgstr ""
+
+#: indicator.js:1915
+msgid "Education"
+msgstr ""
+
+#: indicator.js:1916
+msgid "Games"
+msgstr ""
+
+#: indicator.js:1917
+msgid "Graphics"
+msgstr ""
+
+#: indicator.js:1918
+msgid "Internet"
+msgstr ""
+
+#: indicator.js:1919
+msgid "Office"
+msgstr ""
+
+#: indicator.js:1920
+msgid "Science"
+msgstr ""
+
+#: indicator.js:1921 indicator.js:3526
+msgid "Settings"
+msgstr ""
+
+#: indicator.js:1922
+msgid "System Tools"
+msgstr ""
+
+#: indicator.js:1923
+msgid "Accessories"
+msgstr ""
+
+#: indicator.js:1924 kancil-control-center.py:577
+msgid "Other"
+msgstr ""
+
+#: indicator.js:1990 indicator.js:2048
+msgid "No applications found."
+msgstr ""
+
+#: indicator.js:2115
+msgid "Home"
+msgstr ""
+
+#: indicator.js:2127
+msgid "Documents"
+msgstr ""
+
+#: indicator.js:2140
+msgid "Downloads"
+msgstr ""
+
+#: indicator.js:2153
+msgid "Pictures"
+msgstr ""
+
+#: indicator.js:2166
+msgid "Music"
+msgstr ""
+
+#: indicator.js:2179
+msgid "Videos"
+msgstr ""
+
+#: indicator.js:2469
+msgid "Searching…"
+msgstr ""
+
+#: indicator.js:2590 indicator.js:2591
+msgid "No results found."
+msgstr ""
+
+#: indicator.js:2590
+msgid "Press Enter to chat with AI..."
+msgstr ""
+
+#: indicator.js:2639
+#, javascript-format
+msgid "Search the web for “%s”"
+msgstr ""
+
+#: indicator.js:3208
+msgid "Lock"
+msgstr ""
+
+#: indicator.js:3220
+msgid "Log Out"
+msgstr ""
+
+#: indicator.js:3232
+msgid "Power"
+msgstr ""
+
+#: indicator.js:3247
+msgid "Suspend"
+msgstr ""
+
+#: indicator.js:3259
+msgid "Restart"
+msgstr ""
+
+#: indicator.js:3271
+msgid "Power Off"
+msgstr ""
+
+#: indicator.js:3379
+msgid "Type to search..."
+msgstr ""
+
+#: indicator.js:3392
+msgid "Search or ask..."
+msgstr ""
+
+#: indicator.js:3392
+msgid "Search..."
+msgstr ""
+
+#: indicator.js:3578
+msgid "BlankOn Linux"
+msgstr ""
+
+#: indicator.js:3590
+msgid "BlankOn Foundation"
+msgstr ""
+
+#: indicator.js:3602
+msgid "Kancil Shell Extension"
+msgstr ""
+
+#: indicator.js:3614
+msgid "Donate"
+msgstr ""
+
+#: searchProviders.js:142
+msgid "System"
+msgstr ""
+
+#: chatbot.js:219 kancil-preferences.py:732
+msgid "Artificial Intelligence"
+msgstr ""
+
+#: chatbot.js:296
+msgid "Type a message... (Shift+Enter for new line)"
+msgstr ""
+
+#: chatbot.js:526 chatbot.js:543
+msgid "Thinking"
+msgstr ""
+
+#: taskbar.js:588 taskbar.js:720
+msgid "Window"
+msgstr ""
+
+#: taskbar.js:791
+msgid "Minimize All"
+msgstr ""
+
+#: taskbar.js:799
+msgid "Close All"
+msgstr ""
+
+#: taskbar.js:842
+msgid "Minimize"
+msgstr ""
+
+#: taskbar.js:851
+msgid "Maximize"
+msgstr ""
+
+#: taskbar.js:863 preschool.js:1036
+msgid "Close"
+msgstr ""
+
+#: taskbar.js:870
+msgid "Force Close"
+msgstr ""
+
+#: taskbar.js:874
+msgid "Move"
+msgstr ""
+
+#: preschool.js:166
+#, javascript-format
+msgid "Hi, %s"
+msgstr ""
+
+#: preschool.js:507
+msgid "Ask a grown-up to choose your apps"
+msgstr ""
+
+#: restScreen.js:44 kancil-control-center.py:348
+#, python-format, javascript-format
+msgid "+%d min"
+msgstr ""
+
+#: restScreen.js:66
+msgid "For parents: add more time"
+msgstr ""
+
+#: restScreen.js:73 kancil-control-center.py:700 kancil-control-center.py:705
+#: kancil-control-center.py:784
+msgid "Parent PIN"
+msgstr ""
+
+#: restScreen.js:106
+msgid "The Kancil service is not running."
+msgstr ""
+
+#: restScreen.js:114
+msgid "Set a parent PIN in Kancil Control Center so only parents can add time."
+msgstr ""
+
+#: restScreen.js:132
+msgid "Enter the parent PIN first."
+msgstr ""
+
+#: restScreen.js:138 kancil-control-center.py:731
+msgid "Wrong PIN."
+msgstr ""
+
+#: restScreen.js:204
+msgid "It is not playtime now"
+msgstr ""
+
+#: restScreen.js:204
+msgid "Time to rest"
+msgstr ""
+
+#: restScreen.js:229
+msgid "Let's play again later"
+msgstr ""
+
+#: restScreen.js:299
+#, javascript-format
+msgid "Time for %s is up for today"
+msgstr ""
+
+#: restScreen.js:304
+msgid "You can play with something else."
+msgstr ""
+
+#: restScreen.js:310
+msgid "OK"
+msgstr ""
+
+#: restScreen.js:396
+#, javascript-format
+msgid "%s: %d minutes left"
+msgstr ""
+
+#: restScreen.js:397
+#, javascript-format
+msgid "%d minutes of playtime left"
+msgstr ""
+
+#: kancil-preferences.py:144
+msgid "Custom"
+msgstr ""
+
+#: kancil-preferences.py:349
+msgid "Panel"
+msgstr ""
+
+#: kancil-preferences.py:357
+msgid "Panel Options"
+msgstr ""
+
+#: kancil-preferences.py:360
+msgid "App menu layout"
+msgstr ""
+
+#: kancil-preferences.py:361
+msgid "Grid"
+msgstr ""
+
+#: kancil-preferences.py:361
+msgid "List"
+msgstr ""
+
+#: kancil-preferences.py:368
+msgid "Grid columns"
+msgstr ""
+
+#: kancil-preferences.py:369
+msgid "3 Columns"
+msgstr ""
+
+#: kancil-preferences.py:369
+msgid "4 Columns"
+msgstr ""
+
+#: kancil-preferences.py:377
+msgid "Position"
+msgstr ""
+
+#: kancil-preferences.py:378
+msgid "Top"
+msgstr ""
+
+#: kancil-preferences.py:378
+msgid "Bottom"
+msgstr ""
+
+#: kancil-preferences.py:385
+msgid "Floating panel"
+msgstr ""
+
+#: kancil-preferences.py:392
+msgid "Panel opacity"
+msgstr ""
+
+#: kancil-preferences.py:393
+msgid "Transparency of the panel, from 20% to 100%."
+msgstr ""
+
+#: kancil-preferences.py:415
+msgid "Search"
+msgstr ""
+
+#: kancil-preferences.py:416
+msgid "Where the “Search the web” result in the menu sends your query."
+msgstr ""
+
+#: kancil-preferences.py:419
+msgid "Search engine"
+msgstr ""
+
+#: kancil-preferences.py:431
+msgid "Custom search URL"
+msgstr ""
+
+#: kancil-preferences.py:435
+#, python-format
+msgid "Use %s where the search terms should go."
+msgstr ""
+
+#: kancil-preferences.py:443
+msgid "Activate on Hover"
+msgstr ""
+
+#: kancil-preferences.py:446
+msgid "Main menu"
+msgstr ""
+
+#: kancil-preferences.py:447
+msgid "Taskbar"
+msgstr ""
+
+#: kancil-preferences.py:448
+msgid "Show Desktop"
+msgstr ""
+
+#: kancil-preferences.py:449
+msgid "Calendar"
+msgstr ""
+
+#: kancil-preferences.py:450
+msgid "Quick Access"
+msgstr ""
+
+#: kancil-preferences.py:463
+msgid "Performance"
+msgstr ""
+
+#: kancil-preferences.py:465
+msgid "Low-spec Mode"
+msgstr ""
+
+#: kancil-preferences.py:491
+msgid "Start Button"
+msgstr ""
+
+#: kancil-preferences.py:492
+msgid "Choose what the Kancil start button shows."
+msgstr ""
+
+#: kancil-preferences.py:497
+msgid "Icon type"
+msgstr ""
+
+#: kancil-preferences.py:500
+msgid "Default logo"
+msgstr ""
+
+#: kancil-preferences.py:501 kancil-preferences.py:517
+msgid "Custom image"
+msgstr ""
+
+#: kancil-preferences.py:502 kancil-preferences.py:533
+msgid "GNOME icon"
+msgstr ""
+
+#: kancil-preferences.py:503 kancil-preferences.py:553
+msgid "Text"
+msgstr ""
+
+#: kancil-preferences.py:504
+msgid "Icon and text"
+msgstr ""
+
+#: kancil-preferences.py:518
+msgid ""
+"Suggested 32×32 px, or any width up to 32 px high. Larger images are scaled "
+"to fit the panel."
+msgstr ""
+
+#: kancil-preferences.py:526
+msgid "Choose…"
+msgstr ""
+
+#: kancil-preferences.py:534
+msgid "Other…"
+msgstr ""
+
+#: kancil-preferences.py:545
+msgid "Custom icon name"
+msgstr ""
+
+#: kancil-preferences.py:621
+msgid "Choose start button image"
+msgstr ""
+
+#: kancil-preferences.py:624
+msgid "Images"
+msgstr ""
+
+#: kancil-preferences.py:670
+msgid "Services"
+msgstr ""
+
+#: kancil-preferences.py:675
+msgid "Praya Service"
+msgstr ""
+
+#: kancil-preferences.py:677
+msgid "Status"
+msgstr ""
+
+#: kancil-preferences.py:678 kancil-preferences.py:1084
+msgid "Checking..."
+msgstr ""
+
+#: kancil-preferences.py:692
+msgid "Posture Monitoring"
+msgstr ""
+
+#: kancil-preferences.py:693 kancil-preferences.py:733
+msgid "(Experimental)"
+msgstr ""
+
+#: kancil-preferences.py:696 kancil-preferences.py:736
+msgid "Enable"
+msgstr ""
+
+#: kancil-preferences.py:702
+msgid "Calibration"
+msgstr ""
+
+#: kancil-preferences.py:710
+msgid "Current"
+msgstr ""
+
+#: kancil-preferences.py:711
+msgid "Waiting for data..."
+msgstr ""
+
+#: kancil-preferences.py:717
+msgid "Level"
+msgstr ""
+
+#: kancil-preferences.py:742
+msgid "Provider"
+msgstr ""
+
+#: kancil-preferences.py:755
+msgid "Base URL"
+msgstr ""
+
+#: kancil-preferences.py:758
+msgid "For example http://localhost:8080/v1 or https://api.example.com/v1"
+msgstr ""
+
+#: kancil-preferences.py:763 kancil-preferences.py:769
+msgid "Model"
+msgstr ""
+
+#: kancil-preferences.py:774 kancil-preferences.py:1058
+msgid "API Key"
+msgstr ""
+
+#: kancil-preferences.py:781
+msgid "Unencrypted connection"
+msgstr ""
+
+#: kancil-preferences.py:782
+msgid ""
+"The API key and messages are sent without encryption. Use https:// unless "
+"the server is on this computer."
+msgstr ""
+
+#: kancil-preferences.py:802
+msgid "About Kancil"
+msgstr ""
+
+#: kancil-preferences.py:809
+msgid "Version"
+msgstr ""
+
+#: kancil-preferences.py:817
+msgid "Author"
+msgstr ""
+
+#: kancil-preferences.py:824
+msgid "Source Code"
+msgstr ""
+
+#: kancil-preferences.py:834
+msgid "License"
+msgstr ""
+
+#: kancil-preferences.py:843
+msgid "Contributors"
+msgstr ""
+
+#: kancil-preferences.py:1058
+msgid "API Key (optional)"
+msgstr ""
+
+#: kancil-preferences.py:1092
+msgid "Running"
+msgstr ""
+
+#: kancil-preferences.py:1095
+msgid "Stopped"
+msgstr ""
+
+#: kancil-preferences.py:1098
+msgid "Unknown"
+msgstr ""
+
+#: kancil-preferences.py:1101
+msgid "Error checking status"
+msgstr ""
+
+#: kancil-preferences.py:1112
+msgid "D-Bus not available"
+msgstr ""
+
+#: kancil-preferences.py:1132
+msgid "Service unavailable"
+msgstr ""
+
+#: kancil-control-center.py:61
+#, python-format
+msgid "%d h %d min"
+msgstr ""
+
+#: kancil-control-center.py:62
+#, python-format
+msgid "%d min"
+msgstr ""
+
+#: kancil-control-center.py:181
+msgid "Mode"
+msgstr ""
+
+#: kancil-control-center.py:182 kancil-control-center.py:753
+msgid "Preschool"
+msgstr ""
+
+#: kancil-control-center.py:182 kancil-control-center.py:755
+msgid "School"
+msgstr ""
+
+#: kancil-control-center.py:193
+msgid "Search apps"
+msgstr ""
+
+#: kancil-control-center.py:216
+msgid "Earlier on home"
+msgstr ""
+
+#: kancil-control-center.py:218
+msgid "Later on home"
+msgstr ""
+
+#: kancil-control-center.py:224 kancil-control-center.py:567
+msgid "No limit"
+msgstr ""
+
+#: kancil-control-center.py:224
+msgid "Not today"
+msgstr ""
+
+#: kancil-control-center.py:225
+#, python-format
+msgid "%d min a day"
+msgstr ""
+
+#: kancil-control-center.py:228
+msgid "Daily time for this app"
+msgstr ""
+
+#: kancil-control-center.py:245
+msgid "Switch on the apps shown on the home screen, and put them in order."
+msgstr ""
+
+#: kancil-control-center.py:246
+msgid "All apps can be used; switch off the ones to block."
+msgstr ""
+
+#: kancil-control-center.py:254
+#, python-format
+msgid "Position %d on home"
+msgstr ""
+
+#: kancil-control-center.py:316
+msgid "Daily screen time"
+msgstr ""
+
+#: kancil-control-center.py:317
+msgid "Time counts while the screen is in use."
+msgstr ""
+
+#: kancil-control-center.py:318
+msgid "Limit daily screen time"
+msgstr ""
+
+#: kancil-control-center.py:320
+msgid "Minutes per day"
+msgstr ""
+
+#: kancil-control-center.py:327
+msgid "Allowed hours"
+msgstr ""
+
+#: kancil-control-center.py:328
+msgid "Only at certain hours"
+msgstr ""
+
+#: kancil-control-center.py:331
+msgid "From"
+msgstr ""
+
+#: kancil-control-center.py:332
+msgid "Until"
+msgstr ""
+
+#: kancil-control-center.py:335
+msgid "When time is up"
+msgstr ""
+
+#: kancil-control-center.py:336
+msgid "Then"
+msgstr ""
+
+#: kancil-control-center.py:337
+msgid "Show the rest screen"
+msgstr ""
+
+#: kancil-control-center.py:337
+msgid "Log out"
+msgstr ""
+
+#: kancil-control-center.py:343 kancil-control-center.py:497
+msgid "Today"
+msgstr ""
+
+#: kancil-control-center.py:344
+msgid "Used today"
+msgstr ""
+
+#: kancil-control-center.py:346
+msgid "Give extra time today"
+msgstr ""
+
+#: kancil-control-center.py:352
+msgid "Reset today's time"
+msgstr ""
+
+#: kancil-control-center.py:353
+msgid "Reset"
+msgstr ""
+
+#: kancil-control-center.py:397
+#, python-format
+msgid "%(used)s used, %(left)s left"
+msgstr ""
+
+#: kancil-control-center.py:399
+#, python-format
+msgid "%s used"
+msgstr ""
+
+#: kancil-control-center.py:422
+#, python-format
+msgid "%d minutes added for today."
+msgstr ""
+
+#: kancil-control-center.py:429
+msgid "Today's time was reset."
+msgstr ""
+
+#: kancil-control-center.py:497
+msgid "7 days"
+msgstr ""
+
+#: kancil-control-center.py:497
+msgid "30 days"
+msgstr ""
+
+#: kancil-control-center.py:502
+msgid "Refresh"
+msgstr ""
+
+#: kancil-control-center.py:509 kancil-control-center.py:920
+msgid "Screen time"
+msgstr ""
+
+#: kancil-control-center.py:510
+msgid "Left today"
+msgstr ""
+
+#: kancil-control-center.py:511
+msgid "Average a day"
+msgstr ""
+
+#: kancil-control-center.py:514 kancil-control-center.py:915
+msgid "Apps"
+msgstr ""
+
+#: kancil-control-center.py:518
+msgid "Per day"
+msgstr ""
+
+#: kancil-control-center.py:524
+msgid "Time of day"
+msgstr ""
+
+#: kancil-control-center.py:590
+msgid "No screen time yet."
+msgstr ""
+
+#: kancil-control-center.py:684
+msgid "Kancil service is not running"
+msgstr ""
+
+#: kancil-control-center.py:685
+msgid "Install the kancil-service package, then try again."
+msgstr ""
+
+#: kancil-control-center.py:686
+msgid "Try again"
+msgstr ""
+
+#: kancil-control-center.py:701
+msgid "Enter the parent PIN to open Kancil Control Center."
+msgstr ""
+
+#: kancil-control-center.py:707
+msgid "Unlock"
+msgstr ""
+
+#: kancil-control-center.py:749
+#, python-format
+msgid "How should the computer look for %s?"
+msgstr ""
+
+#: kancil-control-center.py:753
+msgid "A very simple screen with big pictures. For about 3 to 6 years old."
+msgstr ""
+
+#: kancil-control-center.py:755
+msgid "The normal desktop, with limits. For older children."
+msgstr ""
+
+#: kancil-control-center.py:785
+#, python-format
+msgid ""
+"From now on, Kancil Control Center and extra time need this PIN. Use at "
+"least 4 characters, and keep it away from %s."
+msgstr ""
+
+#: kancil-control-center.py:787 kancil-control-center.py:933
+msgid "New PIN"
+msgstr ""
+
+#: kancil-control-center.py:788 kancil-control-center.py:934
+msgid "Repeat the PIN"
+msgstr ""
+
+#: kancil-control-center.py:799
+msgid "Back"
+msgstr ""
+
+#: kancil-control-center.py:800 kancil-control-center.py:811
+msgid "Get started"
+msgstr ""
+
+#: kancil-control-center.py:812
+msgid "Finish"
+msgstr ""
+
+#: kancil-control-center.py:812
+msgid "Next"
+msgstr ""
+
+#: kancil-control-center.py:827
+msgid "Choose at least one app for the home screen."
+msgstr ""
+
+#: kancil-control-center.py:840
+msgid "Setup"
+msgstr ""
+
+#: kancil-control-center.py:857
+msgid "A smiling baby kancil"
+msgstr ""
+
+#: kancil-control-center.py:864
+msgid "Welcome to Kancil"
+msgstr ""
+
+#: kancil-control-center.py:868
+#, python-format
+msgid ""
+"Set up how %s uses this computer. It takes a minute; you can change "
+"everything later."
+msgstr ""
+
+#: kancil-control-center.py:880 kancil-control-center.py:979
+msgid "The PIN needs at least 4 characters."
+msgstr ""
+
+#: kancil-control-center.py:883 kancil-control-center.py:980
+msgid "The two PINs are not the same."
+msgstr ""
+
+#: kancil-control-center.py:891
+msgid "Kancil is set up."
+msgstr ""
+
+#: kancil-control-center.py:907
+msgid "Dashboard"
+msgstr ""
+
+#: kancil-control-center.py:923
+msgid "Security"
+msgstr ""
+
+#: kancil-control-center.py:932
+msgid "Change the parent PIN"
+msgstr ""
+
+#: kancil-control-center.py:938
+msgid "Change PIN"
+msgstr ""
+
+#: kancil-control-center.py:946
+msgid "Forgot the PIN?"
+msgstr ""
+
+#: kancil-control-center.py:947
+msgid ""
+"In a terminal, with administrator rights, run: sudo kancilctl reset-pin. "
+"Then set a new one here."
+msgstr ""
+
+#: kancil-control-center.py:951
+msgid "Stop Kancil"
+msgstr ""
+
+#: kancil-control-center.py:952
+msgid "Stop Kancil for this account"
+msgstr ""
+
+#: kancil-control-center.py:953
+msgid "Removes all limits. The history stays."
+msgstr ""
+
+#: kancil-control-center.py:954 kancil-control-center.py:995
+msgid "Stop"
+msgstr ""
+
+#: kancil-control-center.py:989
+msgid "Parent PIN changed."
+msgstr ""
+
+#: kancil-control-center.py:992
+msgid "Stop Kancil?"
+msgstr ""
+
+#: kancil-control-center.py:993
+msgid "All limits for this account are removed."
+msgstr ""
+
+#: kancil-control-center.py:994
+msgid "Cancel"
+msgstr ""
+
+#: kancil-control-center.py:1028
+msgid "Enter the parent PIN again."
+msgstr ""

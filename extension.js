@@ -27,8 +27,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import { _ } from './translations.js';
-import { PrayaIndicator } from './indicator.js';
-import { PrayaTaskbar } from './taskbar.js';
+import { KancilIndicator } from './indicator.js';
+import { KancilTaskbar } from './taskbar.js';
 import { KancilClient } from './kancilClient.js';
 import { isPreschool } from './kancilMode.js';
 import { PreschoolMode } from './preschool.js';
@@ -51,7 +51,7 @@ const POSTURE_BUS_NAME = 'com.github.blankon.praya';
 const POSTURE_SERVICE_INTERFACE = 'com.github.blankon.Praya.Posture';
 const POSTURE_SERVICE_PATH = '/com/github/blankon/Praya/Posture';
 
-export default class PrayaExtension extends Extension {
+export default class KancilExtension extends Extension {
     enable() {
         // Load services configuration
         this._loadServicesConfig();
@@ -68,9 +68,9 @@ export default class PrayaExtension extends Extension {
         // Save and apply gsettings
         this._applySettings();
 
-        this._indicator = new PrayaIndicator();
+        this._indicator = new KancilIndicator();
         // Add to the left side of the panel
-        Main.panel.addToStatusArea('praya-indicator', this._indicator, 0, 'left');
+        Main.panel.addToStatusArea('kancil-indicator', this._indicator, 0, 'left');
 
         // Apply panel position (top or bottom)
         this._applyPanelPosition(this._servicesConfig.panelPosition || 'top');
@@ -125,19 +125,19 @@ export default class PrayaExtension extends Extension {
         this._hideActivities();
 
         // Add taskbar to the left box, after indicator (index 1)
-        this._taskbar = new PrayaTaskbar();
+        this._taskbar = new KancilTaskbar();
         Main.panel._leftBox.insert_child_at_index(this._taskbar, 1);
 
         // Add show desktop button to far right of panel
         // Outer: black hover area, no margin, fills panel height
         this._showDesktopHoverArea = new St.Bin({
-            style_class: 'praya-show-desktop-hover-area',
+            style_class: 'kancil-show-desktop-hover-area',
             reactive: true,
             track_hover: true,
         });
         // Inner: wallpaper thumbnail with margin
         this._showDesktopButton = new St.Bin({
-            style_class: 'praya-show-desktop-button',
+            style_class: 'kancil-show-desktop-button',
             reactive: false,
         });
         // Dims the wallpaper slightly; cleared while the desktop is shown.
@@ -145,7 +145,7 @@ export default class PrayaExtension extends Extension {
         // 255 the overlay hid the wallpaper behind a black square until the
         // first click.
         this._showDesktopOverlay = new St.Widget({
-            style_class: 'praya-show-desktop-overlay',
+            style_class: 'kancil-show-desktop-overlay',
             x_expand: true,
             y_expand: true,
             reactive: false,
@@ -219,7 +219,7 @@ export default class PrayaExtension extends Extension {
         // Override hot corner to open our panel instead of overview
         this._setupHotCorner();
 
-        // Override Super key to open Praya panel instead of Activities
+        // Override Super key to open Kancil panel instead of Activities
         this._setupSuperKey();
 
         // Setup Meta+Space keybinding to toggle panel
@@ -266,7 +266,7 @@ export default class PrayaExtension extends Extension {
             // Pause posture evaluation during initial delay
             this._postureEvalPaused = true;
 
-            // Start posture polling loop (similar to Praya Preferences)
+            // Start posture polling loop (similar to Kancil Preferences)
             this._startPosturePolling();
         }
     }
@@ -295,7 +295,7 @@ export default class PrayaExtension extends Extension {
     }
 
     // Kancil Control Center: the parents' settings and dashboard, a GTK app
-    // like Praya Preferences, run in this (the child's) session. It asks for
+    // like Kancil Preferences, run in this (the child's) session. It asks for
     // the parent PIN once one is set.
     get kancilAvailable() {
         return Boolean(this._kancil?.serviceRunning || this._kancil?.status.managed);
@@ -320,14 +320,14 @@ export default class PrayaExtension extends Extension {
                 this._kancil?.refresh();
             });
         } catch (e) {
-            log(`Praya: Kancil: could not start the Control Center: ${e.message}`);
+            log(`Kancil: could not start the Control Center: ${e.message}`);
             this._kancilControlCenter = null;
         }
     }
 
     _loadServicesConfig() {
         let homeDir = GLib.get_home_dir();
-        let configDir = GLib.build_filenamev([homeDir, '.config', 'praya']);
+        let configDir = GLib.build_filenamev([homeDir, '.config', 'kancil']);
         let configPath = GLib.build_filenamev([configDir, 'services.json']);
 
         // Default config
@@ -387,15 +387,15 @@ export default class PrayaExtension extends Extension {
                 }
             }
         } catch (e) {
-            log(`Praya: Error loading services config: ${e.message}`);
+            log(`Kancil: Error loading services config: ${e.message}`);
             this._servicesConfig = defaultConfig;
         }
     }
 
     _setupConfigMonitors() {
         let homeDir = GLib.get_home_dir();
-        let preferencesPath = GLib.build_filenamev([homeDir, '.config', 'praya', 'services.json']);
-        let chatbotPath = GLib.build_filenamev([homeDir, '.config', 'praya', 'chatbot.json']);
+        let preferencesPath = GLib.build_filenamev([homeDir, '.config', 'kancil', 'services.json']);
+        let chatbotPath = GLib.build_filenamev([homeDir, '.config', 'kancil', 'chatbot.json']);
 
         this._preferencesMonitorDebounceId = null;
         this._chatbotMonitorDebounceId = null;
@@ -419,9 +419,9 @@ export default class PrayaExtension extends Extension {
                         });
                 }
             });
-            log('Praya: Preferences file monitor set up');
+            log('Kancil: Preferences file monitor set up');
         } catch (e) {
-            log(`Praya: Error setting up preferences monitor: ${e.message}`);
+            log(`Kancil: Error setting up preferences monitor: ${e.message}`);
         }
 
         // Monitor chatbot.json for chatbot config changes
@@ -443,9 +443,9 @@ export default class PrayaExtension extends Extension {
                         });
                 }
             });
-            log('Praya: Chatbot file monitor set up');
+            log('Kancil: Chatbot file monitor set up');
         } catch (e) {
-            log(`Praya: Error setting up chatbot monitor: ${e.message}`);
+            log(`Kancil: Error setting up chatbot monitor: ${e.message}`);
         }
     }
 
@@ -520,14 +520,14 @@ export default class PrayaExtension extends Extension {
             }
         }
 
-        log('Praya: Preferences reloaded');
+        log('Kancil: Preferences reloaded');
     }
 
     _onChatbotConfigChanged() {
         if (this._indicator && this._indicator._chatbotSettings) {
             this._indicator._chatbotSettings.reload();
         }
-        log('Praya: Chatbot config reloaded');
+        log('Kancil: Chatbot config reloaded');
     }
 
     _cleanupConfigMonitors() {
@@ -579,23 +579,23 @@ export default class PrayaExtension extends Extension {
             }
 
             let isLowspec = cpuCores < 3 || ramMB < 5000;
-            log(`Praya: Lowspec check: isLowspec=${isLowspec}, cpuCores=${cpuCores} vs 3, ramMB=${ramMB} vs 5000`);
+            log(`Kancil: Lowspec check: isLowspec=${isLowspec}, cpuCores=${cpuCores} vs 3, ramMB=${ramMB} vs 5000`);
             return isLowspec;
         } catch (e) {
-            log(`Praya: Error checking lowspec: ${e.message}`);
+            log(`Kancil: Error checking lowspec: ${e.message}`);
             return false;
         }
     }
 
     _scheduleLowspecCheck() {
-        log('Praya: Scheduling lowspec check in 10 seconds');
+        log('Kancil: Scheduling lowspec check in 10 seconds');
         this._lowspecTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 10000, () => {
             this._lowspecTimeoutId = null;
             let isLowspec = this._checkLowspec();
             let dismissed = this._servicesConfig.lowspecDismissed;
-            log(`Praya: Lowspec check: isLowspec=${isLowspec}, dismissed=${dismissed}`);
+            log(`Kancil: Lowspec check: isLowspec=${isLowspec}, dismissed=${dismissed}`);
             if (isLowspec && !dismissed) {
-                log('Praya: Launching lowspec dialog');
+                log('Kancil: Launching lowspec dialog');
                 this._launchLowspecDialog();
             }
             return GLib.SOURCE_REMOVE;
@@ -626,14 +626,14 @@ export default class PrayaExtension extends Extension {
                 if (val) launcher.setenv(v, val, true);
             }
 
-            log(`Praya: Launching lowspec dialog: WAYLAND_DISPLAY=${waylandDisplay}, DISPLAY=${display}`);
+            log(`Kancil: Launching lowspec dialog: WAYLAND_DISPLAY=${waylandDisplay}, DISPLAY=${display}`);
             this._lowspecProc = launcher.spawnv(['python3', scriptPath]);
 
             this._lowspecProc.wait_async(null, (proc, result) => {
                 try {
                     proc.wait_finish(result);
                     let exitCode = proc.get_exit_status();
-                    log(`Praya: Lowspec dialog exited with code ${exitCode}`);
+                    log(`Kancil: Lowspec dialog exited with code ${exitCode}`);
 
                     // Write stderr to file for debugging
                     try {
@@ -642,12 +642,12 @@ export default class PrayaExtension extends Extension {
                         if (stderrData && stderrData.get_size() > 0) {
                             let decoder = new TextDecoder('utf-8');
                             let errText = decoder.decode(stderrData.get_data());
-                            log(`Praya: Lowspec stderr: ${errText}`);
-                            let errFile = Gio.File.new_for_path('/tmp/praya-lowspec-error.log');
+                            log(`Kancil: Lowspec stderr: ${errText}`);
+                            let errFile = Gio.File.new_for_path('/tmp/kancil-lowspec-error.log');
                             errFile.replace_contents(errText, null, false, Gio.FileCreateFlags.NONE, null);
                         }
                     } catch (e) {
-                        log(`Praya: Error reading lowspec stderr: ${e.message}`);
+                        log(`Kancil: Error reading lowspec stderr: ${e.message}`);
                     }
 
                     if (exitCode === 1) {
@@ -656,7 +656,7 @@ export default class PrayaExtension extends Extension {
                             let ifaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
                             ifaceSettings.set_boolean('enable-animations', false);
                         } catch (e) {
-                            log(`Praya: Error disabling animations: ${e.message}`);
+                            log(`Kancil: Error disabling animations: ${e.message}`);
                         }
 
                         // Disable tilingshell extension
@@ -672,7 +672,7 @@ export default class PrayaExtension extends Extension {
                                 shellSettings.set_strv('disabled-extensions', disabled);
                             }
                         } catch (e) {
-                            log(`Praya: Error disabling tilingshell: ${e.message}`);
+                            log(`Kancil: Error disabling tilingshell: ${e.message}`);
                         }
 
                         // Update menu layout to list
@@ -692,19 +692,19 @@ export default class PrayaExtension extends Extension {
                         this._saveLowspecConfig();
                     }
                 } catch (e) {
-                    log(`Praya: Error in lowspec dialog: ${e.message}`);
+                    log(`Kancil: Error in lowspec dialog: ${e.message}`);
                 }
                 this._lowspecProc = null;
             });
         } catch (e) {
-            log(`Praya: Error launching lowspec dialog: ${e.message}`);
+            log(`Kancil: Error launching lowspec dialog: ${e.message}`);
             this._lowspecProc = null;
         }
     }
 
     _saveLowspecConfig() {
         let homeDir = GLib.get_home_dir();
-        let configDir = GLib.build_filenamev([homeDir, '.config', 'praya']);
+        let configDir = GLib.build_filenamev([homeDir, '.config', 'kancil']);
         let configPath = GLib.build_filenamev([configDir, 'services.json']);
 
         try {
@@ -723,7 +723,7 @@ export default class PrayaExtension extends Extension {
                 null
             );
         } catch (e) {
-            log(`Praya: Error saving services config: ${e.message}`);
+            log(`Kancil: Error saving services config: ${e.message}`);
         }
     }
 
@@ -746,7 +746,7 @@ export default class PrayaExtension extends Extension {
     }
 
     // Apply the panelOpacity setting to the GNOME panel background too,
-    // so it matches the Praya panel instead of staying solid black.
+    // so it matches the Kancil panel instead of staying solid black.
     _applyPanelOpacity() {
         // Low-spec mode disables transparency for performance.
         let percent = this._servicesConfig?.lowspecEnabled
@@ -799,9 +799,9 @@ export default class PrayaExtension extends Extension {
 
         // Apply floating style via CSS (keeps panelBox struts correct)
         if (this._servicesConfig.floatingPanel) {
-            Main.panel.add_style_class_name('praya-floating-panel');
+            Main.panel.add_style_class_name('kancil-floating-panel');
         } else {
-            Main.panel.remove_style_class_name('praya-floating-panel');
+            Main.panel.remove_style_class_name('kancil-floating-panel');
         }
 
         if (position === 'bottom') {
@@ -941,7 +941,7 @@ export default class PrayaExtension extends Extension {
         // display server.
         this._importEnvironment();
 
-        // Start praya systemd user service after a short delay
+        // Start kancil systemd user service after a short delay
         // to let import-environment complete first
         this._startPrayaServiceTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
             this._startPrayaServiceTimeoutId = null;
@@ -1086,7 +1086,7 @@ export default class PrayaExtension extends Extension {
         this._mutterSettings.set_string('overlay-key', 'Super_L');
 
         // Override the overview toggle so pressing the Super key
-        // opens the Praya panel instead of GNOME Activities Overview.
+        // opens the Kancil panel instead of GNOME Activities Overview.
         this._originalOverviewToggle = Main.overview.toggle.bind(Main.overview);
         Main.overview.toggle = () => {
             if (this._indicator) {
@@ -1123,7 +1123,7 @@ export default class PrayaExtension extends Extension {
                     if (this._preschool?.active)
                         return Clutter.EVENT_PROPAGATE;
                     // Close our panel first: it holds a modal grab, and letting
-                    // the overview stack its own on top leaves Praya lingering
+                    // the overview stack its own on top leaves Kancil lingering
                     // behind it.
                     if (this._indicator && this._indicator._panelVisible) {
                         this._indicator._hidePanel();
@@ -1256,7 +1256,7 @@ export default class PrayaExtension extends Extension {
         try {
             this._dbusConnection = Gio.bus_get_sync(Gio.BusType.SESSION, null);
         } catch (e) {
-            log(`Praya: Error initializing posture D-Bus: ${e.message}`);
+            log(`Kancil: Error initializing posture D-Bus: ${e.message}`);
             this._dbusConnection = null;
         }
     }
@@ -1269,7 +1269,7 @@ export default class PrayaExtension extends Extension {
             // Enable posture evaluation after the delay
             this._postureEvalPaused = false;
 
-            // Poll every 500ms for posture data (similar to Praya Preferences)
+            // Poll every 500ms for posture data (similar to Kancil Preferences)
             this._posturePollingId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
                 this._fetchUserPosture();
                 return GLib.SOURCE_CONTINUE;
@@ -1357,7 +1357,7 @@ export default class PrayaExtension extends Extension {
             // Update overlay display if it's visible (continuously update score and bar)
             this._updateOverlayDisplay();
         } catch (e) {
-            log(`Praya: Error parsing user posture: ${e.message}`);
+            log(`Kancil: Error parsing user posture: ${e.message}`);
         }
     }
 
@@ -1494,7 +1494,7 @@ export default class PrayaExtension extends Extension {
         try {
             // Get home directory and construct log path
             let homeDir = GLib.get_home_dir();
-            let logDir = GLib.build_filenamev([homeDir, '.local', 'share', 'praya']);
+            let logDir = GLib.build_filenamev([homeDir, '.local', 'share', 'kancil']);
             let logPath = GLib.build_filenamev([logDir, 'posture.log']);
 
             // Ensure directory exists
@@ -1531,7 +1531,7 @@ export default class PrayaExtension extends Extension {
             stream.write(line, null);
             stream.close(null);
         } catch (e) {
-            log(`Praya: Error logging posture event: ${e.message}`);
+            log(`Kancil: Error logging posture event: ${e.message}`);
         }
     }
 
@@ -1560,7 +1560,7 @@ export default class PrayaExtension extends Extension {
         // Create blur overlay on each monitor
         for (let monitor of Main.layoutManager.monitors) {
             let overlay = new St.Widget({
-                style_class: 'praya-blur-overlay',
+                style_class: 'kancil-blur-overlay',
                 layout_manager: new Clutter.BinLayout(),
                 x: monitor.x,
                 y: monitor.y,
@@ -1607,7 +1607,7 @@ export default class PrayaExtension extends Extension {
                 x_align: Clutter.ActorAlign.CENTER,
             });
 
-            // Posture status and score display (like in Praya Preferences)
+            // Posture status and score display (like in Kancil Preferences)
             let statusLabel = new St.Label({
                 text: `${status} (${score.toFixed(2)})`,
                 style: 'font-size: 14px; color: #f66151; margin-top: 20px; font-family: monospace;',
@@ -1617,7 +1617,7 @@ export default class PrayaExtension extends Extension {
 
             // Posture bar container
             let barContainer = new St.BoxLayout({
-                style_class: 'praya-overlay-bar-container',
+                style_class: 'kancil-overlay-bar-container',
                 x_align: Clutter.ActorAlign.CENTER,
                 style: 'background-color: rgba(255, 255, 255, 0.2); border-radius: 6px; width: 200px; height: 16px; margin-top: 10px;',
             });
@@ -1663,7 +1663,7 @@ export default class PrayaExtension extends Extension {
 
             // Recalibrate button
             let recalibrateButton = new St.Button({
-                style_class: 'praya-overlay-recalibrate-btn',
+                style_class: 'kancil-overlay-recalibrate-btn',
                 label: _('Recalibrate'),
                 style: 'background-color: rgba(255, 255, 255, 0.15); color: #cccccc; border-radius: 6px; padding: 8px 16px; font-size: 12px;',
             });
@@ -1675,7 +1675,7 @@ export default class PrayaExtension extends Extension {
 
             // Disable Posture Monitoring button
             let disableButton = new St.Button({
-                style_class: 'praya-overlay-disable-btn',
+                style_class: 'kancil-overlay-disable-btn',
                 label: _('Disable Posture Monitoring Service'),
                 style: 'background-color: rgba(255, 255, 255, 0.15); color: #cccccc; border-radius: 6px; padding: 8px 16px; font-size: 12px;',
             });
@@ -1731,7 +1731,7 @@ export default class PrayaExtension extends Extension {
                     // Hide overlay after disabling the service
                     this._hideBlurOverlay();
                 } catch (e) {
-                    log(`Praya: Error disabling posture service: ${e.message}`);
+                    log(`Kancil: Error disabling posture service: ${e.message}`);
                 }
             }
         );
@@ -1756,7 +1756,7 @@ export default class PrayaExtension extends Extension {
                     // Dismiss overlay with pause after recalibration
                     this._dismissWithPause();
                 } catch (e) {
-                    log(`Praya: Error recalibrating posture: ${e.message}`);
+                    log(`Kancil: Error recalibrating posture: ${e.message}`);
                 }
             }
         );
@@ -2060,7 +2060,7 @@ export default class PrayaExtension extends Extension {
                 value: () => {},
             });
         } catch (e) {
-            logError(e, 'Praya: could not widen the panel left box');
+            logError(e, 'Kancil: could not widen the panel left box');
             return;
         }
 
@@ -2327,9 +2327,9 @@ export default class PrayaExtension extends Extension {
     setFloatingPanel(enabled) {
         this._servicesConfig.floatingPanel = enabled;
         if (enabled) {
-            Main.panel.add_style_class_name('praya-floating-panel');
+            Main.panel.add_style_class_name('kancil-floating-panel');
         } else {
-            Main.panel.remove_style_class_name('praya-floating-panel');
+            Main.panel.remove_style_class_name('kancil-floating-panel');
         }
         this._removeWorkAreaMargins();
         this._setupWorkAreaMargins();
@@ -2355,7 +2355,7 @@ export default class PrayaExtension extends Extension {
                 );
             }
         } catch (e) {
-            log(`Praya: Error setting wallpaper on show desktop button: ${e.message}`);
+            log(`Kancil: Error setting wallpaper on show desktop button: ${e.message}`);
         }
     }
 
@@ -2401,7 +2401,7 @@ export default class PrayaExtension extends Extension {
             return;
 
         for (const osdWindow of osdManager._osdWindows) {
-            if (!osdWindow || osdWindow._prayaPercentLabel)
+            if (!osdWindow || osdWindow._kancilPercentLabel)
                 continue;
 
             const percentLabel = new St.Label({
@@ -2411,10 +2411,10 @@ export default class PrayaExtension extends Extension {
             });
             percentLabel.visible = false;
             osdWindow._hbox.add_child(percentLabel);
-            osdWindow._prayaPercentLabel = percentLabel;
+            osdWindow._kancilPercentLabel = percentLabel;
 
             const origSetLevel = osdWindow.setLevel.bind(osdWindow);
-            osdWindow._prayaOrigSetLevel = osdWindow.setLevel;
+            osdWindow._kancilOrigSetLevel = osdWindow.setLevel;
             osdWindow.setLevel = function(value) {
                 origSetLevel(value);
                 if (value != null) {
@@ -2429,11 +2429,11 @@ export default class PrayaExtension extends Extension {
         }
 
         // Also patch _monitorsChanged to handle new monitors (only once)
-        if (!osdManager._prayaOrigMonitorsChanged) {
+        if (!osdManager._kancilOrigMonitorsChanged) {
             const self = this;
-            osdManager._prayaOrigMonitorsChanged = osdManager._monitorsChanged;
+            osdManager._kancilOrigMonitorsChanged = osdManager._monitorsChanged;
             osdManager._monitorsChanged = function() {
-                osdManager._prayaOrigMonitorsChanged.call(osdManager);
+                osdManager._kancilOrigMonitorsChanged.call(osdManager);
                 self._patchOsdWindows();
             };
         }
@@ -2445,23 +2445,23 @@ export default class PrayaExtension extends Extension {
             return;
 
         // Restore _monitorsChanged
-        if (osdManager._prayaOrigMonitorsChanged) {
-            osdManager._monitorsChanged = osdManager._prayaOrigMonitorsChanged;
-            delete osdManager._prayaOrigMonitorsChanged;
+        if (osdManager._kancilOrigMonitorsChanged) {
+            osdManager._monitorsChanged = osdManager._kancilOrigMonitorsChanged;
+            delete osdManager._kancilOrigMonitorsChanged;
         }
 
         for (const osdWindow of osdManager._osdWindows) {
-            if (!osdWindow || !osdWindow._prayaPercentLabel)
+            if (!osdWindow || !osdWindow._kancilPercentLabel)
                 continue;
 
             // Restore original setLevel
-            if (osdWindow._prayaOrigSetLevel) {
-                osdWindow.setLevel = osdWindow._prayaOrigSetLevel;
-                delete osdWindow._prayaOrigSetLevel;
+            if (osdWindow._kancilOrigSetLevel) {
+                osdWindow.setLevel = osdWindow._kancilOrigSetLevel;
+                delete osdWindow._kancilOrigSetLevel;
             }
 
-            osdWindow._prayaPercentLabel.destroy();
-            delete osdWindow._prayaPercentLabel;
+            osdWindow._kancilPercentLabel.destroy();
+            delete osdWindow._kancilPercentLabel;
         }
     }
 
@@ -2531,7 +2531,7 @@ export default class PrayaExtension extends Extension {
             this._monitorsChangedId = null;
         }
         this._removeWorkAreaMargins();
-        Main.panel.remove_style_class_name('praya-floating-panel');
+        Main.panel.remove_style_class_name('kancil-floating-panel');
         Main.panel.set_style(null);
         this._applyPopupOpacity(100);
         if (this._panelOpacityIds) {

@@ -3,7 +3,7 @@
 # Run the extension straight from the working tree, without installing it
 # into ~/.local/share. GNOME Shell loads user extensions from
 # $XDG_DATA_HOME/gnome-shell/extensions, so point that at a throwaway tree
-# whose Praya entry is a symlink to this checkout.
+# whose Kancil entry is a symlink to this checkout.
 #
 # Only that one entry is overridden: everything else in the real data home is
 # symlinked through, so user .desktop files, icons, fonts and the other
@@ -12,7 +12,7 @@
 # The caller must set REPO_DIR and UUID before sourcing this file.
 
 REAL_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-DEV_DATA_HOME="${XDG_RUNTIME_DIR:-/tmp}/praya-dev-datahome"
+DEV_DATA_HOME="${XDG_RUNTIME_DIR:-/tmp}/kancil-dev-datahome"
 
 link_through() {
 	# link_through <source dir> <target dir> <name to skip>
@@ -29,7 +29,7 @@ link_through() {
 # A previous run may still be up (frozen, started twice, killed without
 # cleaning up). Stop it before its data home is replaced under it.
 source "$REPO_DIR/tools/dev-cleanup.sh"
-praya_dev_cleanup
+kancil_dev_cleanup
 
 rm -rf "$DEV_DATA_HOME"
 link_through "$REAL_DATA_HOME" "$DEV_DATA_HOME" gnome-shell

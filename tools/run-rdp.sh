@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run GNOME Shell headless + gnome-remote-desktop on a private D-Bus session,
-# so the Praya extension can be tested from an RDP client.
+# so the Kancil extension can be tested from an RDP client.
 #
 # GNOME 50 removed `gnome-shell --nested`; its replacement, `--devkit`, needs
 # /usr/libexec/mutter-devkit, which Debian/BlankOn does not ship. This is the
@@ -10,14 +10,14 @@
 set -e
 
 RDP_PORT="${RDP_PORT:-3390}"
-RDP_USER="${RDP_USER:-praya}"
-RDP_PASS="${RDP_PASS:-praya}"
+RDP_USER="${RDP_USER:-kancil}"
+RDP_PASS="${RDP_PASS:-kancil}"
 RDP_SIZE="${RDP_SIZE:-1920x980}"
 # Set RDP_CLIENT=0 to only serve, and connect yourself (Remmina, another host).
 RDP_CLIENT="${RDP_CLIENT:-1}"
-CERT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/praya-test-rdp"
+CERT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kancil-test-rdp"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-# The uuid depends on the variant (PRAYA_GENERIC). Allow an override.
+# The uuid depends on the variant (KANCIL_GENERIC). Allow an override.
 UUID="${UUID:-$("$REPO_DIR/tools/uuid.sh")}"
 
 # Run the extension straight from the working tree, without installing it
@@ -32,7 +32,7 @@ source "$REPO_DIR/tools/dev-datahome.sh"
 # marks those close-on-exec, so processes spawned from the test session (an
 # app launched inside it, say) do not inherit the lock and keep it held after
 # this script has exited.
-LOCK="${XDG_RUNTIME_DIR:-/tmp}/praya-run-rdp.lock"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/kancil-run-rdp.lock"
 exec {LOCKFD}>"$LOCK"
 # dev-datahome.sh has just stopped any previous run; give its script a moment
 # to finish exiting and release the lock.
@@ -50,7 +50,7 @@ if [ ! -f "$CERT_DIR/rdp.crt" ] || [ ! -f "$CERT_DIR/rdp.key" ]; then
 	echo "==> Generating self-signed TLS certificate in $CERT_DIR"
 	mkdir -p "$CERT_DIR"
 	openssl req -new -newkey rsa:4096 -days 3650 -nodes -x509 \
-		-subj "/C=ID/ST=./L=./O=praya-test/CN=localhost" \
+		-subj "/C=ID/ST=./L=./O=kancil-test/CN=localhost" \
 		-keyout "$CERT_DIR/rdp.key" -out "$CERT_DIR/rdp.crt" >/dev/null 2>&1
 	chmod 600 "$CERT_DIR/rdp.key"
 fi

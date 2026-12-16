@@ -1,5 +1,5 @@
 #!/bin/sh
-# Praya pre-commit hook.
+# Kancil pre-commit hook.
 #
 # Regenerates contributors.py from git history and stages it, so the committed
 # contributor list never goes stale as new people commit.

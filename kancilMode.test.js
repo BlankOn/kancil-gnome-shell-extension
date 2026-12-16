@@ -96,9 +96,9 @@ test('isPreschool', () => {
 
 test('devOverrideStatus reads the environment', () => {
     let env = {
-        PRAYA_KANCIL_MODE: 'preschool',
-        PRAYA_KANCIL_APPS: ' org.gnome.Calculator , tuxpaint.desktop,, ',
-        PRAYA_KANCIL_LIMIT_MINUTES: '30',
+        KANCIL_MODE: 'preschool',
+        KANCIL_APPS: ' org.gnome.Calculator , tuxpaint.desktop,, ',
+        KANCIL_LIMIT_MINUTES: '30',
     };
     let status = devOverrideStatus(key => env[key] ?? null);
     assert.deepEqual(status, {
@@ -115,8 +115,8 @@ test('devOverrideStatus reads the environment', () => {
     });
 
     assert.equal(devOverrideStatus(() => null), null);
-    assert.equal(devOverrideStatus(key => (key === 'PRAYA_KANCIL_MODE' ? 'other' : null)), null);
-    let noLimit = devOverrideStatus(key => (key === 'PRAYA_KANCIL_MODE' ? 'school' : null));
+    assert.equal(devOverrideStatus(key => (key === 'KANCIL_MODE' ? 'other' : null)), null);
+    let noLimit = devOverrideStatus(key => (key === 'KANCIL_MODE' ? 'school' : null));
     assert.equal(noLimit.budgetSeconds, null);
     assert.equal(noLimit.allowedApps, null);
 });

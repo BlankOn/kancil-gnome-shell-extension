@@ -117,7 +117,7 @@ export class KancilDisplayScale {
         call('GetCurrentState', null, '(ua((ssss)a(siiddada{sv})a{sv})a(iiduba(ssss)a{sv})a{sv})',
             (reply, error) => {
                 if (error) {
-                    log(`Praya: Kancil: cannot read the display configuration: ${error.message}`);
+                    log(`Kancil: cannot read the display configuration: ${error.message}`);
                     return;
                 }
                 if (this._active)
@@ -148,7 +148,7 @@ export class KancilDisplayScale {
         }));
         call('ApplyMonitorsConfig', configVariant(state, logical), null, (_reply, error) => {
             if (error)
-                log(`Praya: Kancil: could not set the display scale: ${error.message}`);
+                log(`Kancil: could not set the display scale: ${error.message}`);
         });
     }
 
@@ -175,7 +175,7 @@ export class KancilDisplayScale {
                 });
                 call('ApplyMonitorsConfig', configVariant(state, logical), null, (_r, e) => {
                     if (e)
-                        log(`Praya: Kancil: could not restore the display scale: ${e.message}`);
+                        log(`Kancil: could not restore the display scale: ${e.message}`);
                 });
             });
     }

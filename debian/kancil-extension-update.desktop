@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Praya Extension Updater
-Exec=/usr/lib/praya-extension/praya-update-user.sh
+Name=Kancil Extension Updater
+Exec=/usr/lib/kancil-extension/kancil-update-user.sh
 Hidden=false
 NoDisplay=true
 X-GNOME-Autostart-enabled=true

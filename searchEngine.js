@@ -1,17 +1,17 @@
 /* searchEngine.js
  *
- * Pure helpers for the "search the web" fallback in the Praya search box.
+ * Pure helpers for the "search the web" fallback in the Kancil search box.
  *
  * This module deliberately has no `gi://…` imports so its logic can be
  * unit tested with plain Node. The preference that selects the engine lives
- * in services.json and is edited from praya-preferences.py, which keeps the
- * same engine keys (see test_praya_preferences.py).
+ * in services.json and is edited from kancil-preferences.py, which keeps the
+ * same engine keys (see test_kancil_preferences.py).
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 // Preset engines, as URL templates. `%s` marks where the encoded query goes.
-// The keys must stay in sync with SEARCH_ENGINES in praya-preferences.py.
+// The keys must stay in sync with SEARCH_ENGINES in kancil-preferences.py.
 export const SEARCH_ENGINES = {
     google: 'https://www.google.com/search?q=%s',
     duckduckgo: 'https://duckduckgo.com/?q=%s',

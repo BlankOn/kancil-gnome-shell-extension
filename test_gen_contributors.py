@@ -7,7 +7,7 @@ Run with:
     make test
 
 The generator reads the repository's own git history; each test writes the
-output to a scratch directory via PRAYA_CONTRIB_OUT and checks the result.
+output to a scratch directory via KANCIL_CONTRIB_OUT and checks the result.
 """
 import os
 import subprocess
@@ -21,9 +21,9 @@ _GEN = os.path.join(_HERE, 'tools', 'gen-contributors.py')
 
 def _generate():
     """Run the generator; return the output directory."""
-    tmp = tempfile.mkdtemp(prefix='praya-contrib-')
+    tmp = tempfile.mkdtemp(prefix='kancil-contrib-')
     env = dict(os.environ)
-    env['PRAYA_CONTRIB_OUT'] = tmp
+    env['KANCIL_CONTRIB_OUT'] = tmp
     subprocess.run([sys.executable, _GEN], check=True, env=env, cwd=_HERE,
                    stdout=subprocess.DEVNULL)
     return tmp
@@ -40,6 +40,18 @@ def _load(out):
         sys.modules.pop('contributors', None)
 
 
+def _in_git_checkout():
+    try:
+        subprocess.run(['git', 'rev-parse', '--git-dir'], cwd=_HERE, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except (OSError, subprocess.CalledProcessError):
+        return False
+
+
+# The list comes from git history, which a source package (and the build
+# machine) does not have; the committed contributors.py is used there.
+@unittest.skipUnless(_in_git_checkout(), 'not a git checkout')
 class GenContributorsTest(unittest.TestCase):
     def test_generates_valid_python(self):
         out = _generate()

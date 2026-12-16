@@ -1,6 +1,6 @@
 /* preschool.js
  *
- * Kancil preschool mode: Praya turned into a very simple, tablet-like
+ * Kancil preschool mode: Kancil turned into a very simple, tablet-like
  * desktop for young children. It is switched on by kancild (see
  * kancilClient.js) and switched off again when the mode changes.
  *
@@ -8,7 +8,7 @@
  *     app's name with a big close button, a sun-to-moon time bar and a
  *     volume button. Taskbar, date/time, show desktop and the quick settings
  *     menu are hidden; only the battery icon stays.
- *   - Home: the Praya panel as an almost full-screen grid of big tiles for
+ *   - Home: the Kancil panel as an almost full-screen grid of big tiles for
  *     the apps the parent allowed. It opens by itself at start; after
  *     that the logo opens and closes it, also over a running app ("peek").
  *   - Windows: always maximized, never minimized, one app at a time.
@@ -45,15 +45,15 @@ import {
 } from './kancilMode.js';
 
 const HOME_MARGIN = 10;
-// Home is much wider than the regular Praya panel (indicator.js), so it
+// Home is much wider than the regular Kancil panel (indicator.js), so it
 // slides in more slowly to keep the same calm feel; closing stays quick.
 const HOME_SHOW_MS = 400;
 const HOME_HIDE_MS = 180;
 const TILE_GAP = 20;
-// Matches the .praya-preschool-tile border; St widths exclude the border.
+// Matches the .kancil-preschool-tile border; St widths exclude the border.
 const TILE_BORDER = 5;
 const TILE_ICON_SIZE = 96;
-// The scroller column beside the tiles (see .praya-preschool-scroller), and
+// The scroller column beside the tiles (see .kancil-preschool-scroller), and
 // how long the list slides when a chevron is pressed.
 const SCROLLER_WIDTH = 64;
 const SCROLL_STEP_MS = 350;
@@ -67,7 +67,7 @@ const TIME_TRACK_WIDTH = 96;
 // Marker left while the shortcuts below are turned off, so they are put back
 // even if the shell stopped without disabling the mode cleanly.
 const LOCKDOWN_MARKER = GLib.build_filenamev(
-    [GLib.get_user_config_dir(), 'praya', 'kancil-lockdown']);
+    [GLib.get_user_config_dir(), 'kancil', 'kancil-lockdown']);
 
 // Keybindings turned off in preschool mode: [schema, keys]. Keys missing
 // from the installed schema are skipped. They are restored with reset(),
@@ -124,7 +124,7 @@ function settingsFor(schemaId) {
 }
 
 // ---------------------------------------------------------------------------
-// Home: the almost full-screen Praya panel with big app tiles
+// Home: the almost full-screen Kancil panel with big app tiles
 // ---------------------------------------------------------------------------
 class PreschoolHome {
     constructor({onLaunch, onParentHold}) {
@@ -136,7 +136,7 @@ class PreschoolHome {
         this._shown = false;
 
         this.actor = new St.BoxLayout({
-            style_class: 'praya-panel praya-preschool-home',
+            style_class: 'kancil-panel kancil-preschool-home',
             orientation: Clutter.Orientation.VERTICAL,
             reactive: true,
             visible: false,
@@ -147,13 +147,13 @@ class PreschoolHome {
         // Control Center. A quick tap does nothing, so children do not
         // stumble into it.
         let header = new St.BoxLayout({
-            style_class: 'praya-preschool-header',
+            style_class: 'kancil-preschool-header',
             reactive: true,
             x_align: Clutter.ActorAlign.START,
         });
         header.connect('event', (_actor, event) => this._onHeaderEvent(event));
         let avatar = new St.Bin({
-            style_class: 'praya-preschool-avatar',
+            style_class: 'kancil-preschool-avatar',
             child: new St.Icon({icon_name: 'face-smile-symbolic', icon_size: 38}),
             y_align: Clutter.ActorAlign.CENTER,
         });
@@ -164,7 +164,7 @@ class PreschoolHome {
             name = GLib.get_user_name();
         this._greeting = new St.Label({
             text: _('Hi, %s').replace('%s', name),
-            style_class: 'praya-preschool-greeting',
+            style_class: 'kancil-preschool-greeting',
             y_align: Clutter.ActorAlign.CENTER,
         });
         header.add_child(this._greeting);
@@ -174,19 +174,19 @@ class PreschoolHome {
         // ▲ button, a rounded track with its thumb, ▼ button. Swiping and the
         // mouse wheel scroll as well; the scroller only shows when needed.
         let body = new St.BoxLayout({
-            style_class: 'praya-preschool-body',
+            style_class: 'kancil-preschool-body',
             x_expand: true,
             y_expand: true,
         });
         this._scroll = new St.ScrollView({
-            style_class: 'praya-preschool-scroll',
+            style_class: 'kancil-preschool-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.EXTERNAL,
             x_expand: true,
             y_expand: true,
         });
         this._grid = new St.BoxLayout({
-            style_class: 'praya-preschool-grid',
+            style_class: 'kancil-preschool-grid',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -306,13 +306,13 @@ class PreschoolHome {
 
     _createScroller() {
         this._scroller = new St.BoxLayout({
-            style_class: 'praya-preschool-scroller',
+            style_class: 'kancil-preschool-scroller',
             orientation: Clutter.Orientation.VERTICAL,
             visible: false,
         });
         let chevron = (iconName, direction) => {
             let button = new St.Button({
-                style_class: 'praya-preschool-chevron',
+                style_class: 'kancil-preschool-chevron',
                 can_focus: true,
                 reactive: true,
                 track_hover: true,
@@ -326,13 +326,13 @@ class PreschoolHome {
         this._downButton = chevron('go-down-symbolic', 1);
 
         this._track = new St.Widget({
-            style_class: 'praya-preschool-track',
+            style_class: 'kancil-preschool-track',
             reactive: true,
             y_expand: true,
             x_align: Clutter.ActorAlign.CENTER,
         });
         this._thumb = new St.Widget({
-            style_class: 'praya-preschool-thumb',
+            style_class: 'kancil-preschool-thumb',
             reactive: true,
             track_hover: true,
         });
@@ -505,7 +505,7 @@ class PreschoolHome {
             this._scroller.visible = false;
             this._grid.add_child(new St.Label({
                 text: _('Ask a grown-up to choose your apps'),
-                style_class: 'praya-preschool-empty',
+                style_class: 'kancil-preschool-empty',
                 x_align: Clutter.ActorAlign.CENTER,
                 y_align: Clutter.ActorAlign.CENTER,
                 x_expand: true,
@@ -543,7 +543,7 @@ class PreschoolHome {
         let row = null;
         apps.forEach(({id, app, info}, index) => {
             if (index % columns === 0) {
-                row = new St.BoxLayout({style_class: 'praya-preschool-row'});
+                row = new St.BoxLayout({style_class: 'kancil-preschool-row'});
                 this._grid.add_child(row);
             }
             row.add_child(this._createTile(id, app, info, index, tileWidth, tileHeight, iconSize));
@@ -553,7 +553,7 @@ class PreschoolHome {
     _createTile(id, app, info, index, width, height, iconSize) {
         let [bg, fg] = tileColors(index);
         let tile = new St.Button({
-            style_class: 'praya-preschool-tile',
+            style_class: 'kancil-preschool-tile',
             style: `background-color: ${bg}; color: ${fg};` +
                 ` width: ${width - TILE_BORDER * 2}px; height: ${height - TILE_BORDER * 2}px;`,
             can_focus: true,
@@ -564,7 +564,7 @@ class PreschoolHome {
             orientation: Clutter.Orientation.VERTICAL,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
-            style_class: 'praya-preschool-tile-box',
+            style_class: 'kancil-preschool-tile-box',
         });
         let icon = app
             ? app.create_icon_texture(iconSize)
@@ -573,7 +573,7 @@ class PreschoolHome {
         box.add_child(icon);
         let label = new St.Label({
             text: app ? app.get_name() : info.get_name(),
-            style_class: 'praya-preschool-tile-label',
+            style_class: 'kancil-preschool-tile-label',
             x_align: Clutter.ActorAlign.CENTER,
         });
         label.clutter_text.set_ellipsize(3); // Pango.EllipsizeMode.END
@@ -598,7 +598,7 @@ class PreschoolHome {
             let badge = new St.Icon({
                 icon_name: 'weather-clear-night-symbolic',
                 icon_size: 28,
-                style_class: 'praya-preschool-tile-badge',
+                style_class: 'kancil-preschool-tile-badge',
                 x_align: Clutter.ActorAlign.END,
                 y_align: Clutter.ActorAlign.START,
                 x_expand: true,
@@ -610,7 +610,7 @@ class PreschoolHome {
         return tile;
     }
 
-    // Slide in from the left like the regular Praya panel: fade in while
+    // Slide in from the left like the regular Kancil panel: fade in while
     // moving from just off the monitor's left edge. Whatever lies past that
     // edge is clipped so it never shows on a monitor placed to the left.
     show() {
@@ -689,7 +689,7 @@ class PreschoolVolume {
         this._streamIds = [];
 
         this.button = new St.Button({
-            style_class: 'praya-preschool-icon-button',
+            style_class: 'kancil-preschool-icon-button',
             can_focus: true,
             reactive: true,
             track_hover: true,
@@ -700,7 +700,7 @@ class PreschoolVolume {
         connectClickHandler(this.button, () => this._togglePopup());
 
         this._popup = new St.BoxLayout({
-            style_class: 'praya-preschool-popup',
+            style_class: 'kancil-preschool-popup',
             reactive: true,
             visible: false,
         });
@@ -708,7 +708,7 @@ class PreschoolVolume {
         this._slider = new Slider.Slider(0);
         this._slider.x_expand = true;
         // Keep GNOME's 'slider' class: it is what draws the track line.
-        this._slider.add_style_class_name('praya-preschool-slider');
+        this._slider.add_style_class_name('kancil-preschool-slider');
         this._sliderId = this._slider.connect('notify::value', () => this._onSliderChanged());
         this._popup.add_child(this._slider);
         this._popup.add_child(new St.Icon({icon_name: 'audio-volume-high-symbolic', icon_size: 24}));
@@ -977,12 +977,12 @@ export class PreschoolMode {
     _setupTopBar() {
         let ext = this._ext;
         let indicator = ext._indicator;
-        Main.panel.add_style_class_name('praya-preschool');
+        Main.panel.add_style_class_name('kancil-preschool');
 
         // Always the BlankOn logo, bigger, whatever the start button setting.
         indicator._startButtonBox.destroy_all_children();
         indicator._startButtonBox.add_child(new St.Widget({
-            style_class: 'praya-panel-logo praya-preschool-logo',
+            style_class: 'kancil-panel-logo kancil-preschool-logo',
             y_align: Clutter.ActorAlign.CENTER,
         }));
 
@@ -1015,24 +1015,24 @@ export class PreschoolMode {
             }
         }
 
-        // Centre: the open app's icon and name. Praya takes GNOME's centre
+        // Centre: the open app's icon and name. Kancil takes GNOME's centre
         // box out of the bar (so its taskbar can use the full width), so
         // this is a label laid over the middle of the bar instead. It is not
         // reactive: taps go to the bar underneath.
         this._appBox = new St.BoxLayout({
-            style_class: 'praya-preschool-app-box',
+            style_class: 'kancil-preschool-app-box',
             visible: false,
             reactive: false,
         });
         this._appIcon = new St.Bin({y_align: Clutter.ActorAlign.CENTER});
         this._appBox.add_child(this._appIcon);
         this._appLabel = new St.Label({
-            style_class: 'praya-preschool-app-label',
+            style_class: 'kancil-preschool-app-label',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._appBox.add_child(this._appLabel);
         this._closeButton = new St.Button({
-            style_class: 'praya-preschool-close',
+            style_class: 'kancil-preschool-close',
             accessible_name: _('Close'),
             can_focus: true,
             reactive: true,
@@ -1055,28 +1055,28 @@ export class PreschoolMode {
 
         // Right: time as a sun-to-moon bar, then the volume button.
         this._rightBox = new St.BoxLayout({
-            style_class: 'praya-preschool-right',
+            style_class: 'kancil-preschool-right',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._timeBox = new St.BoxLayout({
-            style_class: 'praya-preschool-time',
+            style_class: 'kancil-preschool-time',
             visible: false,
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._timeBox.add_child(new St.Icon({
             icon_name: 'weather-clear-symbolic', icon_size: 18,
-            style_class: 'praya-preschool-sun',
+            style_class: 'kancil-preschool-sun',
         }));
         this._timeTrack = new St.Widget({
-            style_class: 'praya-preschool-time-track',
+            style_class: 'kancil-preschool-time-track',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._timeFill = new St.Widget({style_class: 'praya-preschool-time-fill'});
+        this._timeFill = new St.Widget({style_class: 'kancil-preschool-time-fill'});
         this._timeTrack.add_child(this._timeFill);
         this._timeBox.add_child(this._timeTrack);
         this._timeBox.add_child(new St.Icon({
             icon_name: 'weather-clear-night-symbolic', icon_size: 16,
-            style_class: 'praya-preschool-moon',
+            style_class: 'kancil-preschool-moon',
         }));
         this._rightBox.add_child(this._timeBox);
         this._volume = new PreschoolVolume();
@@ -1112,7 +1112,7 @@ export class PreschoolMode {
         this._appBoxIds = [];
         Main.layoutManager.removeChrome(this._appBox);
         this._appBox.destroy();
-        Main.panel.remove_style_class_name('praya-preschool');
+        Main.panel.remove_style_class_name('kancil-preschool');
         this._ext._indicator._applyStartButtonConfig();
     }
 
@@ -1137,7 +1137,7 @@ export class PreschoolMode {
             GLib.mkdir_with_parents(GLib.path_get_dirname(LOCKDOWN_MARKER), 0o700);
             GLib.file_set_contents(LOCKDOWN_MARKER, 'preschool\n');
         } catch (e) {
-            log(`Praya: Kancil: could not write ${LOCKDOWN_MARKER}: ${e.message}`);
+            log(`Kancil: could not write ${LOCKDOWN_MARKER}: ${e.message}`);
         }
         for (let [schemaId, keys] of LOCKED_KEYBINDINGS) {
             let found = settingsFor(schemaId);
@@ -1169,7 +1169,7 @@ export class PreschoolMode {
             let found = settingsFor(schemaId);
             if (!found || !found.schema.has_key(key))
                 continue;
-            // Praya itself manages the button layout; hand it back its value.
+            // Kancil itself manages the button layout; hand it back its value.
             if (key === 'button-layout')
                 found.settings.set_string(key, ':minimize,maximize,close');
             else

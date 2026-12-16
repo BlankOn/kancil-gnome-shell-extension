@@ -1,12 +1,12 @@
-DOMAIN = praya
+DOMAIN = kancil
 POTFILES_JS = $(shell grep '\.js$$' po/POTFILES.in)
 POTFILES_PY = $(shell grep '\.py$$' po/POTFILES.in)
 LINGUAS = $(shell cat po/LINGUAS)
 
-# Variant selection: PRAYA_GENERIC=1 builds the generic (other-distro)
+# Variant selection: KANCIL_GENERIC=1 builds the generic (other-distro)
 # variant. Unset (0) builds the BlankOn variant (the default).
-PRAYA_GENERIC ?= 0
-export PRAYA_GENERIC
+KANCIL_GENERIC ?= 0
+export KANCIL_GENERIC
 
 # Generate the variant module, then read the uuid from it.
 distro:
@@ -18,13 +18,13 @@ EXT_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 EXT_FILES = extension.js indicator.js constants.js chatbot.js chatbotEndpoint.js taskbar.js \
 	translations.js touch-helper.js startButton.js searchProviders.js \
 	searchResults.js searchEngine.js powerIndicator.js kancilMode.js kancilClient.js preschool.js displayScale.js restScreen.js distro.js metadata.json \
-	contributors.py stylesheet.css lowspec-dialog.py praya-preferences.py distro.py assets locale \
+	contributors.py stylesheet.css lowspec-dialog.py kancil-preferences.py distro.py assets locale \
 	kancil_control.py kancil-control-center.py
 
 # Install the working tree over the user's real installed extension, for
 # trying it in an actual desktop session. `make run` does not need this.
 # Deliberately a copy and not a symlink: the packaged autostart updater
-# (praya-update-user.sh) replaces this directory, which through a symlink
+# (kancil-update-user.sh) replaces this directory, which through a symlink
 # would overwrite the git working tree.
 #
 # Remove the old directory first instead of copying over it. GNOME Shell
@@ -38,13 +38,13 @@ install-user: distro build-mo
 	@# Stamp the installed package version, or the packaged autostart updater
 	@# sees no .installed-version at the next login and swaps this copy back
 	@# for the packaged one in /usr/share. A later package upgrade still wins.
-	@v=$$(dpkg-query -W -f='$${Version}' praya-gnome-shell-extension 2>/dev/null); \
+	@v=$$(dpkg-query -W -f='$${Version}' kancil-gnome-shell-extension 2>/dev/null); \
 		if [ -n "$$v" ]; then echo "$$v" > "$(EXT_DIR)/.installed-version"; fi
 	@echo "Installed working tree to $(EXT_DIR)"
 
 # Generic variant of install-user.
 install-user-generic:
-	@$(MAKE) install-user PRAYA_GENERIC=1
+	@$(MAKE) install-user KANCIL_GENERIC=1
 
 # Install the working tree over the Debian package's files in /usr/share
 # (and, for BlankOn, the updater and gschema override), then refresh the
@@ -55,7 +55,7 @@ install-system: build-mo
 
 # Generic variant of install-system.
 install-system-generic:
-	@$(MAKE) install-system PRAYA_GENERIC=1
+	@$(MAKE) install-system KANCIL_GENERIC=1
 
 # Runs the extension straight from the working tree (see tools/run-rdp.sh);
 # nothing is copied into ~/.local/share. Use install-user for that.
@@ -64,7 +64,7 @@ run: distro build-mo
 
 # Generic variant of run.
 run-generic:
-	@$(MAKE) run PRAYA_GENERIC=1
+	@$(MAKE) run KANCIL_GENERIC=1
 
 # Runs a nested GNOME Shell via GNOME 50's `--devkit`, also straight from the
 # working tree (see tools/run-devkit.sh). Unlike `run` it needs no RDP client,
@@ -74,7 +74,7 @@ run-mutter-devkit: distro build-mo
 
 # Generic variant of run-mutter-devkit.
 run-mutter-devkit-generic:
-	@$(MAKE) run-mutter-devkit PRAYA_GENERIC=1
+	@$(MAKE) run-mutter-devkit KANCIL_GENERIC=1
 
 # Kancil preschool mode without kancild, through its development override
 # (see kancilClient.js). Override the app list or the limit on the command
@@ -92,8 +92,8 @@ _kancil_empty :=
 _kancil_space := $(_kancil_empty) $(_kancil_empty)
 KANCIL_APPS ?= $(subst $(_kancil_space),$(_kancil_comma),$(strip $(KANCIL_APP_LIST)))
 KANCIL_LIMIT_MINUTES ?= 45
-KANCIL_ENV = PRAYA_KANCIL_MODE=preschool PRAYA_KANCIL_APPS=$(KANCIL_APPS) \
-	PRAYA_KANCIL_LIMIT_MINUTES=$(KANCIL_LIMIT_MINUTES)
+KANCIL_ENV = KANCIL_MODE=preschool KANCIL_APPS=$(KANCIL_APPS) \
+	KANCIL_LIMIT_MINUTES=$(KANCIL_LIMIT_MINUTES)
 
 # Preschool in a devkit window (the default), or over RDP. GNOME turns all
 # animations off during remote-desktop sessions, so use the devkit one to see
@@ -106,7 +106,7 @@ run-preschool-rdp:
 
 # The whole Kancil stack in a devkit window: a development kancild from
 # ../kancil-service (session bus, nothing installed, no enforcement), the
-# extension following it, and the Kancil Control Center (Praya menu, or a long
+# extension following it, and the Kancil Control Center (Kancil menu, or a long
 # press on the child's name). Settings and the parent PIN persist in
 # .kancil-dev-state; delete it to start over with the setup wizard.
 KANCIL_SERVICE ?= $(abspath $(CURDIR)/../kancil-service)
@@ -123,7 +123,7 @@ run-kancil-preschool:
 
 # Generate the variant files without building.
 distro-generic:
-	@$(MAKE) distro PRAYA_GENERIC=1
+	@$(MAKE) distro KANCIL_GENERIC=1
 
 # Regenerate contributors.py from git history. The result is committed, so a
 # package built from a tarball (no .git) still ships the same list.
@@ -170,11 +170,11 @@ i18n: pot update-po build-mo
 # for the preferences/generator helpers. Requires a generated distro.js/py.
 test: distro
 	node --test
-	python3 -m unittest -v test_praya_preferences test_gen_distro test_gen_contributors test_praya_update_user test_kancil_control
+	python3 -m unittest -v test_kancil_preferences test_gen_distro test_gen_contributors test_kancil_update_user test_kancil_control
 
 # Run the test suite against the generic variant.
 test-generic:
-	@$(MAKE) test PRAYA_GENERIC=1
+	@$(MAKE) test KANCIL_GENERIC=1
 	@$(MAKE) distro >/dev/null
 
 .PHONY: distro distro-generic contributors hooks run run-generic run-mutter-devkit \

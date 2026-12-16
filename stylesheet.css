@@ -1,19 +1,19 @@
-/* Praya Menu Styling */
+/* Kancil Menu Styling */
 
-.praya-panel {
+.kancil-panel {
     background-color: #2d2d2d;
     border-radius: 16px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-.praya-panel-header {
+.kancil-panel-header {
     background-color: #383838;
     padding: 0 12px;
     border-bottom: 1px solid #404040;
     border-radius: 16px 16px 0 0;
 }
 
-.praya-header-label {
+.kancil-header-label {
     font-weight: bold;
     font-size: 1.1em;
     color: #ffffff;
@@ -21,19 +21,19 @@
 }
 
 /* Hint shown next to a sub-view title: typing jumps into search */
-.praya-header-hint {
+.kancil-header-hint {
     font-weight: normal;
     font-size: 0.8em;
     color: rgba(255, 255, 255, 0.5);
     padding-right: 12px;
 }
 
-.praya-search-icon {
+.kancil-search-icon {
     color: #888888;
     padding-left: 8px;
 }
 
-.praya-search-entry {
+.kancil-search-entry {
     background-color: #404040;
     border: none;
     border-radius: 8px;
@@ -43,18 +43,18 @@
     caret-color: #ffffff;
 }
 
-.praya-search-entry:focus {
+.kancil-search-entry:focus {
     background-color: #505050;
     border: none;
     box-shadow: none;
     outline: none;
 }
 
-.praya-search-entry StLabel {
+.kancil-search-entry StLabel {
     color: #888888;
 }
 
-.praya-back-button {
+.kancil-back-button {
     padding: 0;
     border-radius: 25px;
     min-width: 50px;
@@ -63,50 +63,50 @@
     height: 50px;
 }
 
-.praya-back-button:hover {
+.kancil-back-button:hover {
     background-color: #505050;
     border-radius: 25px;
 }
 
-.praya-sliding-container {
+.kancil-sliding-container {
     background-color: transparent;
 }
 
-.praya-scroll {
+.kancil-scroll {
     background-color: transparent;
 }
 
-.praya-menu-box {
+.kancil-menu-box {
     padding: 8px;
 }
 
-.praya-menu-item {
+.kancil-menu-item {
     padding: 0 16px;
     margin: 2px 0;
     border-radius: 8px;
     transition: background-color 150ms;
 }
 
-.praya-menu-item:hover,
-.praya-menu-item-focused {
+.kancil-menu-item:hover,
+.kancil-menu-item-focused {
     background-color: #404040;
     border-radius: 8px;
 }
 
-.praya-menu-item-icon {
+.kancil-menu-item-icon {
     padding-right: 12px;
 }
 
-.praya-menu-item-label {
+.kancil-menu-item-label {
     color: #ffffff;
     font-size: 1em;
 }
 
-.praya-menu-item-arrow {
+.kancil-menu-item-arrow {
     color: #888888;
 }
 
-.praya-separator {
+.kancil-separator {
     background-color: #404040;
     margin: 8px 16px;
     min-width: 268px;
@@ -117,12 +117,12 @@
     spacing: 6px;
 }
 
-.praya-floating-panel {
+.kancil-floating-panel {
     border-radius: 8px;
     margin: 4px;
 }
 
-.praya-panel-logo {
+.kancil-panel-logo {
     background-image: url("assets/logo-white.png");
     background-size: contain;
     background-repeat: no-repeat;
@@ -131,82 +131,82 @@
     margin: 0 5px;
 }
 
-.praya-panel-start-box {
+.kancil-panel-start-box {
     spacing: 6px;
     margin: 0;
 }
 
-.praya-panel-start-icon {
+.kancil-panel-start-icon {
     margin: 0;
 }
 
-.praya-panel-start-image {
+.kancil-panel-start-image {
     margin: 0;
 }
 
-.praya-panel-start-text {
+.kancil-panel-start-text {
     color: #fff;
     font-weight: bold;
 }
 
-.praya-content-container {
+.kancil-content-container {
     background-color: transparent;
 }
 
-.praya-power-section {
+.kancil-power-section {
     background-color: #2d2d2d;
     padding: 4px 0;
     border-radius: 0 0 16px 16px;
 }
 
-.praya-power-options {
+.kancil-power-options {
     background-color: #252525;
     padding: 4px 0;
     border-radius: 8px;
     margin: 4px 8px;
 }
 
-.praya-submenu-item {
+.kancil-submenu-item {
     padding: 0 16px 0 32px;
     margin: 2px 8px;
     border-radius: 8px;
     transition: background-color 150ms;
 }
 
-.praya-submenu-item:hover,
-.praya-submenu-item.praya-menu-item-focused {
+.kancil-submenu-item:hover,
+.kancil-submenu-item.kancil-menu-item-focused {
     background-color: #404040;
     border-radius: 8px;
 }
 
-.praya-bottom-section {
+.kancil-bottom-section {
     background-color: #2d2d2d;
     padding: 4px 0;
     border-radius: 0 0 16px 16px;
 }
 
-.praya-bottom-section .praya-menu-item {
+.kancil-bottom-section .kancil-menu-item {
     margin: 2px 8px;
     border-radius: 8px;
 }
 
-.praya-bottom-section .praya-menu-item:hover {
+.kancil-bottom-section .kancil-menu-item:hover {
     background-color: #404040;
     border-radius: 8px;
 }
 
-.praya-user-item {
+.kancil-user-item {
     padding: 12px 16px;
     background-color: #2d2d2d;
     transition: background-color 150ms;
     box-shadow: 0 -3px 6px -3px rgba(0, 0, 0, 0.25);
 }
 
-.praya-user-item:hover {
+.kancil-user-item:hover {
     background-color: #404040;
 }
 
-.praya-user-avatar {
+.kancil-user-avatar {
     width: 48px;
     height: 48px;
     border-radius: 24px;
@@ -215,19 +215,19 @@
     background-color: #505050;
 }
 
-.praya-user-fullname {
+.kancil-user-fullname {
     color: #ffffff;
     font-size: 1.1em;
     font-weight: bold;
 }
 
-.praya-user-username {
+.kancil-user-username {
     color: #888888;
     font-size: 0.9em;
 }
 
 /* Context Menu Styles */
-.praya-context-menu {
+.kancil-context-menu {
     background-color: #2b2b2b;
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 8px;
@@ -236,38 +236,38 @@
     min-width: 180px;
 }
 
-.praya-context-menu-item {
+.kancil-context-menu-item {
     padding: 8px 12px;
     border-radius: 6px;
     transition: background-color 150ms;
     color: #ffffff;
 }
 
-.praya-context-menu-item:hover {
+.kancil-context-menu-item:hover {
     background-color: #505050;
 }
 
-.praya-context-menu-icon {
+.kancil-context-menu-icon {
     padding-right: 8px;
     color: #cccccc;
 }
 
 /* Favourite pin */
-.praya-favourite-pin {
+.kancil-favourite-pin {
     color: #888888;
     padding-left: 8px;
 }
 
 /* Taskbar */
 /* Show Desktop - outer hover area */
-.praya-show-desktop-hover-area {
+.kancil-show-desktop-hover-area {
     background-color: transparent;
     padding: 0;
     margin: 0;
 }
 
 /* Show Desktop - inner wallpaper thumbnail */
-.praya-show-desktop-button {
+.kancil-show-desktop-button {
     min-width: 32px;
     max-width: 32px;
     min-height: 20px;
@@ -278,28 +278,28 @@
     background-size: cover;
 }
 
-.praya-show-desktop-overlay {
+.kancil-show-desktop-overlay {
     background-color: rgba(0, 0, 0, 1);
     border-radius: 2px;
 }
 
-.praya-taskbar {
+.kancil-taskbar {
     padding: 0 8px;
     spacing: 2px;
 }
 
 /* Scrollable viewport - buttons running past either edge fade out */
-.praya-taskbar-scroll {
+.kancil-taskbar-scroll {
     -st-hfade-offset: 24px;
 }
 
 /* Button row inside the scrollable taskbar */
-.praya-taskbar-box {
+.kancil-taskbar-box {
     spacing: 4px;
 }
 
 /* Left/right scroll arrows, shown only when there is more to scroll to */
-.praya-taskbar-arrow {
+.kancil-taskbar-arrow {
     color: #ffffff;
     min-width: 24px;
     min-height: 24px;
@@ -310,16 +310,16 @@
     transition: background-color 150ms;
 }
 
-.praya-taskbar-arrow:hover {
+.kancil-taskbar-arrow:hover {
     background-color: rgba(255, 255, 255, 0.15);
 }
 
-.praya-taskbar-arrow:active {
+.kancil-taskbar-arrow:active {
     background-color: rgba(255, 255, 255, 0.25);
 }
 
 /* Outer button container - transparent, no margin, handles clicks */
-.praya-taskbar-button {
+.kancil-taskbar-button {
     padding: 0;
     margin: 0;
     border-radius: 0;
@@ -327,12 +327,12 @@
     transition: background-color 150ms;
 }
 
-.praya-taskbar-button:hover .praya-taskbar-button-inner {
+.kancil-taskbar-button:hover .kancil-taskbar-button-inner {
     background-color: rgba(255, 255, 255, 0.15);
 }
 
 /* Inner visual component - 4px border radius */
-.praya-taskbar-button-inner {
+.kancil-taskbar-button-inner {
     margin: 3px 0;
     padding: 0 8px;
     border-radius: 6px;
@@ -340,30 +340,30 @@
     transition: background-color 150ms;
 }
 
-.praya-taskbar-button-inner-focused {
+.kancil-taskbar-button-inner-focused {
     background-color: rgba(255, 255, 255, 0.2);
 }
 
-.praya-taskbar-button-minimized {
+.kancil-taskbar-button-minimized {
     opacity: 0.6;
 }
 
-.praya-taskbar-button-minimized .praya-taskbar-label {
+.kancil-taskbar-button-minimized .kancil-taskbar-label {
     font-style: italic;
 }
 
-.praya-taskbar-icon {
+.kancil-taskbar-icon {
     margin-right: 6px;
 }
 
-.praya-taskbar-label {
+.kancil-taskbar-label {
     color: #ffffff;
     font-size: 0.9em;
     font-weight: normal;
 }
 
 /* Window count badge on a grouped app button */
-.praya-taskbar-count {
+.kancil-taskbar-count {
     color: #ffffff;
     font-size: 0.75em;
     font-weight: bold;
@@ -373,7 +373,7 @@
     background-color: rgba(255, 255, 255, 0.25);
 }
 
-.praya-taskbar-tooltip {
+.kancil-taskbar-tooltip {
     background-color: #2d2d2d;
     color: #ffffff;
     padding: 4px 8px;
@@ -382,14 +382,14 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 /* Posture Bar */
-.praya-posture-bar-container {
+.kancil-posture-bar-container {
     background-color: #353535;
     border-radius: 4px;
     height: 12px;
     margin: 4px 0;
 }
 
-.praya-posture-bar-fill {
+.kancil-posture-bar-fill {
     border-radius: 4px;
     height: 12px;
     min-width: 0;
@@ -397,7 +397,7 @@
 }
 
 /* No results text - centered */
-.praya-no-results {
+.kancil-no-results {
     color: #888888;
     font-size: 1em;
     padding: 24px 16px;
@@ -405,117 +405,117 @@
 }
 
 /* Results coming from GNOME Shell's search providers (Settings, Files, …) */
-.praya-result-description {
+.kancil-result-description {
     color: #888888;
     font-size: 0.85em;
 }
 
 /* Provider name tag shown at the end of a provider result row */
-.praya-result-provider {
+.kancil-result-provider {
     color: #888888;
     font-size: 0.75em;
     padding-left: 8px;
 }
 
 /* Provider tag that also opens the provider's full search view */
-.praya-result-provider-link {
+.kancil-result-provider-link {
     color: #78aeed;
 }
 
-.praya-result-provider-link:hover {
+.kancil-result-provider-link:hover {
     color: #99c1f1;
 }
 
 /* Grid Layout Styles */
-.praya-grid-container {
+.kancil-grid-container {
     padding: 4px;
 }
 
-.praya-grid-item {
+.kancil-grid-item {
     width: 96px;
     padding: 8px 4px;
     border-radius: 8px;
     transition: background-color 150ms;
 }
 
-.praya-grid-item:hover,
-.praya-grid-item.praya-menu-item-focused {
+.kancil-grid-item:hover,
+.kancil-grid-item.kancil-menu-item-focused {
     background-color: #404040;
 }
 
-.praya-grid-item-icon {
+.kancil-grid-item-icon {
     margin-bottom: 4px;
 }
 
-.praya-grid-item-label {
+.kancil-grid-item-label {
     color: #ffffff;
     font-size: 0.8em;
     text-align: center;
 }
 
 /* Chatbot Panel Styles */
-.praya-chatbot-panel {
+.kancil-chatbot-panel {
     background-color: #2d2d2d;
     border-radius: 16px;
 }
 
-.praya-chatbot-header {
+.kancil-chatbot-header {
     background-color: #383838;
     padding: 12px 16px;
     border-radius: 16px 16px 0 0;
     border-bottom: 1px solid #404040;
 }
 
-.praya-chatbot-icon {
+.kancil-chatbot-icon {
     color: #62a0ea;
     margin-right: 8px;
 }
 
-.praya-chatbot-title {
+.kancil-chatbot-title {
     font-size: 1.1em;
     font-weight: bold;
     color: #ffffff;
 }
 
-.praya-chatbot-model {
+.kancil-chatbot-model {
     font-size: 0.8em;
     color: #888888;
 }
 
-.praya-chatbot-close-btn {
+.kancil-chatbot-close-btn {
     background-color: transparent;
     border-radius: 20px;
     padding: 8px;
 }
 
-.praya-chatbot-close-btn:hover {
+.kancil-chatbot-close-btn:hover {
     background-color: #505050;
 }
 
-.praya-chatbot-scroll-container {
+.kancil-chatbot-scroll-container {
     background-color: transparent;
 }
 
-.praya-chatbot-scroll {
+.kancil-chatbot-scroll {
     background-color: transparent;
 }
 
-.praya-chatbot-scroll StScrollBar {
+.kancil-chatbot-scroll StScrollBar {
     padding: 4px;
     margin-right: 2px;
 }
 
-.praya-chatbot-messages {
+.kancil-chatbot-messages {
     padding: 12px 12px 24px 12px;
     spacing: 8px;
 }
 
-.praya-chatbot-messages > * {
+.kancil-chatbot-messages > * {
     /* Ensure each message row doesn't shrink */
     min-height: 20px;
 }
 
-.praya-chatbot-message-user {
+.kancil-chatbot-message-user {
     background-color: #3584e4;
     border-radius: 12px 12px 4px 12px;
     padding: 10px 14px;
@@ -523,7 +523,7 @@
     margin-right: 8px;
 }
 
-.praya-chatbot-message-assistant {
+.kancil-chatbot-message-assistant {
     background-color: #404040;
     border-radius: 12px 12px 12px 4px;
     padding: 10px 14px;
@@ -531,25 +531,25 @@
     margin-left: 8px;
 }
 
-.praya-chatbot-message-text {
+.kancil-chatbot-message-text {
     color: #ffffff;
     font-size: 0.95em;
 }
 
 /* Allow text selection */
-.praya-chatbot-message-text:focus {
+.kancil-chatbot-message-text:focus {
     background-color: transparent;
 }
 
-.praya-chatbot-typing {
+.kancil-chatbot-typing {
     opacity: 0.7;
 }
 
-.praya-chatbot-typing-text {
+.kancil-chatbot-typing-text {
     font-style: italic;
 }
 
-.praya-chatbot-input-area {
+.kancil-chatbot-input-area {
     background-color: #383838;
     padding: 8px 12px;
     border-radius: 0 0 16px 16px;
@@ -557,7 +557,7 @@
     spacing: 8px;
 }
 
-.praya-chatbot-input {
+.kancil-chatbot-input {
     background-color: #404040;
     border-radius: 12px;
     padding: 10px 14px;
@@ -567,16 +567,16 @@
     min-height: 48px;
 }
 
-.praya-chatbot-input:focus {
+.kancil-chatbot-input:focus {
     background-color: #505050;
 }
 
-.praya-chatbot-input StLabel {
+.kancil-chatbot-input StLabel {
     color: #888888;
     padding-top: 0;
 }
 
-.praya-chatbot-send-btn {
+.kancil-chatbot-send-btn {
     background-color: #3584e4;
     border-radius: 12px;
     padding: 12px;
@@ -584,12 +584,12 @@
     min-width: 48px;
 }
 
-.praya-chatbot-send-btn:hover {
+.kancil-chatbot-send-btn:hover {
     background-color: #4a90e2;
 }
 
 /* Bad Posture Overlay Styles */
-.praya-overlay-disable-btn {
+.kancil-overlay-disable-btn {
     background-color: rgba(255, 255, 255, 0.15);
     color: #cccccc;
     border-radius: 6px;
@@ -598,7 +598,7 @@
     margin-bottom: 40px;
 }
 
-.praya-overlay-disable-btn:hover {
+.kancil-overlay-disable-btn:hover {
     background-color: rgba(255, 255, 255, 0.25);
     color: #ffffff;
 }
@@ -606,29 +606,29 @@
 
 /* ---- Kancil preschool mode (preschool.js) ---------------------------- */
 
-#panel.praya-preschool {
+#panel.kancil-preschool {
     /* Preschool also sets the display to 150%, so this ends up 66 px. */
     height: 44px;
 }
 
-.praya-preschool-logo {
+.kancil-preschool-logo {
     height: 22px;
     width: 110px;
     margin: 0 6px;
 }
 
-.praya-preschool-app-box {
+.kancil-preschool-app-box {
     spacing: 10px;
     padding: 0 10px;
 }
 
-.praya-preschool-app-label {
+.kancil-preschool-app-label {
     color: #F1EFE8;
     font-size: 1em;
     font-weight: bold;
 }
 
-.praya-preschool-close {
+.kancil-preschool-close {
     background-color: #E24B4A;
     color: #FCEBEB;
     border-radius: 999px;
@@ -638,62 +638,62 @@
     margin: 0 4px 0 8px;
 }
 
-.praya-preschool-close:hover,
-.praya-preschool-close:focus {
+.kancil-preschool-close:hover,
+.kancil-preschool-close:focus {
     background-color: #F09595;
     color: #501313;
 }
 
-.praya-preschool-right {
+.kancil-preschool-right {
     spacing: 14px;
     padding: 0 8px;
 }
 
-.praya-preschool-time {
+.kancil-preschool-time {
     spacing: 8px;
 }
 
-.praya-preschool-sun {
+.kancil-preschool-sun {
     color: #EF9F27;
 }
 
-.praya-preschool-moon {
+.kancil-preschool-moon {
     color: #B4B2A9;
 }
 
-.praya-preschool-time-track {
+.kancil-preschool-time-track {
     background-color: #5F5E5A;
     border-radius: 5px;
     width: 96px;
     height: 10px;
 }
 
-.praya-preschool-time-fill {
+.kancil-preschool-time-fill {
     background-color: #97C459;
     border-radius: 5px;
     height: 10px;
 }
 
-.praya-preschool-time-fill.low {
+.kancil-preschool-time-fill.low {
     background-color: #EF9F27;
 }
 
-.praya-preschool-time-fill.very-low {
+.kancil-preschool-time-fill.very-low {
     background-color: #E24B4A;
 }
 
-.praya-preschool-icon-button {
+.kancil-preschool-icon-button {
     color: #F1EFE8;
     border-radius: 999px;
     padding: 6px;
 }
 
-.praya-preschool-icon-button:hover,
-.praya-preschool-icon-button:focus {
+.kancil-preschool-icon-button:hover,
+.kancil-preschool-icon-button:focus {
     background-color: rgba(255, 255, 255, 0.15);
 }
 
-.praya-preschool-popup {
+.kancil-preschool-popup {
     background-color: #2d2d2d;
     color: #F1EFE8;
     border-radius: 18px;
@@ -702,7 +702,7 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-.praya-preschool-slider {
+.kancil-preschool-slider {
     height: 40px;
     color: #F1EFE8;
     -barlevel-height: 10px;
@@ -712,16 +712,16 @@
     -slider-handle-radius: 16px;
 }
 
-.praya-preschool-home {
+.kancil-preschool-home {
     padding: 24px 28px;
     spacing: 24px;
 }
 
-.praya-preschool-header {
+.kancil-preschool-header {
     spacing: 16px;
 }
 
-.praya-preschool-avatar {
+.kancil-preschool-avatar {
     background-color: #FAEEDA;
     color: #633806;
     border-radius: 999px;
@@ -729,59 +729,59 @@
     height: 64px;
 }
 
-.praya-preschool-greeting {
+.kancil-preschool-greeting {
     color: #ffffff;
     font-size: 1.9em;
     font-weight: bold;
 }
 
-.praya-preschool-grid {
+.kancil-preschool-grid {
     spacing: 20px;
 }
 
-.praya-preschool-row {
+.kancil-preschool-row {
     spacing: 20px;
 }
 
-.praya-preschool-tile {
+.kancil-preschool-tile {
     border-radius: 28px;
     border: 5px solid transparent;
 }
 
-.praya-preschool-tile:hover,
-.praya-preschool-tile:focus {
+.kancil-preschool-tile:hover,
+.kancil-preschool-tile:focus {
     border-color: rgba(255, 255, 255, 0.85);
 }
 
-.praya-preschool-tile.current {
+.kancil-preschool-tile.current {
     border-color: #FAC775;
 }
 
-.praya-preschool-tile-box {
+.kancil-preschool-tile-box {
     spacing: 12px;
 }
 
-.praya-preschool-tile-label {
+.kancil-preschool-tile-label {
     font-size: 1.35em;
     font-weight: bold;
 }
 
-.praya-preschool-empty {
+.kancil-preschool-empty {
     color: #D3D1C7;
     font-size: 1.4em;
 }
 
 /* Home scrolling: a big, rounded, child-sized scroller beside the tiles. */
-.praya-preschool-body {
+.kancil-preschool-body {
     spacing: 20px;
 }
 
-.praya-preschool-scroller {
+.kancil-preschool-scroller {
     width: 64px;
     spacing: 12px;
 }
 
-.praya-preschool-chevron {
+.kancil-preschool-chevron {
     background-color: #FAC775;
     color: #633806;
     border-radius: 999px;
@@ -790,35 +790,35 @@
     padding: 0;
 }
 
-.praya-preschool-chevron:hover,
-.praya-preschool-chevron:focus {
+.kancil-preschool-chevron:hover,
+.kancil-preschool-chevron:focus {
     background-color: #FAEEDA;
 }
 
-.praya-preschool-chevron:active {
+.kancil-preschool-chevron:active {
     background-color: #EF9F27;
 }
 
-.praya-preschool-track {
+.kancil-preschool-track {
     background-color: #444441;
     border-radius: 14px;
     width: 28px;
 }
 
-.praya-preschool-thumb {
+.kancil-preschool-thumb {
     background-color: #FAC775;
     border-radius: 14px;
 }
 
-.praya-preschool-thumb:hover {
+.kancil-preschool-thumb:hover {
     background-color: #FAEEDA;
 }
 
-.praya-preschool-thumb:active {
+.kancil-preschool-thumb:active {
     background-color: #EF9F27;
 }
 
-.praya-preschool-tile-badge {
+.kancil-preschool-tile-badge {
     color: #3C3489;
 }
 

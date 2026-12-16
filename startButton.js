@@ -1,6 +1,6 @@
 /* startButton.js
  *
- * Pure helpers for the Praya panel start button.
+ * Pure helpers for the Kancil panel start button.
  *
  * This module deliberately has no `gi://…` imports so its logic can be
  * unit tested with plain Node. The GNOME Shell-side code in indicator.js

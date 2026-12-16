@@ -1,11 +1,11 @@
-# Indonesian translations for praya package.
-# Copyright (C) 2026 THE praya'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the praya package.
+# Indonesian translations for kancil package.
+# Copyright (C) 2026 THE kancil'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the kancil package.
 # Automatically generated, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: praya\n"
+"Project-Id-Version: kancil\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-19 17:56+0700\n"
 "PO-Revision-Date: 2026-02-19 17:13+0700\n"
@@ -28,7 +28,7 @@ msgstr "Silakan perbaiki postur tubuh Anda"
 msgid "Click anywhere to dismiss (10s pause)"
 msgstr "Klik di mana saja untuk menutup (jeda 10 detik)"
 
-#: extension.js:1461 praya-preferences.py:581
+#: extension.js:1461 kancil-preferences.py:581
 msgid "Recalibrate"
 msgstr "Kalibrasi Ulang"
 
@@ -65,9 +65,9 @@ msgstr "Lokasi"
 msgid "System Settings"
 msgstr "Pengaturan Sistem"
 
-#: indicator.js:1769 praya-preferences.py:212
-msgid "Praya Preferences"
-msgstr "Preferensi Praya"
+#: indicator.js:1769 kancil-preferences.py:212
+msgid "Kancil Preferences"
+msgstr "Preferensi Kancil"
 
 #: indicator.js:1813 indicator.js:3467
 msgid "About BlankOn"
@@ -218,8 +218,8 @@ msgid "BlankOn Foundation"
 msgstr "Yayasan BlankOn"
 
 #: indicator.js:3504
-msgid "Praya Shell Extension"
-msgstr "Ekstensi Praya Shell"
+msgid "Kancil Shell Extension"
+msgstr "Ekstensi Kancil Shell"
 
 #: indicator.js:3516
 msgid "Donate"
@@ -229,7 +229,7 @@ msgstr "Donasi"
 msgid "System"
 msgstr "Sistem"
 
-#: chatbot.js:236 praya-preferences.py:610
+#: chatbot.js:236 kancil-preferences.py:610
 msgid "Artificial Intelligence"
 msgstr "Kecerdasan Buatan"
 
@@ -269,144 +269,144 @@ msgstr "Paksa Tutup"
 msgid "Move"
 msgstr "Pindahkan"
 
-#: praya-preferences.py:123
+#: kancil-preferences.py:123
 msgid "Custom"
 msgstr "Khusus"
 
-#: praya-preferences.py:248
+#: kancil-preferences.py:248
 msgid "Panel"
 msgstr "Panel"
 
-#: praya-preferences.py:256
+#: kancil-preferences.py:256
 msgid "Panel Options"
 msgstr "Opsi Panel"
 
-#: praya-preferences.py:259
+#: kancil-preferences.py:259
 msgid "App menu layout"
 msgstr "Tata letak menu aplikasi"
 
-#: praya-preferences.py:260
+#: kancil-preferences.py:260
 msgid "Grid"
 msgstr "Kisi"
 
-#: praya-preferences.py:260
+#: kancil-preferences.py:260
 msgid "List"
 msgstr "Daftar"
 
-#: praya-preferences.py:267
+#: kancil-preferences.py:267
 msgid "Grid columns"
 msgstr "Kolom kisi"
 
-#: praya-preferences.py:268
+#: kancil-preferences.py:268
 msgid "3 Columns"
 msgstr "3 Kolom"
 
-#: praya-preferences.py:268
+#: kancil-preferences.py:268
 msgid "4 Columns"
 msgstr "4 Kolom"
 
-#: praya-preferences.py:276
+#: kancil-preferences.py:276
 msgid "Position"
 msgstr "Posisi"
 
-#: praya-preferences.py:277
+#: kancil-preferences.py:277
 msgid "Top"
 msgstr "Atas"
 
-#: praya-preferences.py:277
+#: kancil-preferences.py:277
 msgid "Bottom"
 msgstr "Bawah"
 
-#: praya-preferences.py:284
+#: kancil-preferences.py:284
 msgid "Floating panel"
 msgstr "Panel mengambang"
 
-#: praya-preferences.py:293
+#: kancil-preferences.py:293
 msgid "Search"
 msgstr "Pencarian"
 
-#: praya-preferences.py:294
+#: kancil-preferences.py:294
 msgid "Where the “Search the web” result in the menu sends your query."
 msgstr "Ke mana hasil “Cari di web” di menu mengirim kueri Anda."
 
-#: praya-preferences.py:297
+#: kancil-preferences.py:297
 msgid "Search engine"
 msgstr "Mesin pencari"
 
-#: praya-preferences.py:309
+#: kancil-preferences.py:309
 msgid "Custom search URL"
 msgstr "URL pencarian khusus"
 
-#: praya-preferences.py:313
+#: kancil-preferences.py:313
 #, python-format
 msgid "Use %s where the search terms should go."
 msgstr "Gunakan %s di tempat kata pencarian diletakkan."
 
-#: praya-preferences.py:321
+#: kancil-preferences.py:321
 msgid "Activate on Hover"
 msgstr "Aktifkan saat Kursor Mendekat"
 
-#: praya-preferences.py:324
+#: kancil-preferences.py:324
 msgid "Main menu"
 msgstr "Menu utama"
 
-#: praya-preferences.py:325
+#: kancil-preferences.py:325
 msgid "Taskbar"
 msgstr "Bilah tugas"
 
-#: praya-preferences.py:326
+#: kancil-preferences.py:326
 msgid "Show Desktop"
 msgstr "Tampilkan Desktop"
 
-#: praya-preferences.py:327
+#: kancil-preferences.py:327
 msgid "Calendar"
 msgstr "Kalender"
 
-#: praya-preferences.py:328
+#: kancil-preferences.py:328
 msgid "Quick Access"
 msgstr "Akses Cepat"
 
-#: praya-preferences.py:341
+#: kancil-preferences.py:341
 msgid "Performance"
 msgstr "Performa"
 
-#: praya-preferences.py:343
+#: kancil-preferences.py:343
 msgid "Low-spec Mode"
 msgstr "Mode Spek Rendah"
 
-#: praya-preferences.py:369
+#: kancil-preferences.py:369
 msgid "Start Button"
 msgstr "Tombol Mulai"
 
-#: praya-preferences.py:370
-msgid "Choose what the Praya start button shows."
-msgstr "Pilih apa yang ditampilkan tombol mulai Praya."
+#: kancil-preferences.py:370
+msgid "Choose what the Kancil start button shows."
+msgstr "Pilih apa yang ditampilkan tombol mulai Kancil."
 
-#: praya-preferences.py:375
+#: kancil-preferences.py:375
 msgid "Icon type"
 msgstr "Jenis ikon"
 
-#: praya-preferences.py:378
+#: kancil-preferences.py:378
 msgid "Default logo"
 msgstr "Logo bawaan"
 
-#: praya-preferences.py:379 praya-preferences.py:395
+#: kancil-preferences.py:379 kancil-preferences.py:395
 msgid "Custom image"
 msgstr "Gambar khusus"
 
-#: praya-preferences.py:380 praya-preferences.py:411
+#: kancil-preferences.py:380 kancil-preferences.py:411
 msgid "GNOME icon"
 msgstr "Ikon GNOME"
 
-#: praya-preferences.py:381 praya-preferences.py:431
+#: kancil-preferences.py:381 kancil-preferences.py:431
 msgid "Text"
 msgstr "Teks"
 
-#: praya-preferences.py:382
+#: kancil-preferences.py:382
 msgid "Icon and text"
 msgstr "Ikon dan teks"
 
-#: praya-preferences.py:396
+#: kancil-preferences.py:396
 msgid ""
 "Suggested 32×32 px, or any width up to 32 px high. Larger images are scaled "
 "to fit the panel."
@@ -414,144 +414,144 @@ msgstr ""
 "Disarankan 32×32 px, atau lebar berapa pun dengan tinggi maksimal 32 px. "
 "Gambar yang lebih besar akan disesuaikan agar pas dengan panel."
 
-#: praya-preferences.py:404
+#: kancil-preferences.py:404
 msgid "Choose…"
 msgstr "Pilih…"
 
-#: praya-preferences.py:412
+#: kancil-preferences.py:412
 #, fuzzy
 msgid "Other…"
 msgstr "Lainnya"
 
-#: praya-preferences.py:423
+#: kancil-preferences.py:423
 msgid "Custom icon name"
 msgstr "Nama ikon khusus"
 
-#: praya-preferences.py:499
+#: kancil-preferences.py:499
 msgid "Choose start button image"
 msgstr "Pilih gambar tombol mulai"
 
-#: praya-preferences.py:502
+#: kancil-preferences.py:502
 msgid "Images"
 msgstr "Gambar"
 
-#: praya-preferences.py:548
+#: kancil-preferences.py:548
 msgid "Services"
 msgstr "Layanan"
 
-#: praya-preferences.py:553
+#: kancil-preferences.py:553
 msgid "Praya Service"
 msgstr "Layanan Praya"
 
-#: praya-preferences.py:555
+#: kancil-preferences.py:555
 msgid "Status"
 msgstr "Status"
 
-#: praya-preferences.py:556 praya-preferences.py:875
+#: kancil-preferences.py:556 kancil-preferences.py:875
 msgid "Checking..."
 msgstr "Memeriksa..."
 
-#: praya-preferences.py:570
+#: kancil-preferences.py:570
 msgid "Posture Monitoring"
 msgstr "Pemantauan Postur"
 
-#: praya-preferences.py:571 praya-preferences.py:611
+#: kancil-preferences.py:571 kancil-preferences.py:611
 msgid "(Experimental)"
 msgstr "(Eksperimental)"
 
-#: praya-preferences.py:574 praya-preferences.py:614
+#: kancil-preferences.py:574 kancil-preferences.py:614
 msgid "Enable"
 msgstr "Aktifkan"
 
-#: praya-preferences.py:580
+#: kancil-preferences.py:580
 msgid "Calibration"
 msgstr "Kalibrasi"
 
-#: praya-preferences.py:588
+#: kancil-preferences.py:588
 msgid "Current"
 msgstr "Saat ini"
 
-#: praya-preferences.py:589
+#: kancil-preferences.py:589
 msgid "Waiting for data..."
 msgstr "Menunggu data..."
 
-#: praya-preferences.py:595
+#: kancil-preferences.py:595
 msgid "Level"
 msgstr "Tingkat"
 
-#: praya-preferences.py:620
+#: kancil-preferences.py:620
 msgid "Provider"
 msgstr "Penyedia"
 
-#: praya-preferences.py:633
+#: kancil-preferences.py:633
 msgid "Model"
 msgstr "Model"
 
-#: praya-preferences.py:639
+#: kancil-preferences.py:639
 msgid "API Key"
 msgstr "Kunci API"
 
-#: praya-preferences.py:653
-msgid "About Praya"
-msgstr "Tentang Praya"
+#: kancil-preferences.py:653
+msgid "About Kancil"
+msgstr "Tentang Kancil"
 
-#: praya-preferences.py:660
+#: kancil-preferences.py:660
 msgid "Version"
 msgstr "Versi"
 
-#: praya-preferences.py:668
+#: kancil-preferences.py:668
 msgid "Author"
 msgstr "Pembuat"
 
-#: praya-preferences.py:675
+#: kancil-preferences.py:675
 msgid "Source Code"
 msgstr "Sumber kode"
 
-#: praya-preferences.py:685
+#: kancil-preferences.py:685
 msgid "License"
 msgstr "Lisensi"
 
-#: praya-preferences.py:694
+#: kancil-preferences.py:694
 msgid "Contributors"
 msgstr "Kontributor"
 
-#: praya-preferences.py:883
+#: kancil-preferences.py:883
 msgid "Running"
 msgstr "Berjalan"
 
-#: praya-preferences.py:886
+#: kancil-preferences.py:886
 msgid "Stopped"
 msgstr "Berhenti"
 
-#: praya-preferences.py:889
+#: kancil-preferences.py:889
 msgid "Unknown"
 msgstr "Tidak diketahui"
 
-#: praya-preferences.py:892
+#: kancil-preferences.py:892
 msgid "Error checking status"
 msgstr "Gagal memeriksa status"
 
-#: praya-preferences.py:903
+#: kancil-preferences.py:903
 msgid "D-Bus not available"
 msgstr "D-Bus tidak tersedia"
 
-#: praya-preferences.py:923
+#: kancil-preferences.py:923
 msgid "Service unavailable"
 msgstr "Layanan tidak tersedia"
 
-#: praya-preferences.py:703
+#: kancil-preferences.py:703
 msgid "Base URL"
 msgstr "URL dasar"
 
-#: praya-preferences.py:706
+#: kancil-preferences.py:706
 msgid "For example http://localhost:8080/v1 or https://api.example.com/v1"
 msgstr "Misalnya http://localhost:8080/v1 atau https://api.example.com/v1"
 
-#: praya-preferences.py:729
+#: kancil-preferences.py:729
 msgid "Unencrypted connection"
 msgstr "Koneksi tidak terenkripsi"
 
-#: praya-preferences.py:730
+#: kancil-preferences.py:730
 msgid ""
 "The API key and messages are sent without encryption. "
 "Use https:// unless the server is on this computer."
@@ -559,7 +559,7 @@ msgstr ""
 "Kunci API dan pesan dikirim tanpa enkripsi. "
 "Gunakan https:// kecuali server berada di komputer ini."
 
-#: praya-preferences.py:998
+#: kancil-preferences.py:998
 msgid "API Key (optional)"
 msgstr "Kunci API (opsional)"
 
@@ -1003,3 +1003,15 @@ msgstr "Mulai"
 #: kancil-control-center.py
 msgid "A smiling baby kancil"
 msgstr "Anak kancil yang tersenyum"
+
+#: kancil-preferences.py
+msgid "Window"
+msgstr "Jendela"
+
+#: kancil-preferences.py
+msgid "Panel opacity"
+msgstr "Opasitas panel"
+
+#: kancil-preferences.py
+msgid "Transparency of the panel, from 20% to 100%."
+msgstr "Transparansi panel, dari 20% sampai 100%."

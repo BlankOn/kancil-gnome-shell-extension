@@ -1,8 +1,8 @@
 #!/bin/sh
-# Stage the Praya extension into a Debian package tree for one variant.
+# Stage the Kancil extension into a Debian package tree for one variant.
 #
 # Usage:
-#   debian/install-extension.sh <dest-dir> <PRAYA_GENERIC 0|1>
+#   debian/install-extension.sh <dest-dir> <KANCIL_GENERIC 0|1>
 #
 # Generates distro.js / distro.py / metadata.json for the variant into a
 # scratch directory (so the working tree is left untouched), resolves the
@@ -19,10 +19,10 @@ cd "$REPO_DIR"
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
-PRAYA_GENERIC="$GENERIC" PRAYA_DISTRO_OUT="$SCRATCH" tools/gen-distro.sh >/dev/null
+KANCIL_GENERIC="$GENERIC" KANCIL_DISTRO_OUT="$SCRATCH" tools/gen-distro.sh >/dev/null
 # Ask the generator for the uuid directly instead of importing distro.js with
 # Node: the packaging build must not depend on a JavaScript runtime.
-UUID="$(PRAYA_GENERIC="$GENERIC" tools/gen-distro.sh --print-uuid)"
+UUID="$(KANCIL_GENERIC="$GENERIC" tools/gen-distro.sh --print-uuid)"
 
 EXT="$DEST/usr/share/gnome-shell/extensions/$UUID"
 install -d "$EXT"
@@ -34,7 +34,7 @@ for f in extension.js indicator.js constants.js chatbot.js chatbotEndpoint.js ta
 	contributors.py kancil_control.py stylesheet.css; do
 	install -m 644 "$f" "$EXT/"
 done
-install -m 755 praya-preferences.py lowspec-dialog.py kancil-control-center.py "$EXT/"
+install -m 755 kancil-preferences.py lowspec-dialog.py kancil-control-center.py "$EXT/"
 
 # Kancil Control Center: a desktop file gives it its name and icon (and lets
 # kancild recognise it). Its Exec points at the BlankOn extension's path.
@@ -53,7 +53,7 @@ install -m 644 assets/kancil.png "$EXT/assets/"
 install -d "$EXT/locale"
 for lang in $(cat po/LINGUAS); do
 	install -d "$EXT/locale/$lang/LC_MESSAGES"
-	install -m 644 "locale/$lang/LC_MESSAGES/praya.mo" "$EXT/locale/$lang/LC_MESSAGES/"
+	install -m 644 "locale/$lang/LC_MESSAGES/kancil.mo" "$EXT/locale/$lang/LC_MESSAGES/"
 done
 
 echo "Staged $UUID into $DEST"

@@ -2,16 +2,16 @@
 # Generate the variant-specific files (distro.js, distro.py, metadata.json)
 # from their .in templates.
 #
-# Variant selection: set PRAYA_GENERIC=1 for the generic (other-distro) build.
+# Variant selection: set KANCIL_GENERIC=1 for the generic (other-distro) build.
 # Any other value (or unset) builds the BlankOn variant.
 #
-# Output directory: defaults to the repo root. Override with PRAYA_DISTRO_OUT
+# Output directory: defaults to the repo root. Override with KANCIL_DISTRO_OUT
 # (used by the tests to generate into a scratch directory).
 #
 # Usage:
 #   tools/gen-distro.sh            # BlankOn variant
-#   PRAYA_GENERIC=1 tools/gen-distro.sh
-#   PRAYA_DISTRO_OUT=/tmp/x tools/gen-distro.sh
+#   KANCIL_GENERIC=1 tools/gen-distro.sh
+#   KANCIL_DISTRO_OUT=/tmp/x tools/gen-distro.sh
 #   tools/gen-distro.sh --print-uuid   # print the variant uuid and exit
 #
 # --print-uuid is a query: it prints the uuid for the selected variant and
@@ -20,13 +20,13 @@
 set -e
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-OUT_DIR="${PRAYA_DISTRO_OUT:-$REPO_DIR}"
+OUT_DIR="${KANCIL_DISTRO_OUT:-$REPO_DIR}"
 mkdir -p "$OUT_DIR"
 cd "$REPO_DIR"
 
-if [ "${PRAYA_GENERIC:-0}" = "1" ]; then
+if [ "${KANCIL_GENERIC:-0}" = "1" ]; then
     IS_GENERIC=true
-    UUID="praya-generic@blankonlinux.id"
+    UUID="kancil-generic@blankonlinux.id"
     HAS_BLANKON_ABOUT=false
     JS_MODES="['image', 'icon', 'text', 'icon_text']"
     PY_MODES="['image', 'icon', 'text', 'icon_text']"
@@ -34,7 +34,7 @@ if [ "${PRAYA_GENERIC:-0}" = "1" ]; then
     PY_DEFAULT="{'mode': 'icon_text', 'iconName': 'start-here-symbolic', 'text': 'Applications', 'imageHeight': 16}"
 else
     IS_GENERIC=false
-    UUID="praya@blankonlinux.id"
+    UUID="kancil@blankonlinux.id"
     HAS_BLANKON_ABOUT=true
     JS_MODES="['default', 'image', 'icon', 'text', 'icon_text']"
     PY_MODES="['default', 'image', 'icon', 'text', 'icon_text']"

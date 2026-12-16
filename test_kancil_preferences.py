@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the Praya preferences start button config.
+"""Unit tests for the Kancil preferences start button config.
 
 Run with:
 
@@ -24,7 +24,7 @@ sys.path.insert(0, _HERE)
 
 # The module name contains a hyphen, so load it from its path.
 _spec = importlib.util.spec_from_file_location(
-    'praya_preferences', os.path.join(_HERE, 'praya-preferences.py'))
+    'kancil_preferences', os.path.join(_HERE, 'kancil-preferences.py'))
 prefs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(prefs)
 

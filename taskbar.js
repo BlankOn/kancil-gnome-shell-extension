@@ -1,6 +1,6 @@
 /* taskbar.js
  *
- * Taskbar component for Praya extension
+ * Taskbar component for Kancil extension
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -41,11 +41,11 @@ const ARROW_SCROLL_FRACTION = 0.8;
 // Duration of the arrow button's scroll animation
 const ARROW_SCROLL_DURATION = 200;
 
-export const PrayaTaskbar = GObject.registerClass(
-class PrayaTaskbar extends St.BoxLayout {
+export const KancilTaskbar = GObject.registerClass(
+class KancilTaskbar extends St.BoxLayout {
     _init() {
         super._init({
-            style_class: 'praya-taskbar',
+            style_class: 'kancil-taskbar',
             reactive: true,
             track_hover: true,
             x_expand: false,
@@ -59,7 +59,7 @@ class PrayaTaskbar extends St.BoxLayout {
         // and quick settings on the right side of the panel. The buttons that
         // run past either edge fade out (-st-hfade-offset in the stylesheet).
         this._scrollView = new St.ScrollView({
-            style_class: 'praya-taskbar-scroll',
+            style_class: 'kancil-taskbar-scroll',
             hscrollbar_policy: St.PolicyType.EXTERNAL,
             vscrollbar_policy: St.PolicyType.NEVER,
             reactive: true,
@@ -74,7 +74,7 @@ class PrayaTaskbar extends St.BoxLayout {
         this.add_child(this._rightArrow);
 
         this._box = new St.BoxLayout({
-            style_class: 'praya-taskbar-box',
+            style_class: 'kancil-taskbar-box',
             reactive: true,
             track_hover: true,
             x_expand: true,
@@ -191,7 +191,7 @@ class PrayaTaskbar extends St.BoxLayout {
 
     _createArrow(iconName, direction) {
         let arrow = new St.Button({
-            style_class: 'praya-taskbar-arrow',
+            style_class: 'kancil-taskbar-arrow',
             child: new St.Icon({
                 icon_name: iconName,
                 icon_size: 12,
@@ -377,7 +377,7 @@ class PrayaTaskbar extends St.BoxLayout {
         let actor = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
 
         while (actor && actor !== this) {
-            if (actor.style_class === 'praya-taskbar-button')
+            if (actor.style_class === 'kancil-taskbar-button')
                 return actor;
             actor = actor.get_parent();
         }
@@ -394,7 +394,7 @@ class PrayaTaskbar extends St.BoxLayout {
 
         if (!this._tooltip) {
             this._tooltip = new St.Label({
-                style_class: 'praya-taskbar-tooltip',
+                style_class: 'kancil-taskbar-tooltip',
                 reactive: false,
                 track_hover: false,
             });
@@ -551,24 +551,24 @@ class PrayaTaskbar extends St.BoxLayout {
     _createWindowButton(window, app, isFocused) {
         // Outer container - black background, no margin, handles clicks
         let button = new St.BoxLayout({
-            style_class: 'praya-taskbar-button',
+            style_class: 'kancil-taskbar-button',
             reactive: true,
             track_hover: true,
         });
 
         // Inner visual component - 4px border radius
         let innerBox = new St.BoxLayout({
-            style_class: 'praya-taskbar-button-inner',
+            style_class: 'kancil-taskbar-button-inner',
             y_expand: true,
             y_align: Clutter.ActorAlign.FILL,
         });
 
         if (isFocused) {
-            innerBox.add_style_class_name('praya-taskbar-button-inner-focused');
+            innerBox.add_style_class_name('kancil-taskbar-button-inner-focused');
         }
 
         if (window.minimized) {
-            button.add_style_class_name('praya-taskbar-button-minimized');
+            button.add_style_class_name('kancil-taskbar-button-minimized');
         }
 
         // App icon
@@ -581,7 +581,7 @@ class PrayaTaskbar extends St.BoxLayout {
                 icon_size: 20,
             });
         }
-        icon.style_class = 'praya-taskbar-icon';
+        icon.style_class = 'kancil-taskbar-icon';
         innerBox.add_child(icon);
 
         // Window title - show for all windows
@@ -594,7 +594,7 @@ class PrayaTaskbar extends St.BoxLayout {
         }
         let label = new St.Label({
             text: displayTitle,
-            style_class: 'praya-taskbar-label',
+            style_class: 'kancil-taskbar-label',
             y_align: Clutter.ActorAlign.CENTER,
         });
         innerBox.add_child(label);
@@ -686,23 +686,23 @@ class PrayaTaskbar extends St.BoxLayout {
 
     _createGroupButton(app, windows, focusedWindow) {
         let button = new St.BoxLayout({
-            style_class: 'praya-taskbar-button',
+            style_class: 'kancil-taskbar-button',
             reactive: true,
             track_hover: true,
         });
 
         let innerBox = new St.BoxLayout({
-            style_class: 'praya-taskbar-button-inner',
+            style_class: 'kancil-taskbar-button-inner',
             y_expand: true,
             y_align: Clutter.ActorAlign.FILL,
         });
 
         if (windows.includes(focusedWindow)) {
-            innerBox.add_style_class_name('praya-taskbar-button-inner-focused');
+            innerBox.add_style_class_name('kancil-taskbar-button-inner-focused');
         }
 
         if (windows.every(w => w.minimized)) {
-            button.add_style_class_name('praya-taskbar-button-minimized');
+            button.add_style_class_name('kancil-taskbar-button-minimized');
         }
 
         let icon;
@@ -714,7 +714,7 @@ class PrayaTaskbar extends St.BoxLayout {
                 icon_size: 20,
             });
         }
-        icon.style_class = 'praya-taskbar-icon';
+        icon.style_class = 'kancil-taskbar-icon';
         innerBox.add_child(icon);
 
         let appName = app ? app.get_name() : _('Window');
@@ -724,13 +724,13 @@ class PrayaTaskbar extends St.BoxLayout {
         }
         innerBox.add_child(new St.Label({
             text: displayName,
-            style_class: 'praya-taskbar-label',
+            style_class: 'kancil-taskbar-label',
             y_align: Clutter.ActorAlign.CENTER,
         }));
 
         innerBox.add_child(new St.Label({
             text: `${windows.length}`,
-            style_class: 'praya-taskbar-count',
+            style_class: 'kancil-taskbar-count',
             y_align: Clutter.ActorAlign.CENTER,
         }));
 
@@ -923,7 +923,7 @@ class PrayaTaskbar extends St.BoxLayout {
 
     _loadHoverActivate() {
         try {
-            let configPath = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'praya', 'services.json']);
+            let configPath = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'kancil', 'services.json']);
             let configFile = Gio.File.new_for_path(configPath);
             if (configFile.query_exists(null)) {
                 let [success, contents] = configFile.load_contents(null);
@@ -933,7 +933,7 @@ class PrayaTaskbar extends St.BoxLayout {
                 }
             }
         } catch (e) {
-            log(`Praya: Error loading taskbar config: ${e.message}`);
+            log(`Kancil: Error loading taskbar config: ${e.message}`);
         }
         return false;
     }

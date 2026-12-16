@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Praya Preferences — standalone GTK4/Adw preferences window.
+"""Kancil Preferences — standalone GTK4/Adw preferences window.
 
 Reads and writes:
-  ~/.config/praya/services.json   (panel / hover / posture / AI toggles)
-  ~/.config/praya/chatbot.json    (provider, model, per-provider API keys,
+  ~/.config/kancil/services.json   (panel / hover / posture / AI toggles)
+  ~/.config/kancil/chatbot.json    (provider, model, per-provider API keys,
                                    custom endpoints)
 
 The GNOME Shell extension watches these files via Gio.FileMonitor and
@@ -35,7 +35,7 @@ from distro import (
 from contributors import CONTRIBUTORS
 
 # -- Keep in sync with constants.js -------------------------------------------
-VERSION = '0.1.50'
+VERSION = '0.1.0'
 
 # -- Keep in sync with PROVIDERS in chatbotEndpoint.js -------------------------
 # Custom providers send requests to a user-supplied base URL and model, stored
@@ -108,19 +108,19 @@ locale.setlocale(locale.LC_ALL, '')
 script_dir = os.path.dirname(os.path.abspath(__file__))
 localedir = os.path.join(script_dir, 'locale')
 try:
-    t = gettext.translation('praya', localedir=localedir)
+    t = gettext.translation('kancil', localedir=localedir)
 except FileNotFoundError:
     t = gettext.NullTranslations()
 _ = t.gettext
 
 # Config paths
-CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), 'praya')
+CONFIG_DIR = os.path.join(GLib.get_user_config_dir(), 'kancil')
 SERVICES_CONFIG_PATH = os.path.join(CONFIG_DIR, 'services.json')
 CHATBOT_CONFIG_PATH = os.path.join(CONFIG_DIR, 'chatbot.json')
 
 # Web search engines offered by the "search the web" fallback in the menu.
 # The keys and URLs must stay in sync with SEARCH_ENGINES in searchEngine.js
-# (see test_praya_preferences.py for the consistency check).
+# (see test_kancil_preferences.py for the consistency check).
 SEARCH_ENGINES = {
     'google': 'https://www.google.com/search?q=%s',
     'duckduckgo': 'https://duckduckgo.com/?q=%s',
@@ -305,11 +305,11 @@ def _save_json(path, data, mode=DEFAULT_CONFIG_MODE):
 # ---------------------------------------------------------------------------
 # Window
 # ---------------------------------------------------------------------------
-class PrayaPreferencesWindow(Adw.PreferencesWindow):
+class KancilPreferencesWindow(Adw.PreferencesWindow):
     def __init__(self, app, **kwargs):
         super().__init__(
             application=app,
-            title=_('Praya Preferences'),
+            title=_('Kancil Preferences'),
             **kwargs,
         )
         self.set_default_size(520, 680)
@@ -489,7 +489,7 @@ class PrayaPreferencesWindow(Adw.PreferencesWindow):
         # -- Start Button group --
         group = Adw.PreferencesGroup(
             title=_('Start Button'),
-            description=_('Choose what the Praya start button shows.'),
+            description=_('Choose what the Kancil start button shows.'),
         )
 
         # Mode. The available modes depend on the build variant: the generic
@@ -795,11 +795,11 @@ class PrayaPreferencesWindow(Adw.PreferencesWindow):
         self.add(page)
 
     # ==================================================================
-    # Page 3: About Praya
+    # Page 3: About Kancil
     # ==================================================================
     def _build_about_page(self):
         page = Adw.PreferencesPage(
-            title=_('About Praya'),
+            title=_('About Kancil'),
             icon_name='help-about-symbolic',
         )
 
@@ -822,11 +822,11 @@ class PrayaPreferencesWindow(Adw.PreferencesWindow):
         # Source code
         source_row = Adw.ActionRow(
             title=_('Source Code'),
-            subtitle='https://github.com/BlankOn/praya-gnome-shell-extension',
+            subtitle='https://github.com/BlankOn/kancil-gnome-shell-extension',
             activatable=True,
         )
         source_row.add_suffix(Gtk.Image.new_from_icon_name('web-browser-symbolic'))
-        source_row.connect('activated', lambda *_: Gtk.show_uri(self.get_root(), 'https://github.com/BlankOn/praya-gnome-shell-extension', 0))
+        source_row.connect('activated', lambda *_: Gtk.show_uri(self.get_root(), 'https://github.com/BlankOn/kancil-gnome-shell-extension', 0))
         about_group.add(source_row)
 
         # License
@@ -1174,19 +1174,19 @@ class PrayaPreferencesWindow(Adw.PreferencesWindow):
 # ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
-class PrayaPreferencesApp(Adw.Application):
+class KancilPreferencesApp(Adw.Application):
     def __init__(self):
-        super().__init__(application_id='id.blankonlinux.praya.preferences')
+        super().__init__(application_id='id.blankonlinux.kancil.preferences')
 
     def do_activate(self):
         win = self.get_active_window()
         if not win:
-            win = PrayaPreferencesWindow(app=self)
+            win = KancilPreferencesWindow(app=self)
         win.present()
 
 
 def main():
-    app = PrayaPreferencesApp()
+    app = KancilPreferencesApp()
     app.run(sys.argv)
 
 

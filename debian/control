@@ -1,24 +1,36 @@
-Source: praya-gnome-shell-extension
+Source: kancil-gnome-shell-extension
 Section: gnome
 Priority: optional
 Maintainer: BlankOn Linux <blankon-dev@googlegroups.com>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13),
+               gettext
 Standards-Version: 4.6.2
 Homepage: https://blankonlinux.id
 Rules-Requires-Root: no
 
-Package: praya-gnome-shell-extension
+Package: kancil-gnome-shell-extension
 Architecture: all
-Depends: gnome-shell (>= 50~), ${misc:Depends}
-Description: Praya GNOME Shell Extension
- A GNOME Shell extension for BlankOn Linux that provides
- the Praya desktop experience.
-
-Package: praya-gnome-shell-extension-generic
-Architecture: all
-Depends: gnome-shell (>= 50~), ${misc:Depends}
-Description: Praya GNOME Shell Extension (generic build)
- A GNOME Shell extension that provides the Praya desktop experience
- for distributions other than BlankOn Linux. It ships the generic
- variant: no BlankOn branding, no BlankOn-specific defaults, and the
- start button defaults to an "Applications" icon and label.
+Depends: gnome-shell (>= 50~),
+         kancil-service (>= 0.2.0),
+         python3,
+         python3-gi,
+         gir1.2-gtk-4.0,
+         gir1.2-adw-1,
+         ${misc:Depends}
+Conflicts: praya-gnome-shell-extension,
+           praya-gnome-shell-extension-generic
+Description: Kancil, the BlankOn desktop for children
+ A GNOME Shell extension, built on the Praya desktop, for children's
+ computers. Each child account follows the parental controls set in
+ kancil-service:
+ .
+  - preschool mode: a very simple, tablet-like desktop with big pictures,
+    maximized apps, one app at a time and a larger display scale;
+  - school mode: the regular Praya desktop with limits;
+  - a calm rest screen when screen time is up, per-app time limits, and
+    "minutes left" warnings.
+ .
+ Parents manage everything from the Kancil Control Center, inside the
+ child's session, protected by a parent PIN.
+ .
+ Kancil replaces the Praya desktop extension on the same machine.

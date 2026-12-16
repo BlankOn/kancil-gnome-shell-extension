@@ -1,7 +1,7 @@
 #!/usr/bin/make -f
 
-PKG_BLANKON = praya-gnome-shell-extension
-PKG_GENERIC = praya-gnome-shell-extension-generic
+PKG = kancil-gnome-shell-extension
+DEST = $(CURDIR)/debian/$(PKG)
 
 %:
 	dh $@
@@ -22,14 +22,11 @@ override_dh_auto_test:
 	fi
 
 override_dh_auto_install:
-	# ---- BlankOn variant (extension + distro integration) ----
-	debian/install-extension.sh $(CURDIR)/debian/$(PKG_BLANKON) 0
-	install -d $(CURDIR)/debian/$(PKG_BLANKON)/usr/share/glib-2.0/schemas
-	install -m 644 debian/10_praya.gschema.override $(CURDIR)/debian/$(PKG_BLANKON)/usr/share/glib-2.0/schemas/
-	install -d $(CURDIR)/debian/$(PKG_BLANKON)/usr/lib/praya-extension
-	install -m 755 debian/praya-update-user.sh $(CURDIR)/debian/$(PKG_BLANKON)/usr/lib/praya-extension/
-	install -d $(CURDIR)/debian/$(PKG_BLANKON)/etc/skel/.config/autostart
-	install -m 644 debian/praya-extension-update.desktop $(CURDIR)/debian/$(PKG_BLANKON)/etc/skel/.config/autostart/
-
-	# ---- Generic variant (extension only, no BlankOn integration) ----
-	debian/install-extension.sh $(CURDIR)/debian/$(PKG_GENERIC) 1
+	# Kancil is BlankOn-only: the BlankOn variant plus the distro integration.
+	debian/install-extension.sh $(DEST) 0
+	install -d $(DEST)/usr/share/glib-2.0/schemas
+	install -m 644 debian/10_kancil.gschema.override $(DEST)/usr/share/glib-2.0/schemas/
+	install -d $(DEST)/usr/lib/kancil-extension
+	install -m 755 debian/kancil-update-user.sh $(DEST)/usr/lib/kancil-extension/
+	install -d $(DEST)/etc/skel/.config/autostart
+	install -m 644 debian/kancil-extension-update.desktop $(DEST)/etc/skel/.config/autostart/

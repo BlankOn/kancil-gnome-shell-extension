@@ -1,5 +1,5 @@
 # Debian build artifacts
-debian/praya-gnome-shell-extension/
+debian/kancil-gnome-shell-extension/
 debian/.debhelper/
 debian/debhelper-build-stamp
 debian/files
@@ -19,8 +19,8 @@ __pycache__/
 /metadata.json
 
 # Debian build artifacts
-debian/praya-gnome-shell-extension/
-debian/praya-gnome-shell-extension-generic/
+debian/kancil-gnome-shell-extension/
+debian/kancil-gnome-shell-extension-generic/
 debian/.debhelper/
 
 # make run-kancil: development kancild state

@@ -14,7 +14,7 @@
  * When kancild is not installed, a development override from the environment
  * can stand in for it (see devOverrideStatus in kancilMode.js). It is ignored
  * whenever kancild is running, so it cannot be used to leave preschool mode.
- * PRAYA_KANCIL_BUS=session talks to a development kancild on the session bus
+ * KANCIL_BUS=session talks to a development kancild on the session bus
  * (`python3 -m kancil.daemon --session`).
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -57,12 +57,12 @@ export class KancilClient {
         this._refreshId = 0;
         this._reporting = false;
 
-        let busType = GLib.getenv('PRAYA_KANCIL_BUS') === 'session'
+        let busType = GLib.getenv('KANCIL_BUS') === 'session'
             ? Gio.BusType.SESSION : Gio.BusType.SYSTEM;
         try {
             this._bus = Gio.bus_get_sync(busType, null);
         } catch (e) {
-            log(`Praya: Kancil: no bus: ${e.message}`);
+            log(`Kancil: no bus: ${e.message}`);
             this._bus = null;
         }
 
@@ -153,14 +153,14 @@ export class KancilClient {
             .then(([json]) => this._setStatus(parseKancilStatus(json)))
             .catch(e => {
                 if (!(e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)))
-                    log(`Praya: Kancil: GetStatus failed: ${e.message}`);
+                    log(`Kancil: GetStatus failed: ${e.message}`);
             });
     }
 
     _useFallback() {
         let override = devOverrideStatus(name => GLib.getenv(name));
         if (override)
-            log(`Praya: Kancil: kancild not running, using ${override.mode} mode from the environment`);
+            log(`Kancil: kancild not running, using ${override.mode} mode from the environment`);
         this._setStatus(override || parseKancilStatus(null));
     }
 
@@ -170,7 +170,7 @@ export class KancilClient {
         try {
             this._onStatus(status);
         } catch (e) {
-            logError(e, 'Praya: Kancil status handler failed');
+            logError(e, 'Kancil: status handler failed');
         }
     }
 
@@ -191,7 +191,7 @@ export class KancilClient {
             else if (name === 'AppBlocked')
                 this._hooks.onAppBlocked?.(args[1]);
         } catch (e) {
-            logError(e, `Praya: Kancil ${name} handler failed`);
+            logError(e, `Kancil: ${name} handler failed`);
         }
         this.refresh();
     }
@@ -257,7 +257,7 @@ export class KancilClient {
             return;
         let appId = this._tracker.focus_app?.get_id() ?? '';
         this.call('ReportActivity', '(sb)', [appId, this._idle])
-            .catch(e => log(`Praya: Kancil: ReportActivity failed: ${e.message}`));
+            .catch(e => log(`Kancil: ReportActivity failed: ${e.message}`));
     }
 
     destroy() {

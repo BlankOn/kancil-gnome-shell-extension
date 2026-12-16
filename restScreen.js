@@ -189,7 +189,7 @@ export class KancilRestScreen {
         try {
             this._grab = Main.pushModal(main, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
         } catch (e) {
-            log(`Praya: Kancil: rest screen could not take input: ${e.message}`);
+            log(`Kancil: rest screen could not take input: ${e.message}`);
         }
         this._grant?.focus();
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
@@ -327,7 +327,7 @@ export class KancilAppTimeUp {
         try {
             this._grab = Main.pushModal(this._actor, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
         } catch (e) {
-            log(`Praya: Kancil: app time-up card could not take input: ${e.message}`);
+            log(`Kancil: app time-up card could not take input: ${e.message}`);
         }
         ok.grab_key_focus();
     }

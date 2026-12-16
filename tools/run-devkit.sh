@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run a nested GNOME Shell using GNOME 50's `--devkit` (the replacement for
-# the removed `--nested`), loading the Praya extension straight from the
+# the removed `--nested`), loading the Kancil extension straight from the
 # working tree and enabling it. No RDP involved.
 #
 # Invoked by `make run-mutter-devkit`, which wraps it in dbus-run-session so
@@ -9,7 +9,7 @@
 set -e
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-# The uuid depends on the variant (PRAYA_GENERIC). Allow an override.
+# The uuid depends on the variant (KANCIL_GENERIC). Allow an override.
 UUID="${UUID:-$("$REPO_DIR/tools/uuid.sh")}"
 
 # Load the extension from the working tree via a throwaway data home.
@@ -36,7 +36,7 @@ if [ -n "${KANCIL_SERVICE_DIR:-}" ]; then
 	(cd "$KANCIL_SERVICE_DIR" && exec python3 -m kancil.daemon --session --no-enforce \
 		--tick 2 --state-dir "$KANCIL_STATE_DIR") &
 	KANCILD_PID=$!
-	export PRAYA_KANCIL_BUS=session
+	export KANCIL_BUS=session
 	sleep 1
 	# `make run-kancil-preschool`: start managed right away instead of going
 	# through the Control Center's setup, unless settings already exist.
@@ -56,7 +56,7 @@ gnome-shell --devkit --wayland &
 SHELL_PID=$!
 
 # A brand new data home carries no enabled-extensions state of its own, so
-# wait for the shell's extension service and enable Praya explicitly.
+# wait for the shell's extension service and enable Kancil explicitly.
 echo "==> Waiting for GNOME Shell to come up"
 for _ in $(seq 60); do
 	if gnome-extensions list 2>/dev/null | grep -qx "$UUID"; then

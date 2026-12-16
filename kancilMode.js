@@ -1,6 +1,6 @@
 /* kancilMode.js
  *
- * Pure helpers for Kancil, the children's mode of Praya. The parental
+ * Pure helpers for Kancil, the children's mode of Kancil. The parental
  * controls service (kancild, a separate system daemon) decides each child's
  * mode and limits; these helpers turn its status into what the desktop shows.
  *
@@ -118,24 +118,24 @@ export function isPreschool(status) {
  * Development stand-in for kancild, read from the environment, used only
  * when no kancild is running on the system bus (see kancilClient.js):
  *
- *   PRAYA_KANCIL_MODE=preschool
- *   PRAYA_KANCIL_APPS=org.gnome.Calculator.desktop,org.gnome.clocks.desktop
- *   PRAYA_KANCIL_LIMIT_MINUTES=30
+ *   KANCIL_MODE=preschool
+ *   KANCIL_APPS=org.gnome.Calculator.desktop,org.gnome.clocks.desktop
+ *   KANCIL_LIMIT_MINUTES=30
  *
  * Returns a status object, or null when the override is not set.
  */
 export function devOverrideStatus(getenv) {
-    let mode = getenv('PRAYA_KANCIL_MODE');
+    let mode = getenv('KANCIL_MODE');
     if (mode !== MODE_PRESCHOOL && mode !== MODE_SCHOOL)
         return null;
 
-    let apps = (getenv('PRAYA_KANCIL_APPS') || '')
+    let apps = (getenv('KANCIL_APPS') || '')
         .split(',')
         .map(s => s.trim())
         .filter(s => s.length > 0)
         .map(s => (s.endsWith('.desktop') ? s : `${s}.desktop`));
 
-    let minutes = toCount(getenv('PRAYA_KANCIL_LIMIT_MINUTES'));
+    let minutes = toCount(getenv('KANCIL_LIMIT_MINUTES'));
     return {
         managed: true,
         mode,

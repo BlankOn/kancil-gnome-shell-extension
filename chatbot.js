@@ -1,6 +1,6 @@
 /* chatbot.js
  *
- * Chatbot components for Praya extension
+ * Chatbot components for Kancil extension
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -57,7 +57,7 @@ export class ChatbotSettings {
                 }
             }
         } catch (e) {
-            log(`Praya: Error loading chatbot settings: ${e.message}`);
+            log(`Kancil: Error loading chatbot settings: ${e.message}`);
         }
     }
 
@@ -73,7 +73,7 @@ export class ChatbotSettings {
             let contents = encoder.encode(json);
             file.replace_contents(contents, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         } catch (e) {
-            log(`Praya: Error saving chatbot settings: ${e.message}`);
+            log(`Kancil: Error saving chatbot settings: ${e.message}`);
         }
     }
 
@@ -168,12 +168,12 @@ export class ChatbotAPI {
     }
 }
 
-// PrayaChatbotPanel - Full chat interface
-export const PrayaChatbotPanel = GObject.registerClass(
-class PrayaChatbotPanel extends St.BoxLayout {
+// KancilChatbotPanel - Full chat interface
+export const KancilChatbotPanel = GObject.registerClass(
+class KancilChatbotPanel extends St.BoxLayout {
     _init(settings, onClose, panelHeight) {
         super._init({
-            style_class: 'praya-chatbot-panel',
+            style_class: 'kancil-chatbot-panel',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
             y_expand: false,
@@ -193,7 +193,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
 
         // Header with fixed height
         let header = new St.BoxLayout({
-            style_class: 'praya-chatbot-header',
+            style_class: 'kancil-chatbot-header',
             x_expand: true,
             height: CHATBOT_HEADER_HEIGHT,
         });
@@ -206,7 +206,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
         let aiIcon = new St.Icon({
             icon_name: 'user-available-symbolic',
             icon_size: 20,
-            style_class: 'praya-chatbot-icon',
+            style_class: 'kancil-chatbot-icon',
         });
         titleBox.add_child(aiIcon);
 
@@ -217,13 +217,13 @@ class PrayaChatbotPanel extends St.BoxLayout {
 
         let titleLabel = new St.Label({
             text: _('Artificial Intelligence'),
-            style_class: 'praya-chatbot-title',
+            style_class: 'kancil-chatbot-title',
         });
         titleContainer.add_child(titleLabel);
 
         let modelLabel = new St.Label({
             text: settings.effectiveModel,
-            style_class: 'praya-chatbot-model',
+            style_class: 'kancil-chatbot-model',
         });
         titleContainer.add_child(modelLabel);
 
@@ -231,7 +231,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
         header.add_child(titleBox);
 
         let closeButton = new St.Button({
-            style_class: 'praya-chatbot-close-btn',
+            style_class: 'kancil-chatbot-close-btn',
             child: new St.Icon({
                 icon_name: 'window-close-symbolic',
                 icon_size: 16,
@@ -252,7 +252,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
 
         // Message history scroll view
         this._scrollView = new St.ScrollView({
-            style_class: 'praya-chatbot-scroll',
+            style_class: 'kancil-chatbot-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.ALWAYS,
             x_expand: true,
@@ -263,7 +263,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
 
         // Create messages container - y_expand: false ensures it doesn't fill the viewport
         this._messagesBox = new St.BoxLayout({
-            style_class: 'praya-chatbot-messages',
+            style_class: 'kancil-chatbot-messages',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: false,
             y_expand: false,
@@ -286,13 +286,13 @@ class PrayaChatbotPanel extends St.BoxLayout {
 
         // Input area with fixed height for 2-line textarea
         let inputArea = new St.BoxLayout({
-            style_class: 'praya-chatbot-input-area',
+            style_class: 'kancil-chatbot-input-area',
             x_expand: true,
             height: CHATBOT_INPUT_HEIGHT,
         });
 
         this._inputEntry = new St.Entry({
-            style_class: 'praya-chatbot-input',
+            style_class: 'kancil-chatbot-input',
             hint_text: _('Type a message... (Shift+Enter for new line)'),
             can_focus: true,
             x_expand: true,
@@ -319,7 +319,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
         inputArea.add_child(this._inputEntry);
 
         let sendButton = new St.Button({
-            style_class: 'praya-chatbot-send-btn',
+            style_class: 'kancil-chatbot-send-btn',
             child: new St.Icon({
                 icon_name: 'mail-send-symbolic',
                 icon_size: 16,
@@ -375,7 +375,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
         });
 
         let messageBox = new St.BoxLayout({
-            style_class: role === 'user' ? 'praya-chatbot-message-user' : 'praya-chatbot-message-assistant',
+            style_class: role === 'user' ? 'kancil-chatbot-message-user' : 'kancil-chatbot-message-assistant',
             orientation: Clutter.Orientation.VERTICAL,
             y_expand: false,
         });
@@ -385,7 +385,7 @@ class PrayaChatbotPanel extends St.BoxLayout {
         let formattedContent = this._parseMarkdown(content);
 
         let messageLabel = new St.Label({
-            style_class: 'praya-chatbot-message-text',
+            style_class: 'kancil-chatbot-message-text',
             y_expand: false,
         });
         // Use markup for styled text
@@ -518,13 +518,13 @@ class PrayaChatbotPanel extends St.BoxLayout {
         });
 
         this._typingBox = new St.BoxLayout({
-            style_class: 'praya-chatbot-message-assistant praya-chatbot-typing',
+            style_class: 'kancil-chatbot-message-assistant kancil-chatbot-typing',
             y_expand: false,
         });
 
         this._typingLabel = new St.Label({
             text: _('Thinking') + '.',
-            style_class: 'praya-chatbot-message-text praya-chatbot-typing-text',
+            style_class: 'kancil-chatbot-message-text kancil-chatbot-typing-text',
         });
         this._typingBox.add_child(this._typingLabel);
 

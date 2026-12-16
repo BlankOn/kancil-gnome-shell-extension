@@ -12,9 +12,9 @@
 # and nothing outside a dev session has that environment entry.
 #
 # The caller must set DEV_DATA_HOME before sourcing this file, and must call
-# praya_dev_cleanup before exporting XDG_DATA_HOME itself.
+# kancil_dev_cleanup before exporting XDG_DATA_HOME itself.
 
-praya_dev_cleanup() {
+kancil_dev_cleanup() {
 	local marker="XDG_DATA_HOME=$DEV_DATA_HOME"
 	local pids=() dir pid alive
 

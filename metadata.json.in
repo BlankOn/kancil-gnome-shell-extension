@@ -1,8 +1,8 @@
 {
-  "name": "Praya",
-  "description": "Praya GNOME Shell Extension",
+  "name": "Kancil",
+  "description": "Kancil: the BlankOn desktop for children, built on Praya",
   "uuid": "@UUID@",
-  "gettext-domain": "praya",
+  "gettext-domain": "kancil",
   "shell-version": [
     "50",
     "51",

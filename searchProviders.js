@@ -1,6 +1,6 @@
 /* searchProviders.js
  *
- * Bridges GNOME Shell's search provider API to the Praya panel.
+ * Bridges GNOME Shell's search provider API to the Kancil panel.
  *
  * GNOME Shell exposes its search results through `SearchProvider`-style
  * objects (see `resource:///org/gnome/shell/ui/remoteSearch.js` and the
@@ -11,7 +11,7 @@
  * This module loads the same providers the Activities overview uses – the
  * enabled remote D-Bus providers (Settings, Files, Calculator, …) plus the
  * shell's own system actions – and adapts them into the plain sections the
- * panel renders. Applications keep using Praya's own app search, so pinning
+ * panel renders. Applications keep using Kancil's own app search, so pinning
  * and the context menu continue to work.
  *
  * The shell modules are imported dynamically and guarded: if the search
@@ -78,7 +78,7 @@ export class SearchProviders {
             this.available = true;
         } catch (e) {
             this.available = false;
-            log(`Praya: GNOME search provider API unavailable: ${e.message}`);
+            log(`Kancil: GNOME search provider API unavailable: ${e.message}`);
         }
     }
 
@@ -88,7 +88,7 @@ export class SearchProviders {
         try {
             this._remoteProviders = this._remoteSearch.loadRemoteSearchProviders(this._settings);
         } catch (e) {
-            log(`Praya: could not load search providers: ${e.message}`);
+            log(`Kancil: could not load search providers: ${e.message}`);
             this._remoteProviders = [];
         }
     }
@@ -173,7 +173,7 @@ export class SearchProviders {
             timeoutId = GLib.timeout_add_once(
                 GLib.PRIORITY_DEFAULT, PROVIDER_TIMEOUT_MS, () => {
                     timeoutId = 0;
-                    log(`Praya: search provider ${provider.id} timed out`);
+                    log(`Kancil: search provider ${provider.id} timed out`);
                     finish(null);
                     return GLib.SOURCE_REMOVE;
                 });
@@ -205,7 +205,7 @@ export class SearchProviders {
         } catch (e) {
             // A provider that is not running or not implemented must not
             // break the whole search.
-            log(`Praya: search provider ${provider.id} failed: ${e.message}`);
+            log(`Kancil: search provider ${provider.id} failed: ${e.message}`);
             return null;
         }
     }
@@ -230,7 +230,7 @@ export class SearchProviders {
             try {
                 this._systemActions.activateAction(result.id);
             } catch (e) {
-                log(`Praya: could not activate system action ${result.id}: ${e.message}`);
+                log(`Kancil: could not activate system action ${result.id}: ${e.message}`);
             }
             return;
         }
@@ -246,14 +246,14 @@ export class SearchProviders {
                 St.Clipboard.get_default().set_text(
                     St.ClipboardType.CLIPBOARD, result.clipboardText);
             } catch (e) {
-                log(`Praya: could not copy search result to clipboard: ${e.message}`);
+                log(`Kancil: could not copy search result to clipboard: ${e.message}`);
             }
         }
 
         try {
             provider.activateResult(result.id, terms);
         } catch (e) {
-            log(`Praya: could not activate search result ${result.id}: ${e.message}`);
+            log(`Kancil: could not activate search result ${result.id}: ${e.message}`);
         }
     }
 
@@ -272,7 +272,7 @@ export class SearchProviders {
             provider.launchSearch(terms);
             return true;
         } catch (e) {
-            log(`Praya: could not launch search for ${provider.id}: ${e.message}`);
+            log(`Kancil: could not launch search for ${provider.id}: ${e.message}`);
             return false;
         }
     }

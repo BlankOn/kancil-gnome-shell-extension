@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Tests for the per-user extension updater (debian/praya-update-user.sh).
+"""Tests for the per-user extension updater (debian/kancil-update-user.sh).
 
 Run with:
 
-    python3 -m unittest -v test_praya_update_user
+    python3 -m unittest -v test_kancil_update_user
     make test
 
 The updater must never write through the extension directory that a running
 GNOME Shell has loaded: gettext memory-maps the catalog, so an in-place copy
-of ``praya.mo`` makes the shell read the new catalog through the old mapping
+of ``kancil.mo`` makes the shell read the new catalog through the old mapping
 and return shifted strings (the first letter of every translation goes
 missing). These tests pin down the staging/rename behaviour and assert the
 exact gettext result: ``Aplikasi`` becomes ``plikasi`` with the old updater,
@@ -25,10 +25,10 @@ import textwrap
 import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-_UPDATER = os.path.join(_HERE, 'debian', 'praya-update-user.sh')
+_UPDATER = os.path.join(_HERE, 'debian', 'kancil-update-user.sh')
 _PO = os.path.join(_HERE, 'po', 'id.po')
 
-_MO_REL = os.path.join('locale', 'id', 'LC_MESSAGES', 'praya.mo')
+_MO_REL = os.path.join('locale', 'id', 'LC_MESSAGES', 'kancil.mo')
 
 # Locales that are likely to be generated on a developer machine. C/C.UTF-8
 # are deliberately excluded: glibc does not load catalogs for them.
@@ -59,9 +59,9 @@ _GETTEXT_CHILD = textwrap.dedent(r'''
     if not libc.setlocale(locale.LC_ALL, loc.encode()):
         sys.exit(4)
 
-    # The catalog is named after the domain, i.e. praya.mo.
-    libc.bindtextdomain(b"praya", os.path.join(old_ext, "locale").encode())
-    before = libc.dgettext(b"praya", b"Applications")
+    # The catalog is named after the domain, i.e. kancil.mo.
+    libc.bindtextdomain(b"kancil", os.path.join(old_ext, "locale").encode())
+    before = libc.dgettext(b"kancil", b"Applications")
     if before != b"Aplikasi":
         sys.exit(3)
 
@@ -74,14 +74,14 @@ _GETTEXT_CHILD = textwrap.dedent(r'''
         # The new updater stages the new tree and renames it into place,
         # leaving the old inode (and therefore the old mapping) untouched.
         env = os.environ.copy()
-        env["PRAYA_EXT_SRC"] = new_ext
-        env["PRAYA_EXT_DEST"] = old_ext
+        env["KANCIL_EXT_SRC"] = new_ext
+        env["KANCIL_EXT_DEST"] = old_ext
         env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
         subprocess.run(["/bin/sh", new_updater], env=env, check=True)
     else:
         sys.exit(4)
 
-    after = libc.dgettext(b"praya", b"Applications")
+    after = libc.dgettext(b"kancil", b"Applications")
 
     def text(value):
         return None if value is None else value.decode("utf-8", "backslashreplace")
@@ -104,14 +104,14 @@ def _read(path):
 
 class UpdateUserTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix='praya-updater-')
+        self.tmp = tempfile.mkdtemp(prefix='kancil-updater-')
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
         self.home = os.path.join(self.tmp, 'home')
         self.src = os.path.join(self.tmp, 'src')
         self.dest = os.path.join(
             self.home, '.local', 'share', 'gnome-shell', 'extensions',
-            'praya@blankonlinux.id')
+            'kancil@blankonlinux.id')
         self.bin = os.path.join(self.tmp, 'bin')
         os.makedirs(self.bin)
 
@@ -137,8 +137,8 @@ class UpdateUserTest(unittest.TestCase):
         env = dict(os.environ)
         env['HOME'] = self.home
         env['PATH'] = self.bin + os.pathsep + env.get('PATH', '')
-        env['PRAYA_EXT_SRC'] = self.src
-        env['PRAYA_EXT_DEST'] = self.dest
+        env['KANCIL_EXT_SRC'] = self.src
+        env['KANCIL_EXT_DEST'] = self.dest
         env.update(env_overrides)
         if limit_file_size:
             # Make any write fail, as a full disk would. This works even when
@@ -166,7 +166,7 @@ class UpdateUserTest(unittest.TestCase):
         """An open descriptor keeps the old bytes while the new tree appears.
 
         This is the updater-side equivalent of GNOME Shell having the old
-        ``praya.mo`` mapped: replacing the directory must leave that inode
+        ``kancil.mo`` mapped: replacing the directory must leave that inode
         untouched.
         """
         live_path = os.path.join(self.dest, _MO_REL)
@@ -209,7 +209,7 @@ class UpdateUserTest(unittest.TestCase):
         # The failed staging directory is cleaned up.
         leftovers = [
             name for name in os.listdir(os.path.dirname(self.dest))
-            if name.startswith('.praya')
+            if name.startswith('.kancil')
         ]
         self.assertEqual(leftovers, [])
 
@@ -263,9 +263,9 @@ class UpdateUserTest(unittest.TestCase):
         old_ext = os.path.join(self.tmp, 'old-ext')
         new_ext = os.path.join(self.tmp, 'new-ext')
         old_mo = os.path.join(
-            old_ext, 'locale', lang, 'LC_MESSAGES', 'praya.mo')
+            old_ext, 'locale', lang, 'LC_MESSAGES', 'kancil.mo')
         new_mo = os.path.join(
-            new_ext, 'locale', lang, 'LC_MESSAGES', 'praya.mo')
+            new_ext, 'locale', lang, 'LC_MESSAGES', 'kancil.mo')
         os.makedirs(os.path.dirname(old_mo), exist_ok=True)
         os.makedirs(os.path.dirname(new_mo), exist_ok=True)
 

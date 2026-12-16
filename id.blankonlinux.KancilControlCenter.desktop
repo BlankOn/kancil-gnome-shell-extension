@@ -5,9 +5,9 @@ Name[id]=Kancil Control Center
 Comment=Parental controls for Kancil: apps, screen time and usage
 Comment[id]=Kontrol orang tua untuk Kancil: aplikasi, waktu layar, dan penggunaan
 Icon=preferences-system-parental-controls
-Exec=python3 /usr/share/gnome-shell/extensions/praya@blankonlinux.id/kancil-control-center.py
+Exec=/usr/share/gnome-shell/extensions/kancil@blankonlinux.id/kancil-control-center.py
 Terminal=false
 Categories=Settings;
-# Opened from Praya (menu, or a long press on the child's name in preschool).
+# Opened from Kancil (menu, or a long press on the child's name in preschool).
 NoDisplay=true
 StartupNotify=true

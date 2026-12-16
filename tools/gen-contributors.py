@@ -3,7 +3,7 @@
 
 Usage:
     tools/gen-contributors.py                 # writes ./contributors.py
-    PRAYA_CONTRIB_OUT=/tmp/x tools/gen-contributors.py
+    KANCIL_CONTRIB_OUT=/tmp/x tools/gen-contributors.py
 
 The output is committed to the repository: the list only changes when a new
 person contributes, so a package built from a tarball (which has no .git
@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.environ.get('PRAYA_CONTRIB_OUT', REPO_DIR)
+OUT_DIR = os.environ.get('KANCIL_CONTRIB_OUT', REPO_DIR)
 
 HEADER = '''\
 #!/usr/bin/env python3

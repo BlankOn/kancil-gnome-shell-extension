@@ -7,7 +7,7 @@ Run with:
     make test
 
 Each test generates the variant files into a scratch directory via
-PRAYA_DISTRO_OUT and checks the contents.
+KANCIL_DISTRO_OUT and checks the contents.
 """
 import json
 import os
@@ -22,13 +22,13 @@ _GEN = os.path.join(_HERE, 'tools', 'gen-distro.sh')
 
 def _generate(generic):
     """Run the generator for a variant; return the output directory."""
-    tmp = tempfile.mkdtemp(prefix='praya-distro-')
+    tmp = tempfile.mkdtemp(prefix='kancil-distro-')
     env = dict(os.environ)
-    env['PRAYA_DISTRO_OUT'] = tmp
+    env['KANCIL_DISTRO_OUT'] = tmp
     if generic:
-        env['PRAYA_GENERIC'] = '1'
+        env['KANCIL_GENERIC'] = '1'
     else:
-        env.pop('PRAYA_GENERIC', None)
+        env.pop('KANCIL_GENERIC', None)
     subprocess.run([_GEN], check=True, env=env, cwd=_HERE,
                    stdout=subprocess.DEVNULL)
     return tmp
@@ -54,15 +54,15 @@ class GenDistroTest(unittest.TestCase):
         meta = json.loads(_read(os.path.join(out, 'metadata.json')))
 
         self.assertIn('export const IS_GENERIC = false;', js)
-        self.assertIn("export const UUID = 'praya@blankonlinux.id';", js)
+        self.assertIn("export const UUID = 'kancil@blankonlinux.id';", js)
         self.assertIn('export const HAS_BLANKON_ABOUT = true;', js)
         self.assertIn("'default'", js)
 
         self.assertEqual(_py_value(py, 'IS_GENERIC'), 'False')
-        self.assertEqual(_py_value(py, 'UUID'), "'praya@blankonlinux.id'")
+        self.assertEqual(_py_value(py, 'UUID'), "'kancil@blankonlinux.id'")
         self.assertEqual(_py_value(py, 'HAS_BLANKON_ABOUT'), 'True')
 
-        self.assertEqual(meta['uuid'], 'praya@blankonlinux.id')
+        self.assertEqual(meta['uuid'], 'kancil@blankonlinux.id')
 
     def test_generic_variant(self):
         out = _generate(generic=True)
@@ -72,14 +72,14 @@ class GenDistroTest(unittest.TestCase):
         meta = json.loads(_read(os.path.join(out, 'metadata.json')))
 
         self.assertIn('export const IS_GENERIC = true;', js)
-        self.assertIn("export const UUID = 'praya-generic@blankonlinux.id';", js)
+        self.assertIn("export const UUID = 'kancil-generic@blankonlinux.id';", js)
         self.assertIn('export const HAS_BLANKON_ABOUT = false;', js)
 
         self.assertEqual(_py_value(py, 'IS_GENERIC'), 'True')
-        self.assertEqual(_py_value(py, 'UUID'), "'praya-generic@blankonlinux.id'")
+        self.assertEqual(_py_value(py, 'UUID'), "'kancil-generic@blankonlinux.id'")
         self.assertEqual(_py_value(py, 'HAS_BLANKON_ABOUT'), 'False')
 
-        self.assertEqual(meta['uuid'], 'praya-generic@blankonlinux.id')
+        self.assertEqual(meta['uuid'], 'kancil-generic@blankonlinux.id')
 
     def test_generic_has_no_default_logo_mode(self):
         out = _generate(generic=True)

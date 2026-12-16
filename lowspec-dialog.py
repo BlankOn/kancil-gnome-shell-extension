@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Praya low-spec hardware dialog.
+"""Kancil low-spec hardware dialog.
 
 Exit codes:
   0 - user clicked Ignore
@@ -21,7 +21,7 @@ locale.setlocale(locale.LC_ALL, '')
 script_dir = os.path.dirname(os.path.abspath(__file__))
 localedir = os.path.join(script_dir, 'locale')
 try:
-    t = gettext.translation('praya', localedir=localedir)
+    t = gettext.translation('kancil', localedir=localedir)
 except FileNotFoundError:
     t = gettext.NullTranslations()
 _ = t.gettext
@@ -29,7 +29,7 @@ _ = t.gettext
 
 class LowspecApp(Adw.Application):
     def __init__(self):
-        super().__init__(application_id='id.blankonlinux.praya.lowspec')
+        super().__init__(application_id='id.blankonlinux.kancil.lowspec')
         self.exit_code = 2
 
     def do_activate(self):
@@ -50,7 +50,7 @@ class LowspecApp(Adw.Application):
             body=_("Not all hardware is the same, and that's okay. "
                    "If your device needs a little help, just switch off some "
                    "features to get better performance. You can tweak this "
-                   "later in Praya Preferences."),
+                   "later in Kancil Preferences."),
         )
         # Use Pango markup for large emoji (61440 = 60pt * 1024 Pango units)
         dialog.set_heading('<span size="61440">\U0001F422</span>')

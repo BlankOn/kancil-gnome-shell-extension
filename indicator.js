@@ -1,6 +1,6 @@
 /* indicator.js
  *
- * Main panel indicator for Praya extension
+ * Main panel indicator for Kancil extension
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
@@ -19,7 +19,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
 import { _ } from './translations.js';
-import { ChatbotSettings, PrayaChatbotPanel } from './chatbot.js';
+import { ChatbotSettings, KancilChatbotPanel } from './chatbot.js';
 import { connectClickHandler, enableTouchScroll } from './touch-helper.js';
 import { SearchProviders } from './searchProviders.js';
 import { queryTerms, flattenSections, rankAppMatches } from './searchResults.js';
@@ -48,10 +48,10 @@ import {
 } from './constants.js';
 import { resolveSearchUrl } from './searchEngine.js';
 
-export const PrayaIndicator = GObject.registerClass(
-class PrayaIndicator extends PanelMenu.Button {
+export const KancilIndicator = GObject.registerClass(
+class KancilIndicator extends PanelMenu.Button {
     _init() {
-        super._init(0.0, 'Praya Menu');
+        super._init(0.0, 'Kancil Menu');
 
         // Track the start-button content so it can be rebuilt live from
         // preferences without recreating the whole indicator.
@@ -194,7 +194,7 @@ class PrayaIndicator extends PanelMenu.Button {
     // -----------------------------------------------------------------
     // Start button icon
     //
-    // The panel start button can show the default Praya logo, a user
+    // The panel start button can show the default Kancil logo, a user
     // supplied image (SVG/PNG/JPG), a GNOME icon-set icon, plain text, or
     // an icon combined with text. The configuration lives in
     // services.json under the "startButton" key and is applied live.
@@ -224,7 +224,7 @@ class PrayaIndicator extends PanelMenu.Button {
         // Default logo or an image mode without a chosen file.
         if (kind === 'logo') {
             return new St.Widget({
-                style_class: 'praya-panel-logo',
+                style_class: 'kancil-panel-logo',
                 y_align: Clutter.ActorAlign.CENTER,
             });
         }
@@ -233,7 +233,7 @@ class PrayaIndicator extends PanelMenu.Button {
         if (kind === 'text') {
             return new St.Label({
                 text: cfg.text || _('Start'),
-                style_class: 'praya-panel-start-text',
+                style_class: 'kancil-panel-start-text',
                 y_align: Clutter.ActorAlign.CENTER,
             });
         }
@@ -241,19 +241,19 @@ class PrayaIndicator extends PanelMenu.Button {
         // Icon only or icon + text
         if (kind === 'icon' || kind === 'icon_text') {
             let box = new St.BoxLayout({
-                style_class: 'praya-panel-start-box',
+                style_class: 'kancil-panel-start-box',
                 y_align: Clutter.ActorAlign.CENTER,
             });
             box.add_child(new St.Icon({
                 icon_name: cfg.iconName || 'start-here-symbolic',
                 icon_size: height,
-                style_class: 'praya-panel-start-icon',
+                style_class: 'kancil-panel-start-icon',
                 y_align: Clutter.ActorAlign.CENTER,
             }));
             if (kind === 'icon_text') {
                 box.add_child(new St.Label({
                     text: cfg.text || _('Start'),
-                    style_class: 'praya-panel-start-text',
+                    style_class: 'kancil-panel-start-text',
                     y_align: Clutter.ActorAlign.CENTER,
                 }));
             }
@@ -275,7 +275,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let width = this._getStartButtonImageWidth(cfg.imagePath, height);
 
         let image = new St.Widget({
-            style_class: 'praya-panel-start-image',
+            style_class: 'kancil-panel-start-image',
             y_align: Clutter.ActorAlign.CENTER,
             style: `background-image: url("${escapeCssUrl(this._fileUri(cfg.imagePath))}");` +
                 `background-size: contain;` +
@@ -287,7 +287,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Wrap in a box for consistent spacing with the other modes.
         let box = new St.BoxLayout({
-            style_class: 'praya-panel-start-box',
+            style_class: 'kancil-panel-start-box',
             y_align: Clutter.ActorAlign.CENTER,
         });
         box.add_child(image);
@@ -305,7 +305,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 pixbuf.get_width(), pixbuf.get_height(), height, cap);
             return size.width;
         } catch (e) {
-            log(`Praya: Could not measure start button image "${path}": ${e.message}`);
+            log(`Kancil: Could not measure start button image "${path}": ${e.message}`);
             return Math.min(cap, height);
         }
     }
@@ -408,7 +408,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 }
             }
         } catch (e) {
-            log(`Praya: Error detecting live session: ${e.message}`);
+            log(`Kancil: Error detecting live session: ${e.message}`);
         }
         return false;
     }
@@ -436,7 +436,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 this._saveFavourites();
             }
         } catch (e) {
-            log(`Praya: Error loading favourites: ${e.message}`);
+            log(`Kancil: Error loading favourites: ${e.message}`);
             this._favourites = [];
         }
     }
@@ -453,7 +453,7 @@ class PrayaIndicator extends PanelMenu.Button {
             let contents = encoder.encode(json);
             file.replace_contents(contents, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
         } catch (e) {
-            log(`Praya: Error saving favourites: ${e.message}`);
+            log(`Kancil: Error saving favourites: ${e.message}`);
         }
     }
 
@@ -491,7 +491,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Create context menu container
         this._contextMenu = new St.BoxLayout({
-            style_class: 'praya-context-menu',
+            style_class: 'kancil-context-menu',
             orientation: Clutter.Orientation.VERTICAL,
             reactive: true,
             track_hover: true,
@@ -514,7 +514,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let menuItemIcon = isFav ? 'view-pin-symbolic' : 'view-pin-symbolic';
 
         let menuItem = new St.BoxLayout({
-            style_class: 'praya-context-menu-item',
+            style_class: 'kancil-context-menu-item',
             reactive: true,
             track_hover: true,
         });
@@ -525,7 +525,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let icon = new St.Icon({
             icon_name: menuItemIcon,
             icon_size: 16,
-            style_class: 'praya-context-menu-icon',
+            style_class: 'kancil-context-menu-icon',
         });
         menuItem.add_child(icon);
 
@@ -777,7 +777,7 @@ class PrayaIndicator extends PanelMenu.Button {
         } catch (e) {
             // A failed grab must never stop the panel from opening; the user
             // just falls back to mouse interaction.
-            log(`Praya: could not take keyboard grab: ${e.message}`);
+            log(`Kancil: could not take keyboard grab: ${e.message}`);
             this._keyboardGrab = null;
         }
     }
@@ -789,7 +789,7 @@ class PrayaIndicator extends PanelMenu.Button {
         try {
             Main.popModal(this._keyboardGrab);
         } catch (e) {
-            log(`Praya: could not release keyboard grab: ${e.message}`);
+            log(`Kancil: could not release keyboard grab: ${e.message}`);
         }
         this._keyboardGrab = null;
     }
@@ -854,7 +854,7 @@ class PrayaIndicator extends PanelMenu.Button {
         // Position relative to the current monitor's coordinates
         let panelY = isBottomBar ? monitor.y + MARGIN_TOP : monitor.y + panelHeight + MARGIN_TOP;
         this._panel = new St.BoxLayout({
-            style_class: 'praya-panel',
+            style_class: 'kancil-panel',
             orientation: Clutter.Orientation.VERTICAL,
             reactive: true,
             track_hover: true,
@@ -866,7 +866,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Create header (will be populated by _showMainMenu -> _updateHeader)
         this._header = new St.BoxLayout({
-            style_class: 'praya-panel-header',
+            style_class: 'kancil-panel-header',
             height: HEADER_HEIGHT,
             x_expand: true,
         });
@@ -883,7 +883,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Create sliding container for navigation with clipping
         this._slidingContainer = new St.Widget({
-            style_class: 'praya-sliding-container',
+            style_class: 'kancil-sliding-container',
             x_expand: true,
             clip_to_allocation: true,
         });
@@ -1333,7 +1333,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
     _createScrollView(height = null) {
         let scrollView = new St.ScrollView({
-            style_class: 'praya-scroll',
+            style_class: 'kancil-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             x_expand: true,
@@ -1573,7 +1573,7 @@ class PrayaIndicator extends PanelMenu.Button {
     _setFocusedIndex(index) {
         // Remove highlight from previous item
         if (this._focusedIndex >= 0 && this._focusedIndex < this._menuItems.length) {
-            this._menuItems[this._focusedIndex].remove_style_class_name('praya-menu-item-focused');
+            this._menuItems[this._focusedIndex].remove_style_class_name('kancil-menu-item-focused');
         }
 
         this._focusedIndex = index;
@@ -1581,7 +1581,7 @@ class PrayaIndicator extends PanelMenu.Button {
         // Add highlight to new item
         if (this._focusedIndex >= 0 && this._focusedIndex < this._menuItems.length) {
             let item = this._menuItems[this._focusedIndex];
-            item.add_style_class_name('praya-menu-item-focused');
+            item.add_style_class_name('kancil-menu-item-focused');
 
             // Scroll item into view if needed
             if (this._currentScrollView) {
@@ -1692,7 +1692,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Create a container for the whole view
         let contentContainer = new St.BoxLayout({
-            style_class: 'praya-content-container',
+            style_class: 'kancil-content-container',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
             y_expand: true,
@@ -1700,7 +1700,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Scroll view takes remaining space (y_expand)
         let scrollView = new St.ScrollView({
-            style_class: 'praya-scroll',
+            style_class: 'kancil-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             x_expand: true,
@@ -1709,7 +1709,7 @@ class PrayaIndicator extends PanelMenu.Button {
         enableTouchScroll(scrollView);
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -1765,7 +1765,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 }
             }
             // Separator after favourites
-            menuBox.add_child(new St.Widget({style_class: 'praya-separator', height: 1, x_expand: true}));
+            menuBox.add_child(new St.Widget({style_class: 'kancil-separator', height: 1, x_expand: true}));
         }
 
         // Applications item (has children)
@@ -1793,7 +1793,7 @@ class PrayaIndicator extends PanelMenu.Button {
         navItems.push(placesItem);
 
         // Separator
-        menuBox.add_child(new St.Widget({style_class: 'praya-separator', height: 1, x_expand: true}));
+        menuBox.add_child(new St.Widget({style_class: 'kancil-separator', height: 1, x_expand: true}));
 
         // System Settings item (opens GNOME Settings directly)
         let settingsItem = this._createMenuItem(_('System Settings'), 'preferences-system-symbolic', false);
@@ -1830,8 +1830,8 @@ class PrayaIndicator extends PanelMenu.Button {
             navItems.push(kancilItem);
         }
 
-        // Praya Preferences item (opens preferences dialog)
-        let prefsItem = this._createMenuItem(_('Praya Preferences'), 'preferences-other-symbolic', false);
+        // Kancil Preferences item (opens preferences dialog)
+        let prefsItem = this._createMenuItem(_('Kancil Preferences'), 'preferences-other-symbolic', false);
         prefsItem._hasChildren = false;
         prefsItem._activateCallback = () => {
             this._hidePanel();
@@ -1841,7 +1841,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 ext.stateObj.pausePosturePolling();
             }
 
-            let scriptPath = GLib.build_filenamev([ext.path, 'praya-preferences.py']);
+            let scriptPath = GLib.build_filenamev([ext.path, 'kancil-preferences.py']);
             try {
                 let launcher = new Gio.SubprocessLauncher({
                     flags: Gio.SubprocessFlags.NONE,
@@ -1861,7 +1861,7 @@ class PrayaIndicator extends PanelMenu.Button {
                     }
                 });
             } catch (e) {
-                log(`Praya: Error launching preferences: ${e.message}`);
+                log(`Kancil: Error launching preferences: ${e.message}`);
                 if (ext?.stateObj?.resumePosturePolling) {
                     ext.stateObj.resumePosturePolling();
                 }
@@ -1940,7 +1940,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let scrollView = this._createScrollView();
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -1988,7 +1988,7 @@ class PrayaIndicator extends PanelMenu.Button {
             } else {
                 let noAppsLabel = new St.Label({
                     text: _('No applications found.'),
-                    style_class: 'praya-no-results',
+                    style_class: 'kancil-no-results',
                     x_align: Clutter.ActorAlign.CENTER,
                 });
                 menuBox.add_child(noAppsLabel);
@@ -2046,7 +2046,7 @@ class PrayaIndicator extends PanelMenu.Button {
             if (menuBox.get_n_children() === 0) {
                 let noAppsLabel = new St.Label({
                     text: _('No applications found.') + '\nCategories: ' + Object.keys(this._categories).length,
-                    style_class: 'praya-no-results',
+                    style_class: 'kancil-no-results',
                     x_align: Clutter.ActorAlign.CENTER,
                 });
                 menuBox.add_child(noAppsLabel);
@@ -2066,7 +2066,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let scrollView = this._createScrollView();
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -2104,7 +2104,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let scrollView = this._createScrollView();
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -2399,7 +2399,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let containerHeight = this._slidingContainer.height;
 
         let scrollView = new St.ScrollView({
-            style_class: 'praya-scroll',
+            style_class: 'kancil-scroll',
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
             x_expand: true,
@@ -2409,14 +2409,14 @@ class PrayaIndicator extends PanelMenu.Button {
         scrollView.set_size(this._getEffectivePanelWidth(), containerHeight);
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
 
         let navItems = [];
 
-        // Applications come from Praya itself, so pinning, the context menu
+        // Applications come from Kancil itself, so pinning, the context menu
         // and the grid/list layout all keep working.
         let useGrid = this._servicesConfig.appMenuLayout === 'grid';
         let gridContainer = useGrid ? this._createAppGridContainer() : null;
@@ -2467,7 +2467,7 @@ class PrayaIndicator extends PanelMenu.Button {
         if (navItems.length === 0) {
             loadingLabel = new St.Label({
                 text: _('Searching…'),
-                style_class: 'praya-no-results',
+                style_class: 'kancil-no-results',
                 x_align: Clutter.ActorAlign.CENTER,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -2566,7 +2566,7 @@ class PrayaIndicator extends PanelMenu.Button {
         try {
             await this._getSearchProviders().query(terms, cancellable, appendSection);
         } catch (e) {
-            log(`Praya: search provider query failed: ${e.message}`);
+            log(`Kancil: search provider query failed: ${e.message}`);
         }
 
         // A newer search superseded this one, the query was cancelled, the
@@ -2591,7 +2591,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 : _('No results found.');
             let noResultsLabel = new St.Label({
                 text: noResultsText,
-                style_class: 'praya-no-results',
+                style_class: 'kancil-no-results',
                 x_align: Clutter.ActorAlign.CENTER,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -2622,7 +2622,7 @@ class PrayaIndicator extends PanelMenu.Button {
     // A result row that hands the query to the user's browser / search engine.
     _createWebSearchItem(query) {
         let item = new St.BoxLayout({
-            style_class: 'praya-menu-item',
+            style_class: 'kancil-menu-item',
             reactive: true,
             track_hover: true,
             height: 48,
@@ -2631,13 +2631,13 @@ class PrayaIndicator extends PanelMenu.Button {
 
         item.add_child(new St.Icon({
             icon_name: 'web-browser-symbolic',
-            style_class: 'praya-menu-item-icon',
+            style_class: 'kancil-menu-item-icon',
             icon_size: 24,
         }));
 
         let label = new St.Label({
             text: _('Search the web for “%s”').replace('%s', query),
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
         });
@@ -2703,7 +2703,7 @@ class PrayaIndicator extends PanelMenu.Button {
     // Applications are rendered by the app-item helpers instead.
     _createProviderResultItem(result, terms) {
         let item = new St.BoxLayout({
-            style_class: 'praya-menu-item',
+            style_class: 'kancil-menu-item',
             reactive: true,
             track_hover: true,
             height: 48,
@@ -2723,7 +2723,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 icon_size: 24,
             });
         }
-        icon.style_class = 'praya-menu-item-icon';
+        icon.style_class = 'kancil-menu-item-icon';
         item.add_child(icon);
 
         let textBox = new St.BoxLayout({
@@ -2734,7 +2734,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         let label = new St.Label({
             text: result.name || result.id,
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             x_expand: true,
         });
         label.clutter_text.set_ellipsize(3); // Pango.EllipsizeMode.END
@@ -2743,7 +2743,7 @@ class PrayaIndicator extends PanelMenu.Button {
         if (result.description) {
             let description = new St.Label({
                 text: result.description,
-                style_class: 'praya-result-description',
+                style_class: 'kancil-result-description',
                 x_expand: true,
             });
             description.clutter_text.set_ellipsize(3);
@@ -2757,14 +2757,14 @@ class PrayaIndicator extends PanelMenu.Button {
         if (result.providerName) {
             let providerLabel = new St.Label({
                 text: result.providerName,
-                style_class: 'praya-result-provider',
+                style_class: 'kancil-result-provider',
                 y_align: Clutter.ActorAlign.CENTER,
             });
 
             if (result.provider && result.provider.canLaunchSearch) {
                 providerLabel.reactive = true;
                 providerLabel.track_hover = true;
-                providerLabel.add_style_class_name('praya-result-provider-link');
+                providerLabel.add_style_class_name('kancil-result-provider-link');
                 connectClickHandler(providerLabel, () => {
                     if (this._getSearchProviders().launchSearch(result, terms))
                         this._hidePanel();
@@ -2780,7 +2780,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
     _createMenuItem(text, iconName, hasChildren) {
         let item = new St.BoxLayout({
-            style_class: 'praya-menu-item',
+            style_class: 'kancil-menu-item',
             reactive: true,
             track_hover: true,
             height: 48,
@@ -2789,14 +2789,14 @@ class PrayaIndicator extends PanelMenu.Button {
 
         let icon = new St.Icon({
             icon_name: iconName,
-            style_class: 'praya-menu-item-icon',
+            style_class: 'kancil-menu-item-icon',
             icon_size: 24,
         });
         item.add_child(icon);
 
         let label = new St.Label({
             text: text,
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
         });
@@ -2805,7 +2805,7 @@ class PrayaIndicator extends PanelMenu.Button {
         if (hasChildren) {
             let arrow = new St.Icon({
                 icon_name: 'go-next-symbolic',
-                style_class: 'praya-menu-item-arrow',
+                style_class: 'kancil-menu-item-arrow',
                 icon_size: 16,
             });
             item.add_child(arrow);
@@ -2816,7 +2816,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
     _createAppMenuItem(app) {
         let item = new St.BoxLayout({
-            style_class: 'praya-menu-item',
+            style_class: 'kancil-menu-item',
             reactive: true,
             track_hover: true,
             height: 48,
@@ -2824,12 +2824,12 @@ class PrayaIndicator extends PanelMenu.Button {
         });
 
         let icon = app.create_icon_texture(24);
-        icon.style_class = 'praya-menu-item-icon';
+        icon.style_class = 'kancil-menu-item-icon';
         item.add_child(icon);
 
         let label = new St.Label({
             text: app.get_name(),
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
         });
@@ -2840,7 +2840,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
     _createAppMenuItemFromData(appData, showFavStar = false) {
         let item = new St.BoxLayout({
-            style_class: 'praya-menu-item',
+            style_class: 'kancil-menu-item',
             reactive: true,
             track_hover: true,
             height: 48,
@@ -2863,12 +2863,12 @@ class PrayaIndicator extends PanelMenu.Button {
                 icon_size: 24,
             });
         }
-        icon.style_class = 'praya-menu-item-icon';
+        icon.style_class = 'kancil-menu-item-icon';
         item.add_child(icon);
 
         let label = new St.Label({
             text: appData.name,
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
         });
@@ -2879,7 +2879,7 @@ class PrayaIndicator extends PanelMenu.Button {
             let pinIcon = new St.Icon({
                 icon_name: 'view-pin-symbolic',
                 icon_size: 16,
-                style_class: 'praya-favourite-pin',
+                style_class: 'kancil-favourite-pin',
             });
             pinIcon.set_pivot_point(0.5, 0.5);
             pinIcon.rotation_angle_z = 45;
@@ -2898,7 +2898,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let itemWidth = this._appGridItemWidth || 96;
 
         let item = new St.BoxLayout({
-            style_class: 'praya-grid-item',
+            style_class: 'kancil-grid-item',
             orientation: Clutter.Orientation.VERTICAL,
             reactive: true,
             track_hover: true,
@@ -2925,12 +2925,12 @@ class PrayaIndicator extends PanelMenu.Button {
                 icon_size: iconSize,
             });
         }
-        icon.style_class = 'praya-grid-item-icon';
+        icon.style_class = 'kancil-grid-item-icon';
         item.add_child(icon);
 
         let label = new St.Label({
             text: appData.name,
-            style_class: 'praya-grid-item-label',
+            style_class: 'kancil-grid-item-label',
             x_align: Clutter.ActorAlign.CENTER,
         });
         label.clutter_text.set_line_wrap(false);
@@ -2942,7 +2942,7 @@ class PrayaIndicator extends PanelMenu.Button {
             let pinIcon = new St.Icon({
                 icon_name: 'view-pin-symbolic',
                 icon_size: 12,
-                style_class: 'praya-favourite-pin',
+                style_class: 'kancil-favourite-pin',
             });
             pinIcon.set_pivot_point(0.5, 0.5);
             pinIcon.rotation_angle_z = 45;
@@ -2956,7 +2956,7 @@ class PrayaIndicator extends PanelMenu.Button {
     _createAppGridContainer() {
         let maxItemWidth = 96;
         let spacing = 4;
-        let hPadding = 8; // .praya-grid-item horizontal padding (4px each side)
+        let hPadding = 8; // .kancil-grid-item horizontal padding (4px each side)
         let padding = 16; // menu-box + grid-container padding
         let availableWidth = this._getEffectivePanelWidth() - padding;
 
@@ -2978,7 +2978,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Vertical box that holds horizontal rows
         let container = new St.BoxLayout({
-            style_class: 'praya-grid-container',
+            style_class: 'kancil-grid-container',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -3035,7 +3035,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 app.activate();
                 return;
             } catch (e) {
-                log(`Praya: Shell.App.activate() failed for ${appId}: ${e.message}`);
+                log(`Kancil: Shell.App.activate() failed for ${appId}: ${e.message}`);
             }
         }
 
@@ -3047,7 +3047,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 appInfo.launch([], global.create_app_launch_context(0, -1));
                 return;
             } catch (e) {
-                log(`Praya: Failed to launch ${appId}: ${e.message}`);
+                log(`Kancil: Failed to launch ${appId}: ${e.message}`);
             }
         }
 
@@ -3056,14 +3056,14 @@ class PrayaIndicator extends PanelMenu.Button {
             try {
                 app.activate();
             } catch (e) {
-                log(`Praya: Failed to activate ${appId}: ${e.message}`);
+                log(`Kancil: Failed to activate ${appId}: ${e.message}`);
             }
         }
     }
 
     _createExpandableMenuItem(text, iconName) {
         let item = new St.BoxLayout({
-            style_class: 'praya-menu-item',
+            style_class: 'kancil-menu-item',
             reactive: true,
             track_hover: true,
             height: 48,
@@ -3072,14 +3072,14 @@ class PrayaIndicator extends PanelMenu.Button {
 
         let icon = new St.Icon({
             icon_name: iconName,
-            style_class: 'praya-menu-item-icon',
+            style_class: 'kancil-menu-item-icon',
             icon_size: 24,
         });
         item.add_child(icon);
 
         let label = new St.Label({
             text: text,
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
         });
@@ -3088,7 +3088,7 @@ class PrayaIndicator extends PanelMenu.Button {
         // Up arrow (collapsed state)
         let arrow = new St.Icon({
             icon_name: 'go-up-symbolic',
-            style_class: 'praya-menu-item-arrow',
+            style_class: 'kancil-menu-item-arrow',
             icon_size: 16,
         });
         item.add_child(arrow);
@@ -3098,7 +3098,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
     _createSubMenuItem(text) {
         let item = new St.BoxLayout({
-            style_class: 'praya-submenu-item',
+            style_class: 'kancil-submenu-item',
             reactive: true,
             track_hover: true,
             height: 42,
@@ -3107,7 +3107,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         let label = new St.Label({
             text: text,
-            style_class: 'praya-menu-item-label',
+            style_class: 'kancil-menu-item-label',
             y_align: Clutter.ActorAlign.CENTER,
             x_expand: true,
         });
@@ -3122,7 +3122,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let user = userManager.get_user(GLib.get_user_name());
 
         let item = new St.BoxLayout({
-            style_class: 'praya-user-item',
+            style_class: 'kancil-user-item',
             reactive: true,
             track_hover: true,
             x_expand: true,
@@ -3133,12 +3133,12 @@ class PrayaIndicator extends PanelMenu.Button {
         let avatar;
         if (avatarFile && GLib.file_test(avatarFile, GLib.FileTest.EXISTS)) {
             avatar = new St.Bin({
-                style_class: 'praya-user-avatar',
+                style_class: 'kancil-user-avatar',
                 style: `background-image: url("${avatarFile}");`,
             });
         } else {
             avatar = new St.Bin({
-                style_class: 'praya-user-avatar',
+                style_class: 'kancil-user-avatar',
                 child: new St.Icon({
                     icon_name: 'avatar-default-symbolic',
                     icon_size: 32,
@@ -3157,14 +3157,14 @@ class PrayaIndicator extends PanelMenu.Button {
         let fullName = user.get_real_name() || GLib.get_user_name();
         let fullNameLabel = new St.Label({
             text: fullName,
-            style_class: 'praya-user-fullname',
+            style_class: 'kancil-user-fullname',
         });
         nameBox.add_child(fullNameLabel);
 
         let username = GLib.get_user_name();
         let usernameLabel = new St.Label({
             text: username,
-            style_class: 'praya-user-username',
+            style_class: 'kancil-user-username',
         });
         nameBox.add_child(usernameLabel);
 
@@ -3192,7 +3192,7 @@ class PrayaIndicator extends PanelMenu.Button {
     _createBottomSection() {
         // Bottom section - sticks to bottom (User + Lock + Log Out + Power)
         let bottomSection = new St.BoxLayout({
-            style_class: 'praya-bottom-section',
+            style_class: 'kancil-bottom-section',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -3202,7 +3202,7 @@ class PrayaIndicator extends PanelMenu.Button {
         bottomSection.add_child(userItem);
 
         // Separator between user and session actions
-        bottomSection.add_child(new St.Widget({style_class: 'praya-separator', height: 1, x_expand: true}));
+        bottomSection.add_child(new St.Widget({style_class: 'kancil-separator', height: 1, x_expand: true}));
 
         // Lock item (same level as Power)
         let lockItem = this._createMenuItem(_('Lock'), 'system-lock-screen-symbolic', false);
@@ -3234,7 +3234,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
         // Power options container (initially hidden with 0 height for animation)
         let powerOptionsBox = new St.BoxLayout({
-            style_class: 'praya-power-options',
+            style_class: 'kancil-power-options',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
             clip_to_allocation: true,
@@ -3352,7 +3352,7 @@ class PrayaIndicator extends PanelMenu.Button {
         if (showBack) {
             // Show back button with title label (no search entry)
             let backButton = new St.Button({
-                style_class: 'praya-back-button',
+                style_class: 'kancil-back-button',
                 child: new St.Icon({
                     icon_name: 'go-previous-symbolic',
                     icon_size: 20,
@@ -3367,7 +3367,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
             let headerLabel = new St.Label({
                 text: title,
-                style_class: 'praya-header-label',
+                style_class: 'kancil-header-label',
                 y_align: Clutter.ActorAlign.CENTER,
                 x_expand: true,
             });
@@ -3377,7 +3377,7 @@ class PrayaIndicator extends PanelMenu.Button {
             // jumps straight into search
             let headerHint = new St.Label({
                 text: _('Type to search...'),
-                style_class: 'praya-header-hint',
+                style_class: 'kancil-header-hint',
                 y_align: Clutter.ActorAlign.CENTER,
             });
             this._header.add_child(headerHint);
@@ -3388,7 +3388,7 @@ class PrayaIndicator extends PanelMenu.Button {
             this._chatbotSettings.reload();
             let canAsk = this._isAIEnabled() && this._chatbotSettings.isConfigured();
             this._searchEntry = new St.Entry({
-                style_class: 'praya-search-entry',
+                style_class: 'kancil-search-entry',
                 hint_text: canAsk ? _('Search or ask...') : _('Search...'),
                 can_focus: true,
                 x_expand: true,
@@ -3432,7 +3432,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
             let searchIcon = new St.Icon({
                 icon_name: 'edit-find-symbolic',
-                style_class: 'praya-search-icon',
+                style_class: 'kancil-search-icon',
                 icon_size: 16,
             });
             this._header.add_child(searchIcon);
@@ -3457,7 +3457,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
             let scrollView = this._createScrollView();
             let menuBox = new St.BoxLayout({
-                style_class: 'praya-menu-box',
+                style_class: 'kancil-menu-box',
                 orientation: Clutter.Orientation.VERTICAL,
                 x_expand: true,
             });
@@ -3528,7 +3528,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let scrollView = this._createScrollView();
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -3567,7 +3567,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let scrollView = this._createScrollView();
 
         let menuBox = new St.BoxLayout({
-            style_class: 'praya-menu-box',
+            style_class: 'kancil-menu-box',
             orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
         });
@@ -3598,17 +3598,17 @@ class PrayaIndicator extends PanelMenu.Button {
         menuBox.add_child(foundationItem);
         navItems.push(foundationItem);
 
-        // Praya Shell Extension
-        let prayaItem = this._createMenuItem(_('Praya Shell Extension'), 'help-about-symbolic', false);
-        prayaItem._hasChildren = false;
-        prayaItem._activateCallback = () => {
-            this._openUrl('https://github.com/BlankOn/praya-gnome-shell-extension');
+        // Kancil Shell Extension
+        let kancilItem = this._createMenuItem(_('Kancil Shell Extension'), 'help-about-symbolic', false);
+        kancilItem._hasChildren = false;
+        kancilItem._activateCallback = () => {
+            this._openUrl('https://github.com/BlankOn/kancil-gnome-shell-extension');
         };
-        connectClickHandler(prayaItem, () => {
-            prayaItem._activateCallback();
+        connectClickHandler(kancilItem, () => {
+            kancilItem._activateCallback();
         });
-        menuBox.add_child(prayaItem);
-        navItems.push(prayaItem);
+        menuBox.add_child(kancilItem);
+        navItems.push(kancilItem);
 
         // Donate
         let donateItem = this._createMenuItem(_('Donate'), 'help-about-symbolic', false);
@@ -3654,7 +3654,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let availableHeight = monitor.height - panelHeight - MARGIN_TOP - bottomMargin;
 
         // Create chatbot panel with calculated height
-        this._chatbotPanel = new PrayaChatbotPanel(this._chatbotSettings, () => {
+        this._chatbotPanel = new KancilChatbotPanel(this._chatbotSettings, () => {
             this._exitChatbotMode();
         }, availableHeight);
 
@@ -3719,7 +3719,7 @@ class PrayaIndicator extends PanelMenu.Button {
         let availableHeight = monitor.height - panelHeight - MARGIN_TOP - bottomMargin;
 
         // Create chatbot panel with calculated height
-        this._chatbotPanel = new PrayaChatbotPanel(this._chatbotSettings, () => {
+        this._chatbotPanel = new KancilChatbotPanel(this._chatbotSettings, () => {
             this._exitChatbotMode();
         }, availableHeight);
 
@@ -3809,7 +3809,7 @@ class PrayaIndicator extends PanelMenu.Button {
 
     _loadServicesConfig() {
         let homeDir = GLib.get_home_dir();
-        let configPath = GLib.build_filenamev([homeDir, '.config', 'praya', 'services.json']);
+        let configPath = GLib.build_filenamev([homeDir, '.config', 'kancil', 'services.json']);
 
         let defaultConfig = { ai: false, posture: false, appMenuLayout: 'grid', appGridColumns: 3, mainMenuHoverActivate: false, taskbarHoverActivate: false, showDesktopHoverActivate: false, panelPosition: 'top', panelOpacity: 100, searchEngine: 'google', searchEngineCustomUrl: '', startButton: { mode: 'default', imagePath: '', iconName: 'start-here-symbolic', text: 'Start', imageHeight: 16 } };
 
@@ -3834,7 +3834,7 @@ class PrayaIndicator extends PanelMenu.Button {
                 }
             }
         } catch (e) {
-            log(`Praya: Error loading services config: ${e.message}`);
+            log(`Kancil: Error loading services config: ${e.message}`);
         }
         return defaultConfig;
     }
@@ -3866,7 +3866,7 @@ class PrayaIndicator extends PanelMenu.Button {
             [this._header, '56, 56, 56'],
             [this._bottomSection, '45, 45, 45'],
         ];
-        for (let actor of this._findActorsWithClass(this._panel, 'praya-user-item'))
+        for (let actor of this._findActorsWithClass(this._panel, 'kancil-user-item'))
             targets.push([actor, '45, 45, 45']);
 
         for (let [actor, rgb] of targets) {

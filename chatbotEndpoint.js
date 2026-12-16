@@ -7,7 +7,7 @@
  * This module deliberately has no `gi://…` imports so its logic can be
  * unit tested with plain Node. chatbot.js does the actual HTTP calls with
  * libsoup. The provider keys and protocols must stay in sync with PROVIDERS
- * in praya-preferences.py (see test_praya_preferences.py).
+ * in kancil-preferences.py (see test_kancil_preferences.py).
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  */

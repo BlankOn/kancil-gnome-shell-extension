@@ -4,7 +4,7 @@ set -e
 case "$1" in
     configure)
         # Deploy autostart desktop file to existing users
-        DESKTOP_FILE="/etc/skel/.config/autostart/praya-extension-update.desktop"
+        DESKTOP_FILE="/etc/skel/.config/autostart/kancil-extension-update.desktop"
         if [ -f "$DESKTOP_FILE" ]; then
             for HOME_DIR in /home/*; do
                 [ -d "$HOME_DIR" ] || continue
@@ -27,7 +27,7 @@ case "$1" in
             USER_UID=$(id -u "$USER_NAME" 2>/dev/null) || continue
             [ "$USER_UID" -ge 1000 ] || continue
             if loginctl show-user "$USER_NAME" --property=State 2>/dev/null | grep -q "active"; then
-                su - "$USER_NAME" -c "/usr/lib/praya-extension/praya-update-user.sh" || true
+                su - "$USER_NAME" -c "/usr/lib/kancil-extension/kancil-update-user.sh" || true
             fi
         done
         ;;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Kancil Control Center: parental controls for Kancil (Praya for children).
+"""Kancil Control Center: parental controls for Kancil (the BlankOn desktop for children).
 
-Parents run it inside the child's session: from Praya's menu, or with a long
+Parents run it inside the child's session: from Kancil's menu, or with a long
 press on the child's name on the preschool home. It talks to kancild, the
 Kancil system service, which keeps the settings and enforces them.
 
@@ -9,7 +9,7 @@ There is no password until the parent sets one in the first-run setup; from
 then on it asks for that parent PIN (never the account password, which is the
 child's). A forgotten PIN is reset from a terminal: sudo kancilctl reset-pin.
 
-Run with PRAYA_KANCIL_BUS=session to talk to a development kancild on the
+Run with KANCIL_BUS=session to talk to a development kancild on the
 session bus (python3 -m kancil.daemon --session).
 
 SPDX-License-Identifier: GPL-2.0-or-later
@@ -36,14 +36,14 @@ BUS_NAME = 'id.blankonlinux.Kancil'
 OBJECT_PATH = '/id/blankonlinux/Kancil'
 INTERFACE = 'id.blankonlinux.Kancil1'
 
-# Translations (same pattern as praya-preferences.py).
+# Translations (same pattern as kancil-preferences.py).
 try:
     locale.setlocale(locale.LC_ALL, '')
 except locale.Error:
     pass
 _script_dir = os.path.dirname(os.path.abspath(__file__))
 try:
-    _ = gettext.translation('praya', localedir=os.path.join(_script_dir, 'locale')).gettext
+    _ = gettext.translation('kancil', localedir=os.path.join(_script_dir, 'locale')).gettext
 except FileNotFoundError:
     _ = gettext.NullTranslations().gettext
 
@@ -80,7 +80,7 @@ class KancilError(Exception):
 
 class Kancil:
     def __init__(self):
-        bus_type = (Gio.BusType.SESSION if os.environ.get('PRAYA_KANCIL_BUS') == 'session'
+        bus_type = (Gio.BusType.SESSION if os.environ.get('KANCIL_BUS') == 'session'
                     else Gio.BusType.SYSTEM)
         self.bus = Gio.bus_get_sync(bus_type, None)
         self.user = GLib.get_user_name()
