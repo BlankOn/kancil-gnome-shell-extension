@@ -45,17 +45,6 @@ class PolicyEditTest(unittest.TestCase):
         p = kc.set_app_enabled(p, 'steam', True)
         self.assertEqual(p['blocked_apps'], [])
 
-    def test_move_app(self):
-        p = kc.default_policy('preschool')
-        for app in ['a', 'b', 'c']:
-            p = kc.set_app_enabled(p, app, True)
-        p = kc.move_app(p, 'c', -1)
-        self.assertEqual(p['allowed_apps'], ['a.desktop', 'c.desktop', 'b.desktop'])
-        p = kc.move_app(p, 'a', -1)  # already first
-        self.assertEqual(p['allowed_apps'][0], 'a.desktop')
-        p = kc.move_app(p, 'missing', 1)
-        self.assertEqual(len(p['allowed_apps']), 3)
-
     def test_app_limits(self):
         p = kc.set_app_limit(kc.default_policy(), 'tuxpaint', 30)
         self.assertEqual(p['app_limits'], {'tuxpaint.desktop': 30})

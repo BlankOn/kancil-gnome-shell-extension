@@ -693,14 +693,6 @@ msgid "Search apps"
 msgstr "Cari aplikasi"
 
 #: kancil-control-center.py
-msgid "Earlier on home"
-msgstr "Lebih awal di beranda"
-
-#: kancil-control-center.py
-msgid "Later on home"
-msgstr "Lebih akhir di beranda"
-
-#: kancil-control-center.py
 msgid "No limit"
 msgstr "Tanpa batas"
 
@@ -717,16 +709,16 @@ msgid "Daily time for this app"
 msgstr "Waktu harian untuk aplikasi ini"
 
 #: kancil-control-center.py
-msgid "Switch on the apps shown on the home screen, and put them in order."
-msgstr "Nyalakan aplikasi yang tampil di beranda, lalu atur urutannya."
+msgid ""
+"Switch on the apps shown on the home screen. Your child can hold an app "
+"there to move it."
+msgstr ""
+"Nyalakan aplikasi yang tampil di beranda. Anak bisa menahan aplikasi di "
+"sana untuk memindahkannya."
 
 #: kancil-control-center.py
 msgid "All apps can be used; switch off the ones to block."
 msgstr "Semua aplikasi boleh dipakai; matikan yang ingin diblokir."
-
-#: kancil-control-center.py
-msgid "Position %d on home"
-msgstr "Urutan ke-%d di beranda"
 
 #: kancil-control-center.py
 msgid "Daily screen time"

@@ -106,6 +106,8 @@ export function connectClickHandler(actor, callback, options = {}) {
  * @param {St.ScrollView} scrollView - The scroll view to make draggable
  * @param {Object} [options]
  * @param {boolean} [options.horizontal=false] - Drag along the x axis
+ * @param {Function} [options.onDragStart] - Called once a touch starts
+ *   scrolling (past the drag threshold)
  * @returns {number} Signal handler ID
  */
 export function enableTouchScroll(scrollView, options = {}) {
@@ -124,8 +126,10 @@ export function enableTouchScroll(scrollView, options = {}) {
         let type = event.type();
 
         if (type === Clutter.EventType.TOUCH_BEGIN) {
-            // Only the first finger drives the scroll
-            if (drag)
+            // Only the first finger drives the scroll. A touch that never
+            // scrolled may have ended out of sight (an item under it took a
+            // grab, say), so it does not block the next one.
+            if (drag?.dragging)
                 return Clutter.EVENT_PROPAGATE;
 
             let adj = adjustment();
@@ -152,6 +156,7 @@ export function enableTouchScroll(scrollView, options = {}) {
                 if (Math.abs(pos - drag.startPos) <= _dragThreshold())
                     return Clutter.EVENT_PROPAGATE;
                 drag.dragging = true;
+                options.onDragStart?.();
                 // Start from here so the content does not jump by the threshold
                 drag.startPos = pos;
             }

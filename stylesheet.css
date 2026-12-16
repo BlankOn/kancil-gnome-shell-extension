@@ -739,10 +739,6 @@
     spacing: 20px;
 }
 
-.kancil-preschool-row {
-    spacing: 20px;
-}
-
 .kancil-preschool-tile {
     border-radius: 28px;
     border: 5px solid transparent;
@@ -755,6 +751,12 @@
 
 .kancil-preschool-tile.current {
     border-color: #FAC775;
+}
+
+/* Picked up to be moved (held on home). */
+.kancil-preschool-tile.lifted {
+    border-color: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
 .kancil-preschool-tile-box {

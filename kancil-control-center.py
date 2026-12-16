@@ -162,7 +162,11 @@ def app_image(entry, size=32):
 # Apps editor (setup wizard and the Apps page)
 # ---------------------------------------------------------------------------
 class AppsEditor(Gtk.Box):
-    """Allow or block apps, set per-app limits, and order the preschool home.
+    """Allow or block apps and set per-app limits.
+
+    Apps are listed alphabetically and stay put when switched on or off. The
+    order of the preschool home is the child's: they move tiles there by
+    holding them.
 
     @get_policy() returns the current policy; @on_change(policy) receives an
     edited copy.
@@ -196,7 +200,6 @@ class AppsEditor(Gtk.Box):
 
         self._list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self._list.add_css_class('boxed-list')
-        self._list.set_sort_func(self._sort)
         self._list.set_filter_func(self._filter)
         for app_id, entry in sorted(apps.items(), key=lambda kv: kv[1].name.lower()):
             row = self._make_row(app_id, entry)
@@ -211,15 +214,6 @@ class AppsEditor(Gtk.Box):
         row = Adw.ActionRow(title=GLib.markup_escape_text(entry.name))
         row.add_prefix(app_image(entry))
         row._app_id = app_id
-
-        row._up = Gtk.Button(icon_name='go-up-symbolic', valign=Gtk.Align.CENTER,
-                             tooltip_text=_('Earlier on home'))
-        row._down = Gtk.Button(icon_name='go-down-symbolic', valign=Gtk.Align.CENTER,
-                               tooltip_text=_('Later on home'))
-        for button, delta in ((row._up, -1), (row._down, 1)):
-            button.add_css_class('flat')
-            button.connect('clicked', lambda _b, d=delta, a=app_id: self._move(a, d))
-            row.add_suffix(button)
 
         labels = [_('No limit'), _('Not today')] + \
             [_('%d min a day') % m for m in APP_LIMIT_CHOICES[2:]]
@@ -242,34 +236,17 @@ class AppsEditor(Gtk.Box):
         if self._mode_row:
             self._mode_row.set_selected(0 if preschool else 1)
         self._hint.set_label(
-            _('Switch on the apps shown on the home screen, and put them in order.')
+            _('Switch on the apps shown on the home screen. Your child can '
+              'hold an app there to move it.')
             if preschool else _('All apps can be used; switch off the ones to block.'))
-        allowed = policy.get('allowed_apps') or []
         for app_id, row in self._rows.items():
             enabled = kc.app_enabled(policy, app_id)
             row._switch.set_active(enabled)
-            ordered = preschool and enabled
-            row._up.set_visible(ordered)
-            row._down.set_visible(ordered)
-            row.set_subtitle(_('Position %d on home') % (allowed.index(app_id) + 1)
-                             if ordered and app_id in allowed else '')
             limit = policy.get('app_limits', {}).get(app_id)
             row._limit.set_selected(APP_LIMIT_CHOICES.index(limit)
                                     if limit in APP_LIMIT_CHOICES else 0)
             row._limit.set_sensitive(enabled)
         self._updating = False
-        self._list.invalidate_sort()
-
-    def _sort(self, a, b):
-        policy = self._get_policy()
-        allowed = policy.get('allowed_apps') if policy.get('mode') == 'preschool' else None
-
-        def key(row):
-            if allowed is not None and row._app_id in allowed:
-                return (0, allowed.index(row._app_id), '')
-            return (1, 0, self._apps[row._app_id].name.lower())
-        ka, kb = key(a), key(b)
-        return (ka > kb) - (ka < kb)
 
     def _filter(self, row):
         text = self._search.get_text().strip().lower()
@@ -295,10 +272,6 @@ class AppsEditor(Gtk.Box):
             return
         minutes = APP_LIMIT_CHOICES[dropdown.get_selected()]
         self._on_change(kc.set_app_limit(self._get_policy(), app_id, minutes))
-
-    def _move(self, app_id, delta):
-        self._on_change(kc.move_app(self._get_policy(), app_id, delta))
-        self.refresh()
 
 
 # ---------------------------------------------------------------------------
@@ -575,12 +548,18 @@ class Dashboard(Gtk.ScrolledWindow):
         for app_id, seconds in top:
             entry = self._apps.get(app_id)
             title = entry.name if entry else (_('Other') if not app_id else app_id)
-            row = Adw.ActionRow(title=GLib.markup_escape_text(title))
-            row.add_prefix(app_image(entry) if entry else
-                           Gtk.Image.new_from_icon_name('view-more-horizontal-symbolic'))
+            row = Adw.ActionRow(title=GLib.markup_escape_text(title), title_lines=1)
+            if entry:
+                icon = app_image(entry)
+            else:
+                icon = Gtk.Image.new_from_icon_name('view-more-horizontal-symbolic')
+                icon.set_pixel_size(32)
+            row.add_prefix(icon)
+            # A fixed width, so every bar starts and ends in the same place
+            # whatever the length of the app's name.
             bar = Gtk.LevelBar(min_value=0, max_value=biggest, value=seconds,
-                               valign=Gtk.Align.CENTER, hexpand=True)
-            bar.set_size_request(220, -1)
+                               valign=Gtk.Align.CENTER, hexpand=False)
+            bar.set_size_request(260, -1)
             row.add_suffix(bar)
             label = Gtk.Label(label=fmt_duration(seconds), width_chars=9, xalign=1)
             row.add_suffix(label)

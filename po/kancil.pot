@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kancil\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 01:24+0700\n"
+"POT-Creation-Date: 2026-12-16 17:43+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr ""
 msgid "System Settings"
 msgstr ""
 
-#: indicator.js:1821 kancil-control-center.py:614 kancil-control-center.py:840
+#: indicator.js:1821 kancil-control-center.py:593 kancil-control-center.py:819
 msgid "Kancil Control Center"
 msgstr ""
 
@@ -129,7 +129,7 @@ msgstr ""
 msgid "Accessories"
 msgstr ""
 
-#: indicator.js:1924 kancil-control-center.py:577
+#: indicator.js:1924 kancil-control-center.py:550
 msgid "Other"
 msgstr ""
 
@@ -266,7 +266,7 @@ msgstr ""
 msgid "Maximize"
 msgstr ""
 
-#: taskbar.js:863 preschool.js:1036
+#: taskbar.js:863 preschool.js:1314
 msgid "Close"
 msgstr ""
 
@@ -278,16 +278,16 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: preschool.js:166
+#: preschool.js:215
 #, javascript-format
 msgid "Hi, %s"
 msgstr ""
 
-#: preschool.js:507
+#: preschool.js:562
 msgid "Ask a grown-up to choose your apps"
 msgstr ""
 
-#: restScreen.js:44 kancil-control-center.py:348
+#: restScreen.js:44 kancil-control-center.py:321
 #, python-format, javascript-format
 msgid "+%d min"
 msgstr ""
@@ -296,8 +296,8 @@ msgstr ""
 msgid "For parents: add more time"
 msgstr ""
 
-#: restScreen.js:73 kancil-control-center.py:700 kancil-control-center.py:705
-#: kancil-control-center.py:784
+#: restScreen.js:73 kancil-control-center.py:679 kancil-control-center.py:684
+#: kancil-control-center.py:763
 msgid "Parent PIN"
 msgstr ""
 
@@ -313,7 +313,7 @@ msgstr ""
 msgid "Enter the parent PIN first."
 msgstr ""
 
-#: restScreen.js:138 kancil-control-center.py:731
+#: restScreen.js:138 kancil-control-center.py:710
 msgid "Wrong PIN."
 msgstr ""
 
@@ -659,344 +659,333 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
-#: kancil-control-center.py:181
+#: kancil-control-center.py:185
 msgid "Mode"
 msgstr ""
 
-#: kancil-control-center.py:182 kancil-control-center.py:753
+#: kancil-control-center.py:186 kancil-control-center.py:732
 msgid "Preschool"
 msgstr ""
 
-#: kancil-control-center.py:182 kancil-control-center.py:755
+#: kancil-control-center.py:186 kancil-control-center.py:734
 msgid "School"
 msgstr ""
 
-#: kancil-control-center.py:193
+#: kancil-control-center.py:197
 msgid "Search apps"
 msgstr ""
 
-#: kancil-control-center.py:216
-msgid "Earlier on home"
-msgstr ""
-
-#: kancil-control-center.py:218
-msgid "Later on home"
-msgstr ""
-
-#: kancil-control-center.py:224 kancil-control-center.py:567
+#: kancil-control-center.py:218 kancil-control-center.py:540
 msgid "No limit"
 msgstr ""
 
-#: kancil-control-center.py:224
+#: kancil-control-center.py:218
 msgid "Not today"
 msgstr ""
 
-#: kancil-control-center.py:225
+#: kancil-control-center.py:219
 #, python-format
 msgid "%d min a day"
 msgstr ""
 
-#: kancil-control-center.py:228
+#: kancil-control-center.py:222
 msgid "Daily time for this app"
 msgstr ""
 
-#: kancil-control-center.py:245
-msgid "Switch on the apps shown on the home screen, and put them in order."
+#: kancil-control-center.py:239
+msgid ""
+"Switch on the apps shown on the home screen. Your child can hold an app "
+"there to move it."
 msgstr ""
 
-#: kancil-control-center.py:246
+#: kancil-control-center.py:241
 msgid "All apps can be used; switch off the ones to block."
 msgstr ""
 
-#: kancil-control-center.py:254
-#, python-format
-msgid "Position %d on home"
-msgstr ""
-
-#: kancil-control-center.py:316
+#: kancil-control-center.py:289
 msgid "Daily screen time"
 msgstr ""
 
-#: kancil-control-center.py:317
+#: kancil-control-center.py:290
 msgid "Time counts while the screen is in use."
 msgstr ""
 
-#: kancil-control-center.py:318
+#: kancil-control-center.py:291
 msgid "Limit daily screen time"
 msgstr ""
 
-#: kancil-control-center.py:320
+#: kancil-control-center.py:293
 msgid "Minutes per day"
 msgstr ""
 
-#: kancil-control-center.py:327
+#: kancil-control-center.py:300
 msgid "Allowed hours"
 msgstr ""
 
-#: kancil-control-center.py:328
+#: kancil-control-center.py:301
 msgid "Only at certain hours"
 msgstr ""
 
-#: kancil-control-center.py:331
+#: kancil-control-center.py:304
 msgid "From"
 msgstr ""
 
-#: kancil-control-center.py:332
+#: kancil-control-center.py:305
 msgid "Until"
 msgstr ""
 
-#: kancil-control-center.py:335
+#: kancil-control-center.py:308
 msgid "When time is up"
 msgstr ""
 
-#: kancil-control-center.py:336
+#: kancil-control-center.py:309
 msgid "Then"
 msgstr ""
 
-#: kancil-control-center.py:337
+#: kancil-control-center.py:310
 msgid "Show the rest screen"
 msgstr ""
 
-#: kancil-control-center.py:337
+#: kancil-control-center.py:310
 msgid "Log out"
 msgstr ""
 
-#: kancil-control-center.py:343 kancil-control-center.py:497
+#: kancil-control-center.py:316 kancil-control-center.py:470
 msgid "Today"
 msgstr ""
 
-#: kancil-control-center.py:344
+#: kancil-control-center.py:317
 msgid "Used today"
 msgstr ""
 
-#: kancil-control-center.py:346
+#: kancil-control-center.py:319
 msgid "Give extra time today"
 msgstr ""
 
-#: kancil-control-center.py:352
+#: kancil-control-center.py:325
 msgid "Reset today's time"
 msgstr ""
 
-#: kancil-control-center.py:353
+#: kancil-control-center.py:326
 msgid "Reset"
 msgstr ""
 
-#: kancil-control-center.py:397
+#: kancil-control-center.py:370
 #, python-format
 msgid "%(used)s used, %(left)s left"
 msgstr ""
 
-#: kancil-control-center.py:399
+#: kancil-control-center.py:372
 #, python-format
 msgid "%s used"
 msgstr ""
 
-#: kancil-control-center.py:422
+#: kancil-control-center.py:395
 #, python-format
 msgid "%d minutes added for today."
 msgstr ""
 
-#: kancil-control-center.py:429
+#: kancil-control-center.py:402
 msgid "Today's time was reset."
 msgstr ""
 
-#: kancil-control-center.py:497
+#: kancil-control-center.py:470
 msgid "7 days"
 msgstr ""
 
-#: kancil-control-center.py:497
+#: kancil-control-center.py:470
 msgid "30 days"
 msgstr ""
 
-#: kancil-control-center.py:502
+#: kancil-control-center.py:475
 msgid "Refresh"
 msgstr ""
 
-#: kancil-control-center.py:509 kancil-control-center.py:920
+#: kancil-control-center.py:482 kancil-control-center.py:899
 msgid "Screen time"
 msgstr ""
 
-#: kancil-control-center.py:510
+#: kancil-control-center.py:483
 msgid "Left today"
 msgstr ""
 
-#: kancil-control-center.py:511
+#: kancil-control-center.py:484
 msgid "Average a day"
 msgstr ""
 
-#: kancil-control-center.py:514 kancil-control-center.py:915
+#: kancil-control-center.py:487 kancil-control-center.py:894
 msgid "Apps"
 msgstr ""
 
-#: kancil-control-center.py:518
+#: kancil-control-center.py:491
 msgid "Per day"
 msgstr ""
 
-#: kancil-control-center.py:524
+#: kancil-control-center.py:497
 msgid "Time of day"
 msgstr ""
 
-#: kancil-control-center.py:590
+#: kancil-control-center.py:569
 msgid "No screen time yet."
 msgstr ""
 
-#: kancil-control-center.py:684
+#: kancil-control-center.py:663
 msgid "Kancil service is not running"
 msgstr ""
 
-#: kancil-control-center.py:685
+#: kancil-control-center.py:664
 msgid "Install the kancil-service package, then try again."
 msgstr ""
 
-#: kancil-control-center.py:686
+#: kancil-control-center.py:665
 msgid "Try again"
 msgstr ""
 
-#: kancil-control-center.py:701
+#: kancil-control-center.py:680
 msgid "Enter the parent PIN to open Kancil Control Center."
 msgstr ""
 
-#: kancil-control-center.py:707
+#: kancil-control-center.py:686
 msgid "Unlock"
 msgstr ""
 
-#: kancil-control-center.py:749
+#: kancil-control-center.py:728
 #, python-format
 msgid "How should the computer look for %s?"
 msgstr ""
 
-#: kancil-control-center.py:753
+#: kancil-control-center.py:732
 msgid "A very simple screen with big pictures. For about 3 to 6 years old."
 msgstr ""
 
-#: kancil-control-center.py:755
+#: kancil-control-center.py:734
 msgid "The normal desktop, with limits. For older children."
 msgstr ""
 
-#: kancil-control-center.py:785
+#: kancil-control-center.py:764
 #, python-format
 msgid ""
 "From now on, Kancil Control Center and extra time need this PIN. Use at "
 "least 4 characters, and keep it away from %s."
 msgstr ""
 
-#: kancil-control-center.py:787 kancil-control-center.py:933
+#: kancil-control-center.py:766 kancil-control-center.py:912
 msgid "New PIN"
 msgstr ""
 
-#: kancil-control-center.py:788 kancil-control-center.py:934
+#: kancil-control-center.py:767 kancil-control-center.py:913
 msgid "Repeat the PIN"
 msgstr ""
 
-#: kancil-control-center.py:799
+#: kancil-control-center.py:778
 msgid "Back"
 msgstr ""
 
-#: kancil-control-center.py:800 kancil-control-center.py:811
+#: kancil-control-center.py:779 kancil-control-center.py:790
 msgid "Get started"
 msgstr ""
 
-#: kancil-control-center.py:812
+#: kancil-control-center.py:791
 msgid "Finish"
 msgstr ""
 
-#: kancil-control-center.py:812
+#: kancil-control-center.py:791
 msgid "Next"
 msgstr ""
 
-#: kancil-control-center.py:827
+#: kancil-control-center.py:806
 msgid "Choose at least one app for the home screen."
 msgstr ""
 
-#: kancil-control-center.py:840
+#: kancil-control-center.py:819
 msgid "Setup"
 msgstr ""
 
-#: kancil-control-center.py:857
+#: kancil-control-center.py:836
 msgid "A smiling baby kancil"
 msgstr ""
 
-#: kancil-control-center.py:864
+#: kancil-control-center.py:843
 msgid "Welcome to Kancil"
 msgstr ""
 
-#: kancil-control-center.py:868
+#: kancil-control-center.py:847
 #, python-format
 msgid ""
 "Set up how %s uses this computer. It takes a minute; you can change "
 "everything later."
 msgstr ""
 
-#: kancil-control-center.py:880 kancil-control-center.py:979
+#: kancil-control-center.py:859 kancil-control-center.py:958
 msgid "The PIN needs at least 4 characters."
 msgstr ""
 
-#: kancil-control-center.py:883 kancil-control-center.py:980
+#: kancil-control-center.py:862 kancil-control-center.py:959
 msgid "The two PINs are not the same."
 msgstr ""
 
-#: kancil-control-center.py:891
+#: kancil-control-center.py:870
 msgid "Kancil is set up."
 msgstr ""
 
-#: kancil-control-center.py:907
+#: kancil-control-center.py:886
 msgid "Dashboard"
 msgstr ""
 
-#: kancil-control-center.py:923
+#: kancil-control-center.py:902
 msgid "Security"
 msgstr ""
 
-#: kancil-control-center.py:932
+#: kancil-control-center.py:911
 msgid "Change the parent PIN"
 msgstr ""
 
-#: kancil-control-center.py:938
+#: kancil-control-center.py:917
 msgid "Change PIN"
 msgstr ""
 
-#: kancil-control-center.py:946
+#: kancil-control-center.py:925
 msgid "Forgot the PIN?"
 msgstr ""
 
-#: kancil-control-center.py:947
+#: kancil-control-center.py:926
 msgid ""
 "In a terminal, with administrator rights, run: sudo kancilctl reset-pin. "
 "Then set a new one here."
 msgstr ""
 
-#: kancil-control-center.py:951
+#: kancil-control-center.py:930
 msgid "Stop Kancil"
 msgstr ""
 
-#: kancil-control-center.py:952
+#: kancil-control-center.py:931
 msgid "Stop Kancil for this account"
 msgstr ""
 
-#: kancil-control-center.py:953
+#: kancil-control-center.py:932
 msgid "Removes all limits. The history stays."
 msgstr ""
 
-#: kancil-control-center.py:954 kancil-control-center.py:995
+#: kancil-control-center.py:933 kancil-control-center.py:974
 msgid "Stop"
 msgstr ""
 
-#: kancil-control-center.py:989
+#: kancil-control-center.py:968
 msgid "Parent PIN changed."
 msgstr ""
 
-#: kancil-control-center.py:992
+#: kancil-control-center.py:971
 msgid "Stop Kancil?"
 msgstr ""
 
-#: kancil-control-center.py:993
+#: kancil-control-center.py:972
 msgid "All limits for this account are removed."
 msgstr ""
 
-#: kancil-control-center.py:994
+#: kancil-control-center.py:973
 msgid "Cancel"
 msgstr ""
 
-#: kancil-control-center.py:1028
+#: kancil-control-center.py:1007
 msgid "Enter the parent PIN again."
 msgstr ""

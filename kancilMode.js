@@ -189,8 +189,72 @@ export function homeColumns(width, tileMinWidth = 200, maxColumns = 5) {
 }
 
 /**
- * The apps shown on the preschool home, in the parent's order. Unknown or
- * missing apps are skipped by the caller; this only normalizes the list.
+ * The order of the home tiles. Apps the child has moved keep the child's
+ * order (@saved, a list of ids); apps never moved follow alphabetically by
+ * name. @apps is a list of {id, name}. Returns the ids.
+ */
+export function orderHomeApps(apps, saved = []) {
+    let known = new Map(apps.map(app => [app.id, app]));
+    let ordered = [];
+    for (let id of saved) {
+        if (known.has(id) && !ordered.includes(id))
+            ordered.push(id);
+    }
+    let rest = apps.filter(app => !ordered.includes(app.id))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined,
+            {sensitivity: 'base'}) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return ordered.concat(rest.map(app => app.id));
+}
+
+/**
+ * The order to save after the child moved a tile: the @shown ids, then the
+ * saved ids of apps not on home right now (switched off by the parent), so
+ * an app switched on again comes back to its old place.
+ */
+export function mergeHomeOrder(shown, saved = []) {
+    return shown.concat(saved.filter(id => !shown.includes(id)));
+}
+
+/** The ids in a saved home order file's data; anything else is dropped. */
+export function parseHomeOrder(data) {
+    let order = data && Array.isArray(data.order) ? data.order : [];
+    return [...new Set(order.filter(id => typeof id === 'string' && id))];
+}
+
+/** @list with the item at @from moved to @to (a new array). */
+export function moveItem(list, from, to) {
+    let result = [...list];
+    if (from < 0 || from >= result.length)
+        return result;
+    to = Math.max(0, Math.min(result.length - 1, to));
+    result.splice(to, 0, ...result.splice(from, 1));
+    return result;
+}
+
+/** Top-left corner of home slot @index in a grid of @columns. */
+export function slotPosition(index, {columns, tileWidth, tileHeight, gap}) {
+    return [
+        (index % columns) * (tileWidth + gap),
+        Math.floor(index / columns) * (tileHeight + gap),
+    ];
+}
+
+/**
+ * The home slot under the point (@x, @y), in the grid's coordinates, clamped
+ * to the @count slots there are.
+ */
+export function slotAt(x, y, {columns, tileWidth, tileHeight, gap, count}) {
+    if (!(count > 0))
+        return 0;
+    let column = Math.max(0, Math.min(columns - 1, Math.floor(x / (tileWidth + gap))));
+    let row = Math.max(0, Math.floor(y / (tileHeight + gap)));
+    return Math.min(count - 1, row * columns + column);
+}
+
+/**
+ * The apps the parent allowed on the preschool home (see orderHomeApps for
+ * their order). Unknown or missing apps are skipped by the caller; this only
+ * normalizes the list.
  */
 export function homeAppIds(status) {
     if (!status || !Array.isArray(status.allowedApps))

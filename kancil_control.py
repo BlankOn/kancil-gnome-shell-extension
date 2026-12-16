@@ -84,19 +84,6 @@ def set_app_enabled(policy, app_id, enabled):
     return policy
 
 
-def move_app(policy, app_id, delta):
-    """Move an allowed app earlier (delta < 0) or later on the home screen."""
-    policy = normalized_policy(policy)
-    allowed = policy.get('allowed_apps')
-    app = desktop_id(app_id)
-    if not allowed or app not in allowed:
-        return policy
-    i = allowed.index(app)
-    j = max(0, min(len(allowed) - 1, i + delta))
-    allowed.insert(j, allowed.pop(i))
-    return policy
-
-
 def set_app_limit(policy, app_id, minutes):
     """Daily minutes for one app. None removes the limit; 0 is a real
     choice ("not today")."""

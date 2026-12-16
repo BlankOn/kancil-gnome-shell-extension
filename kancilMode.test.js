@@ -17,6 +17,12 @@ import {
     scrollThumb,
     homeColumns,
     isPreschool,
+    mergeHomeOrder,
+    moveItem,
+    orderHomeApps,
+    parseHomeOrder,
+    slotAt,
+    slotPosition,
     parseKancilStatus,
     remainingFraction,
     tileColors,
@@ -198,4 +204,41 @@ test('on_time_up logout and junk per-app data', () => {
     assert.equal(status.onTimeUp, 'logout');
     assert.deepEqual(status.appRemaining, {});
     assert.deepEqual(status.appsTimeUp, ['b.desktop']);
+});
+
+test('orderHomeApps: child order first, the rest by name', () => {
+    let apps = [{id: 'z', name: 'zebra'}, {id: 'c', name: 'Clock'},
+        {id: 'a', name: 'apple'}, {id: 'b', name: 'Bear'}];
+    assert.deepEqual(orderHomeApps(apps), ['a', 'b', 'c', 'z']);
+    assert.deepEqual(orderHomeApps(apps, ['z', 'gone', 'c', 'z']), ['z', 'c', 'a', 'b']);
+});
+
+test('mergeHomeOrder keeps the places of hidden apps', () => {
+    assert.deepEqual(mergeHomeOrder(['b', 'a'], ['a', 'x', 'b']), ['b', 'a', 'x']);
+});
+
+test('parseHomeOrder', () => {
+    assert.deepEqual(parseHomeOrder({order: ['a', 1, '', 'b', 'a']}), ['a', 'b']);
+    assert.deepEqual(parseHomeOrder(null), []);
+    assert.deepEqual(parseHomeOrder({order: 'a'}), []);
+});
+
+test('moveItem', () => {
+    assert.deepEqual(moveItem(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
+    assert.deepEqual(moveItem(['a', 'b', 'c', 'd'], 3, 0), ['d', 'a', 'b', 'c']);
+    assert.deepEqual(moveItem(['a', 'b'], 0, 9), ['b', 'a']);
+    assert.deepEqual(moveItem(['a', 'b'], 5, 0), ['a', 'b']);
+});
+
+test('slotPosition and slotAt', () => {
+    let grid = {columns: 3, tileWidth: 100, tileHeight: 80, gap: 20, count: 7};
+    assert.deepEqual(slotPosition(0, grid), [0, 0]);
+    assert.deepEqual(slotPosition(4, grid), [120, 100]);
+    assert.equal(slotAt(50, 40, grid), 0);
+    assert.equal(slotAt(250, 150, grid), 5);
+    assert.equal(slotAt(-30, -30, grid), 0);
+    assert.equal(slotAt(999, 40, grid), 2);
+    // Past the last tile: the last slot.
+    assert.equal(slotAt(250, 250, grid), 6);
+    assert.equal(slotAt(0, 0, {...grid, count: 0}), 0);
 });

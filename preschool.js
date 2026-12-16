@@ -11,6 +11,9 @@
  *   - Home: the Kancil panel as an almost full-screen grid of big tiles for
  *     the apps the parent allowed. It opens by itself at start; after
  *     that the logo opens and closes it, also over a running app ("peek").
+ *     Tiles are in alphabetical order until the child moves them: holding a
+ *     tile picks it up, like on a phone, and the order is kept in
+ *     ~/.config/kancil/home-order.json.
  *   - Windows: always maximized, never minimized, one app at a time.
  *     Shortcuts that move, minimize or resize windows, switch apps or open
  *     the overview are turned off while the mode is active.
@@ -38,8 +41,14 @@ import { KancilDisplayScale } from './displayScale.js';
 import {
     homeAppIds,
     homeColumns,
+    mergeHomeOrder,
+    moveItem,
+    orderHomeApps,
+    parseHomeOrder,
     remainingFraction,
     scrollThumb,
+    slotAt,
+    slotPosition,
     tileColors,
     timeLevel,
 } from './kancilMode.js';
@@ -59,6 +68,17 @@ const SCROLLER_WIDTH = 64;
 const SCROLL_STEP_MS = 350;
 // Holding the child's name this long opens the Kancil Control Center.
 const PARENT_HOLD_MS = 1500;
+// Holding a tile this long picks it up to move it.
+const TILE_HOLD_MS = 500;
+// A mouse press that travels further than this is not a hold.
+const TILE_HOLD_SLOP = 12;
+// How far the other tiles take to make room, and how big a picked-up tile
+// grows.
+const TILE_MOVE_MS = 200;
+const TILE_LIFT_SCALE = 1.1;
+// Holding a tile this close to the top or bottom edge scrolls the list.
+const DRAG_SCROLL_EDGE = 80;
+const DRAG_SCROLL_STEP = 12;
 // A mouse-wheel notch glides this share of a row, over WHEEL_GLIDE_MS.
 const WHEEL_ROW_SHARE = 0.5;
 const WHEEL_GLIDE_MS = 220;
@@ -68,6 +88,27 @@ const TIME_TRACK_WIDTH = 96;
 // even if the shell stopped without disabling the mode cleanly.
 const LOCKDOWN_MARKER = GLib.build_filenamev(
     [GLib.get_user_config_dir(), 'kancil', 'kancil-lockdown']);
+// The child's own order of the home tiles.
+const HOME_ORDER_FILE = GLib.build_filenamev(
+    [GLib.get_user_config_dir(), 'kancil', 'home-order.json']);
+
+function loadHomeOrder() {
+    try {
+        let [, bytes] = GLib.file_get_contents(HOME_ORDER_FILE);
+        return parseHomeOrder(JSON.parse(new TextDecoder().decode(bytes)));
+    } catch {
+        return []; // No file yet, or a broken one: alphabetical.
+    }
+}
+
+function saveHomeOrder(order) {
+    try {
+        GLib.mkdir_with_parents(GLib.path_get_dirname(HOME_ORDER_FILE), 0o700);
+        GLib.file_set_contents(HOME_ORDER_FILE, `${JSON.stringify({order}, null, 2)}\n`);
+    } catch (e) {
+        console.warn(`Kancil: cannot save the home order: ${e.message}`);
+    }
+}
 
 // Keybindings turned off in preschool mode: [schema, keys]. Keys missing
 // from the installed schema are skipped. They are restored with reset(),
@@ -134,6 +175,14 @@ class PreschoolHome {
         this._appIds = [];
         this._currentAppId = null;
         this._shown = false;
+        // Ids in the order shown, their tiles, and the slot geometry.
+        this._order = loadHomeOrder();
+        this._ids = [];
+        this._tiles = new Map();
+        this._slots = null;
+        this._tilePress = null;
+        this._tileDrag = null;
+        this._dragScrollId = 0;
 
         this.actor = new St.BoxLayout({
             style_class: 'kancil-panel kancil-preschool-home',
@@ -191,7 +240,8 @@ class PreschoolHome {
             x_expand: true,
         });
         this._scroll.set_child(this._grid);
-        enableTouchScroll(this._scroll);
+        // A finger that starts scrolling is not holding a tile.
+        enableTouchScroll(this._scroll, {onDragStart: () => this._cancelTilePress()});
         // GNOME's scroll view jumps a fixed step per mouse-wheel notch; make
         // each notch glide instead. Touchpads and touch already scroll
         // smoothly and are left to it.
@@ -274,7 +324,7 @@ class PreschoolHome {
         if (appId === this._currentAppId)
             return;
         this._currentAppId = appId;
-        for (let tile of this._grid.get_children().flatMap(row => row.get_children())) {
+        for (let tile of this._tiles.values()) {
             if (tile._appId === appId)
                 tile.add_style_class_name('current');
             else
@@ -489,7 +539,12 @@ class PreschoolHome {
     }
 
     _rebuild() {
+        this._endTileDrag();
+        this._cancelTilePress();
         this._grid.destroy_all_children();
+        this._tiles = new Map();
+        this._ids = [];
+        this._slots = null;
         let g = this._geometry();
 
         let apps = [];
@@ -498,7 +553,7 @@ class PreschoolHome {
             let app = appSystem.lookup_app(id);
             let info = app ? app.get_app_info() : GioUnix.DesktopAppInfo.new(id);
             if (app || info)
-                apps.push({id, app, info});
+                apps.push({id, app, info, name: app ? app.get_name() : info.get_name()});
         }
 
         if (apps.length === 0) {
@@ -540,18 +595,235 @@ class PreschoolHome {
         this._scroll.vadjustment.value = 0;
         let iconSize = Math.max(48, Math.min(TILE_ICON_SIZE, tileHeight - 70));
 
-        let row = null;
-        apps.forEach(({id, app, info}, index) => {
-            if (index % columns === 0) {
-                row = new St.BoxLayout({style_class: 'kancil-preschool-row'});
-                this._grid.add_child(row);
+        // Tiles sit at fixed slots on one board, so a tile being moved can
+        // float over the others while they slide to make room.
+        let count = apps.length;
+        let rows = Math.ceil(count / columns);
+        this._slots = {columns, tileWidth, tileHeight, gap: TILE_GAP, count};
+        this._board = new St.Widget({
+            width: columns * tileWidth + (columns - 1) * TILE_GAP,
+            height: rows * tileHeight + (rows - 1) * TILE_GAP,
+            x_align: Clutter.ActorAlign.START,
+        });
+        this._grid.add_child(this._board);
+
+        // A tile keeps its colour wherever it is moved: colours follow the
+        // alphabetical order, not the position.
+        let byId = new Map(apps.map(a => [a.id, a]));
+        let alphabetical = orderHomeApps(apps);
+        this._ids = orderHomeApps(apps, this._order);
+        for (let id of this._ids) {
+            let {app, info} = byId.get(id);
+            let tile = this._createTile(id, app, info, alphabetical.indexOf(id),
+                tileWidth, tileHeight, iconSize);
+            this._tiles.set(id, tile);
+            this._board.add_child(tile);
+        }
+        this._placeTiles(false);
+    }
+
+    // Put every tile (but the one being moved) in its slot.
+    _placeTiles(animate) {
+        this._ids.forEach((id, index) => {
+            let tile = this._tiles.get(id);
+            if (!tile || id === this._tileDrag?.id)
+                return;
+            let [x, y] = slotPosition(index, this._slots);
+            if (animate) {
+                tile.ease({x, y, duration: TILE_MOVE_MS,
+                    mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            } else {
+                tile.remove_transition('x');
+                tile.remove_transition('y');
+                tile.set_position(x, y);
             }
-            row.add_child(this._createTile(id, app, info, index, tileWidth, tileHeight, iconSize));
         });
     }
 
-    _createTile(id, app, info, index, width, height, iconSize) {
-        let [bg, fg] = tileColors(index);
+    // A tap opens the app; holding the tile picks it up to move it.
+    _onTileEvent(tile, id, event) {
+        let type = event.type();
+
+        if (this._tileDrag)
+            return this._onTileDragEvent(event);
+
+        if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
+            if (type === Clutter.EventType.BUTTON_PRESS && event.get_button() !== 1)
+                return Clutter.EVENT_PROPAGATE;
+            this._cancelTilePress();
+            let [x, y] = event.get_coords();
+            tile.set_pivot_point(0.5, 0.5);
+            // Grows a little while held, then pops up when picked.
+            tile.ease({
+                scale_x: 1.04, scale_y: 1.04,
+                duration: TILE_HOLD_MS,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            });
+            this._tilePress = {tile, id, x, y, timeoutId: 0};
+            this._tilePress.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TILE_HOLD_MS, () => {
+                this._tilePress.timeoutId = 0;
+                this._startTileDrag();
+                return GLib.SOURCE_REMOVE;
+            });
+            return Clutter.EVENT_STOP;
+        }
+
+        let press = this._tilePress;
+        if (!press || press.tile !== tile)
+            return Clutter.EVENT_PROPAGATE;
+
+        if (type === Clutter.EventType.MOTION || type === Clutter.EventType.TOUCH_UPDATE) {
+            let [x, y] = event.get_coords();
+            if (Math.abs(x - press.x) > TILE_HOLD_SLOP || Math.abs(y - press.y) > TILE_HOLD_SLOP)
+                this._cancelTilePress();
+            return Clutter.EVENT_PROPAGATE;
+        }
+        if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END) {
+            this._cancelTilePress();
+            this._onLaunch(id);
+            return Clutter.EVENT_STOP;
+        }
+        if (type === Clutter.EventType.TOUCH_CANCEL || type === Clutter.EventType.LEAVE) {
+            this._cancelTilePress();
+            return Clutter.EVENT_PROPAGATE;
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _cancelTilePress() {
+        let press = this._tilePress;
+        if (!press)
+            return;
+        this._tilePress = null;
+        if (press.timeoutId)
+            GLib.source_remove(press.timeoutId);
+        if (press.tile !== this._tileDrag?.tile) {
+            press.tile.remove_transition('scale-x');
+            press.tile.remove_transition('scale-y');
+            press.tile.ease({scale_x: 1, scale_y: 1, duration: 120});
+        }
+    }
+
+    _startTileDrag() {
+        let press = this._tilePress;
+        this._tilePress = null;
+        if (!press || !this._board)
+            return;
+        let {tile, id, x, y} = press;
+        let [, bx, by] = this._board.transform_stage_point(x, y);
+        this._tileDrag = {
+            tile, id,
+            startOrder: [...this._ids],
+            offsetX: bx - tile.x,
+            offsetY: by - tile.y,
+            lastX: x,
+            lastY: y,
+            scrollDirection: 0,
+            // The tile has the pointer or finger to itself until it is put
+            // down, also over the scroller and outside home.
+            grab: global.stage.grab(tile),
+        };
+        tile.remove_transition('x');
+        tile.remove_transition('y');
+        this._board.set_child_above_sibling(tile, null);
+        tile.add_style_class_name('lifted');
+        tile.ease({
+            scale_x: TILE_LIFT_SCALE, scale_y: TILE_LIFT_SCALE,
+            duration: 150,
+            mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        });
+    }
+
+    _onTileDragEvent(event) {
+        let type = event.type();
+        if (type === Clutter.EventType.MOTION || type === Clutter.EventType.TOUCH_UPDATE) {
+            let [x, y] = event.get_coords();
+            this._tileDrag.lastX = x;
+            this._tileDrag.lastY = y;
+            this._moveDraggedTile();
+            this._updateDragScroll();
+            return Clutter.EVENT_STOP;
+        }
+        if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END ||
+            type === Clutter.EventType.TOUCH_CANCEL) {
+            this._endTileDrag();
+            return Clutter.EVENT_STOP;
+        }
+        // Everything else (other buttons, the wheel) waits until it is put
+        // down.
+        return Clutter.EVENT_STOP;
+    }
+
+    // Follow the pointer, and when the tile's middle is over another slot,
+    // move it there; the tiles in between slide along.
+    _moveDraggedTile() {
+        let drag = this._tileDrag;
+        let [, bx, by] = this._board.transform_stage_point(drag.lastX, drag.lastY);
+        let x = bx - drag.offsetX;
+        let y = by - drag.offsetY;
+        drag.tile.set_position(x, y);
+        let from = this._ids.indexOf(drag.id);
+        let to = slotAt(x + this._slots.tileWidth / 2, y + this._slots.tileHeight / 2,
+            this._slots);
+        if (to !== from) {
+            this._ids = moveItem(this._ids, from, to);
+            this._placeTiles(true);
+        }
+    }
+
+    // Near the top or bottom edge, keep scrolling while the tile is held
+    // there, so it can go to apps further down.
+    _updateDragScroll() {
+        let drag = this._tileDrag;
+        let [, top] = this._scroll.get_transformed_position();
+        let [, height] = this._scroll.get_transformed_size();
+        drag.scrollDirection = drag.lastY < top + DRAG_SCROLL_EDGE ? -1
+            : drag.lastY > top + height - DRAG_SCROLL_EDGE ? 1 : 0;
+        if (!drag.scrollDirection || this._dragScrollId)
+            return;
+        this._dragScrollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
+            let current = this._tileDrag;
+            if (!current?.scrollDirection) {
+                this._dragScrollId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            let adjustment = this._scroll.vadjustment;
+            adjustment.remove_transition('value');
+            this._scrollTarget = undefined;
+            adjustment.value = Math.max(adjustment.lower, Math.min(
+                adjustment.upper - adjustment.page_size,
+                adjustment.value + current.scrollDirection * DRAG_SCROLL_STEP));
+            this._moveDraggedTile();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    // Put the tile down in its slot and keep the new order.
+    _endTileDrag() {
+        let drag = this._tileDrag;
+        if (!drag)
+            return;
+        this._tileDrag = null;
+        if (this._dragScrollId) {
+            GLib.source_remove(this._dragScrollId);
+            this._dragScrollId = 0;
+        }
+        drag.grab.dismiss();
+        drag.tile.remove_style_class_name('lifted');
+        let [x, y] = slotPosition(this._ids.indexOf(drag.id), this._slots);
+        drag.tile.ease({
+            x, y, scale_x: 1, scale_y: 1,
+            duration: TILE_MOVE_MS,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        });
+        if (JSON.stringify(this._ids) !== JSON.stringify(drag.startOrder)) {
+            this._order = mergeHomeOrder(this._ids, this._order);
+            saveHomeOrder(this._order);
+        }
+    }
+
+    _createTile(id, app, info, colorIndex, width, height, iconSize) {
+        let [bg, fg] = tileColors(colorIndex);
         let tile = new St.Button({
             style_class: 'kancil-preschool-tile',
             style: `background-color: ${bg}; color: ${fg};` +
@@ -606,7 +878,9 @@ class PreschoolHome {
             });
             layers.add_child(badge);
         }
-        connectClickHandler(tile, () => this._onLaunch(id));
+        tile.connect('event', (_actor, event) => this._onTileEvent(tile, id, event));
+        // Keyboard: Space or Enter opens it.
+        tile.connect('clicked', () => this._onLaunch(id));
         return tile;
     }
 
@@ -640,6 +914,8 @@ class PreschoolHome {
             return;
         this._shown = false;
         this._endThumbDrag();
+        this._cancelTilePress();
+        this._endTileDrag();
         this.actor.remove_all_transitions();
         this.actor.ease({
             opacity: 0,
@@ -671,6 +947,8 @@ class PreschoolHome {
             this._holdId = 0;
         }
         this._endThumbDrag();
+        this._cancelTilePress();
+        this._endTileDrag();
         Main.layoutManager.disconnect(this._monitorsId);
         Main.layoutManager.panelBox.disconnect(this._panelHeightId);
         Shell.AppSystem.get_default().disconnect(this._installedId);
