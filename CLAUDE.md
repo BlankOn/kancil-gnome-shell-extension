@@ -8,7 +8,11 @@ files, CSS classes (`kancil-*`), the `~/.config/kancil` settings folder,
 environment variables (`KANCIL_*`) and app ids. The only Praya names left are
 those of Praya Service (`com.github.blankon.praya` on D-Bus, the `praya`
 systemd user unit), a separate project used for posture monitoring and AI.
-The package conflicts with Praya's: only one of them is installed.
+Kancil and Praya can be installed together, but only one is on at a time:
+**`rivals.js`** (the same file is in Praya) keeps whichever was turned on
+last, the one further down `enabled-extensions`, and turns the other off.
+The per-user updater turns Kancil on at first install but, after updates,
+leaves it off when the user chose Praya; Praya's updater does the same.
 
 ## Version Bumping
 

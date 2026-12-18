@@ -27,6 +27,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import { _ } from './translations.js';
+import { extensionsToDisable, rivalsOf } from './rivals.js';
 import { KancilIndicator } from './indicator.js';
 import { KancilTaskbar } from './taskbar.js';
 import { KancilClient } from './kancilClient.js';
@@ -46,6 +47,10 @@ import {
     applyPowerIndicatorVisibility,
 } from './powerIndicator.js';
 
+// How long after a change to the list of enabled extensions to look whether
+// Praya and Kancil are both on (see _queueRivalsCheck).
+const RIVALS_CHECK_MS = 300;
+
 // D-Bus constants for posture service
 const POSTURE_BUS_NAME = 'com.github.blankon.praya';
 const POSTURE_SERVICE_INTERFACE = 'com.github.blankon.Praya.Posture';
@@ -53,6 +58,9 @@ const POSTURE_SERVICE_PATH = '/com/github/blankon/Praya/Posture';
 
 export default class KancilExtension extends Extension {
     enable() {
+        // Kancil and Praya cannot be on together: the one turned on last
+        // wins (see rivals.js).
+        this._watchRivals();
         // Load services configuration
         this._loadServicesConfig();
 
@@ -2465,7 +2473,83 @@ export default class KancilExtension extends Extension {
         }
     }
 
+
+    // Turn Praya off when Kancil was turned on after it, or Kancil itself
+    // when Praya was turned on later. Checked once enabled, and again
+    // whenever the list of enabled extensions changes, so it also works with
+    // a Praya too old to check this itself.
+    _watchRivals() {
+        this._rivalsSettingsIds = ['enabled-extensions', 'disabled-extensions'].map(key =>
+            global.settings.connect(`changed::${key}`, () => this._queueRivalsCheck()));
+        // At login GNOME Shell turns the extensions on one by one, and a
+        // change to the list in the middle of that is not followed: wait
+        // until it is done.
+        if (Main.layoutManager._startingUp) {
+            this._rivalsStartupId = Main.layoutManager.connect('startup-complete', () => {
+                Main.layoutManager.disconnect(this._rivalsStartupId);
+                this._rivalsStartupId = 0;
+                this._queueRivalsCheck();
+            });
+        } else {
+            this._queueRivalsCheck();
+        }
+    }
+
+    _queueRivalsCheck() {
+        if (this._rivalsTimeoutId)
+            return;
+        this._rivalsTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RIVALS_CHECK_MS, () => {
+            this._rivalsTimeoutId = 0;
+            // GNOME Shell applies a change to the list of enabled extensions
+            // asynchronously. Changing the list again before it is done
+            // makes it start an extension twice (and can crash the shell),
+            // so wait until it has caught up.
+            if (this._extensionManagerBusy())
+                this._queueRivalsCheck();
+            else
+                this._turnOffRivals();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _extensionManagerBusy() {
+        let manager = Main.extensionManager;
+        let applied = manager._enabledExtensions;
+        if (!Array.isArray(applied) || typeof manager._getEnabledExtensions !== 'function')
+            return false; // Unknown GNOME Shell internals: do not wait.
+        let wanted = manager._getEnabledExtensions();
+        return wanted.length !== applied.length || wanted.some(uuid => !applied.includes(uuid));
+    }
+
+    _turnOffRivals() {
+        let manager = Main.extensionManager;
+        // Only extensions that are installed: a stale entry left in the list
+        // must not turn Kancil off.
+        let rivals = rivalsOf(this.uuid).filter(uuid => manager.lookup(uuid));
+        let enabled = global.settings.get_strv('enabled-extensions');
+        let disabled = global.settings.get_strv('disabled-extensions');
+        for (let uuid of extensionsToDisable(enabled, this.uuid, rivals, disabled)) {
+            console.log(`Kancil: turning off ${uuid}; only one of Praya and Kancil can be on`);
+            manager.disableExtension(uuid);
+        }
+    }
+
+    _unwatchRivals() {
+        if (this._rivalsStartupId) {
+            Main.layoutManager.disconnect(this._rivalsStartupId);
+            this._rivalsStartupId = 0;
+        }
+        for (let id of this._rivalsSettingsIds ?? [])
+            global.settings.disconnect(id);
+        this._rivalsSettingsIds = null;
+        if (this._rivalsTimeoutId) {
+            GLib.source_remove(this._rivalsTimeoutId);
+            this._rivalsTimeoutId = 0;
+        }
+    }
+
     disable() {
+        this._unwatchRivals();
         // Drop any modal grab first: leaking one leaves the session with a
         // dead keyboard.
         if (this._indicator) {

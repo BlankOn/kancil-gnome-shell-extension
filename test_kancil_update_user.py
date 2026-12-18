@@ -130,7 +130,10 @@ class UpdateUserTest(unittest.TestCase):
         # real package database or session bus.
         _write(os.path.join(self.bin, 'dpkg-query'), '#!/bin/sh\necho 9.9.9-1\n')
         _write(os.path.join(self.bin, 'gnome-extensions'), '#!/bin/sh\nexit 0\n')
-        for name in ('dpkg-query', 'gnome-extensions'):
+        # No extensions on, and never the user's real settings.
+        _write(os.path.join(self.bin, 'gsettings'),
+               '#!/bin/sh\n[ "$1" = get ] && echo "@as []"\nexit 0\n')
+        for name in ('dpkg-query', 'gnome-extensions', 'gsettings'):
             os.chmod(os.path.join(self.bin, name), 0o755)
 
     def _run(self, limit_file_size=False, **env_overrides):
@@ -232,25 +235,88 @@ class UpdateUserTest(unittest.TestCase):
         path = os.path.join(self.tmp, 'calls.log')
         return _read(path).splitlines() if os.path.exists(path) else []
 
-    def test_enables_kancil_even_when_up_to_date(self):
-        # Installed from the postinst, where enabling could not work.
+    def _gsettings_list(self, value):
+        """Stub gsettings: `get` prints @value; calls are logged."""
+        self._stub('gsettings', textwrap.dedent(f'''\
+            echo "gsettings $*" >> "{self.tmp}/calls.log"
+            [ "$1" = get ] && echo "{value}"
+            exit 0
+            '''))
+
+    def _enables(self):
+        return [c for c in self._calls()
+                if c == 'gnome-extensions enable kancil@blankonlinux.id']
+
+    def test_first_install_enables_kancil_even_over_praya(self):
+        shutil.rmtree(self.dest)
+        self._log_calls('gnome-extensions')
+        self._gsettings_list("['praya@blankonlinux.id']")
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self._enables()), 1)
+        self.assertFalse(os.path.exists(os.path.join(self.dest, '.enable-pending')))
+
+    def test_update_respects_a_chosen_praya(self):
+        _write(os.path.join(self.dest, '.installed-version'), '0.0.1')
+        self._log_calls('gnome-extensions')
+        self._gsettings_list("['praya@blankonlinux.id']")
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self._enables(), [])
+
+    def test_update_enables_kancil_without_praya(self):
+        _write(os.path.join(self.dest, '.installed-version'), '0.0.1')
+        self._log_calls('gnome-extensions')
+        self._gsettings_list("['dock@example.com']")
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self._enables()), 1)
+
+    def test_up_to_date_leaves_the_choice_alone(self):
         _write(os.path.join(self.dest, '.installed-version'), '9.9.9-1')
         self._log_calls('gnome-extensions')
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('gnome-extensions enable kancil@blankonlinux.id', self._calls())
+        self.assertEqual(self._calls(), [])
+
+    def test_enable_without_a_session_is_retried_at_next_login(self):
+        # The postinst: no shell, no session bus.
+        shutil.rmtree(self.dest)
+        self._log_calls('gnome-extensions', exit_code=1)
+        result = self._run(DBUS_SESSION_BUS_ADDRESS='')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        pending = os.path.join(self.dest, '.enable-pending')
+        self.assertTrue(os.path.exists(pending))
+        # Next login, in the session: enabled, and no longer pending.
+        os.remove(os.path.join(self.tmp, 'calls.log'))
+        self._log_calls('gnome-extensions')
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self._enables()), 1)
+        self.assertFalse(os.path.exists(pending))
 
     def test_enables_through_gsettings_without_the_shell(self):
+        shutil.rmtree(self.dest)
         self._log_calls('gnome-extensions', exit_code=1)
-        self._stub('gsettings', textwrap.dedent(f'''\
-            echo "gsettings $*" >> "{self.tmp}/calls.log"
-            [ "$1" = get ] && echo "['praya@blankonlinux.id']"
-            exit 0
-            '''))
-        result = self._run()
+        self._gsettings_list("['praya@blankonlinux.id']")
+        result = self._run(DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("gsettings set org.gnome.shell enabled-extensions "
                       "['praya@blankonlinux.id', 'kancil@blankonlinux.id']",
+                      self._calls())
+
+    def test_gsettings_fallback_takes_kancil_out_of_disabled(self):
+        shutil.rmtree(self.dest)
+        self._log_calls('gnome-extensions', exit_code=1)
+        self._stub('gsettings', textwrap.dedent(f'''\
+            echo "gsettings $*" >> "{self.tmp}/calls.log"
+            [ "$1 $3" = "get enabled-extensions" ] && echo "['praya@blankonlinux.id']"
+            [ "$1 $3" = "get disabled-extensions" ] && echo "['a@x', 'kancil@blankonlinux.id', 'b@x']"
+            exit 0
+            '''))
+        result = self._run(DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("gsettings set org.gnome.shell disabled-extensions ['a@x', 'b@x']",
                       self._calls())
 
     def test_gsettings_empty_list_and_already_enabled(self):
@@ -260,14 +326,9 @@ class UpdateUserTest(unittest.TestCase):
             log = os.path.join(self.tmp, 'calls.log')
             if os.path.exists(log):
                 os.remove(log)
-            self._stub('gsettings', textwrap.dedent(f'''\
-                echo "gsettings $*" >> "{log}"
-                [ "$1" = get ] && echo "{current}"
-                exit 0
-                '''))
-            os.remove(os.path.join(self.dest, '.installed-version')) \
-                if os.path.exists(os.path.join(self.dest, '.installed-version')) else None
-            result = self._run()
+            self._gsettings_list(current)
+            shutil.rmtree(self.dest, ignore_errors=True)
+            result = self._run(DBUS_SESSION_BUS_ADDRESS='unix:path=/nonexistent')
             self.assertEqual(result.returncode, 0, result.stderr)
             sets = [c for c in self._calls() if c.startswith('gsettings set')]
             if expected:

@@ -17,8 +17,6 @@ Depends: gnome-shell (>= 50~),
          gir1.2-gtk-4.0,
          gir1.2-adw-1,
          ${misc:Depends}
-Conflicts: praya-gnome-shell-extension,
-           praya-gnome-shell-extension-generic
 Description: Kancil, the BlankOn desktop for children
  A GNOME Shell extension, built on the Praya desktop, for children's
  computers. Each child account follows the parental controls set in

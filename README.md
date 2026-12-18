@@ -14,7 +14,9 @@ them.
 - **Kancil Control Center**: the parents' settings and usage dashboard,
   opened inside the child's session and protected by a parent PIN.
 
-Kancil replaces Praya on a child's computer; the two packages conflict.
+Kancil and Praya can both be installed, but only one of them is on at a
+time: turning one on (in Extensions, or with `gnome-extensions enable`)
+turns the other off.
 
 Try the whole stack from a checkout of this repository next to
 `kancil-service`, without installing anything:
