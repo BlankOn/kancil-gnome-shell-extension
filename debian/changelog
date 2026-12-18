@@ -1,3 +1,11 @@
+kancil-gnome-shell-extension (0.1.3-1) sinambung; urgency=medium
+
+  * Kancil Control Center: write errors and crashes (with a stack trace)
+    to ~/.local/state/kancil/control-center.log, since it runs without a
+    terminal.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Fri, 18 Dec 2026 21:28:19 +0700
+
 kancil-gnome-shell-extension (0.1.2-1) sinambung; urgency=medium
 
   * Kancil Control Center: each mode keeps its own apps, screen time,

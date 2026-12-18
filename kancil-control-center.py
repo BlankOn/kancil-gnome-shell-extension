@@ -16,6 +16,7 @@ SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import datetime
+import faulthandler
 import gettext
 import json
 import locale
@@ -23,6 +24,7 @@ import math
 import os
 import re
 import sys
+import traceback
 
 import gi
 gi.require_version('Gtk', '4.0')
@@ -1025,7 +1027,45 @@ class ControlCenterApp(Adw.Application):
         win.present()
 
 
+# Crashes and errors go to this file as well as to the terminal: started
+# from the desktop, the Control Center has no terminal to show them in.
+LOG_PATH = os.path.join(GLib.get_user_state_dir(), 'kancil', 'control-center.log')
+LOG_MAX_BYTES = 256 * 1024
+
+
+def _open_log():
+    try:
+        os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > LOG_MAX_BYTES:
+            os.replace(LOG_PATH, LOG_PATH + '.old')
+        log = open(LOG_PATH, 'a', buffering=1, encoding='utf-8')
+    except OSError:
+        return None
+    log.write(f'--- {datetime.datetime.now().isoformat(timespec="seconds")} '
+              f'kancil-control-center, GTK {Gtk.get_major_version()}.'
+              f'{Gtk.get_minor_version()}.{Gtk.get_micro_version()}, libadwaita '
+              f'{Adw.get_major_version()}.{Adw.get_minor_version()}.'
+              f'{Adw.get_micro_version()}, GSK_RENDERER='
+              f'{os.environ.get("GSK_RENDERER", "")}\n')
+    return log
+
+
+def _log_errors(log):
+    """Record Python errors (also those in GTK callbacks, which do not stop
+    the app) and fatal crashes (segmentation faults and the like)."""
+    faulthandler.enable(file=log, all_threads=True)
+    default_hook = sys.excepthook
+
+    def hook(kind, value, tb):
+        log.write(''.join(traceback.format_exception(kind, value, tb)))
+        default_hook(kind, value, tb)
+    sys.excepthook = hook
+
+
 def main():
+    log = _open_log()
+    if log:
+        _log_errors(log)
     page = None
     for arg in sys.argv[1:]:
         if arg.startswith('--page='):
