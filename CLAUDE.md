@@ -121,11 +121,11 @@ Kancil is the BlankOn desktop for children. The mode of each child account (`pre
 (`id.blankonlinux.Kancil` on the system bus, repository `kancil-service`),
 which also enforces them. The extension only shapes the interface:
 
-- **`kancilMode.js`**: pure helpers (status parsing, time bar, tile colours),
+- **`kancilMode.js`**: pure helpers (status parsing, time left, tile colours),
   tested by `kancilMode.test.js`.
 - **`kancilClient.js`**: reads `GetStatus` and follows kancild's signals.
 - **`preschool.js`**: preschool mode. Bigger top bar with the BlankOn logo,
-  app name and big close button, sun-to-moon time bar and volume; the Kancil
+  app name and big close button, time left, brightness and volume; the Kancil
   panel becomes an almost full-screen home of big tiles, opened from the
   logo (never by itself, not even at start); windows stay maximized and only
   one app is on screen at a time; others wait behind it as they were (up to

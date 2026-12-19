@@ -31,7 +31,7 @@ const BUS_NAME = 'id.blankonlinux.Kancil';
 const OBJECT_PATH = '/id/blankonlinux/Kancil';
 const INTERFACE = 'id.blankonlinux.Kancil1';
 const CALL_TIMEOUT_MS = 30000;
-// Re-read the status this often while managed, so the time bar keeps moving
+// Re-read the status this often while managed, so the time left keeps moving
 // even between kancild's signals.
 const REFRESH_SECONDS = 30;
 // Activity reports: on every change, and at least this often (kancild drops

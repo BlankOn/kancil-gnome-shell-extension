@@ -5,8 +5,8 @@
  * kancilClient.js) and switched off again when the mode changes.
  *
  *   - Top bar: bigger, with a larger BlankOn logo (opens home), the open
- *     app's name with a big close button, a sun-to-moon time bar and a
- *     volume button. Taskbar, date/time, show desktop and the quick settings
+ *     app's name with a big close button, the time left ("Time left: 3
+ *     min"), and brightness and volume buttons. Taskbar, date/time, show desktop and the quick settings
  *     menu are hidden; only the battery icon stays.
  *   - Home: the Kancil panel as an almost full-screen grid of big tiles for
  *     the apps the parent allowed. It never opens by itself: the logo
@@ -57,13 +57,11 @@ import {
     moveItem,
     orderHomeApps,
     parseHomeOrder,
-    remainingFraction,
     timeLeft,
     scrollThumb,
     slotAt,
     slotPosition,
     tileColors,
-    timeLevel,
 } from './kancilMode.js';
 
 const HOME_MARGIN = 10;
@@ -99,7 +97,6 @@ const DRAG_SCROLL_STEP = 12;
 // A mouse-wheel notch glides this share of a row, over WHEEL_GLIDE_MS.
 const WHEEL_ROW_SHARE = 0.5;
 const WHEEL_GLIDE_MS = 220;
-const TIME_TRACK_WIDTH = 96;
 
 // Marker left while the shortcuts below are turned off, so they are put back
 // even if the shell stopped without disabling the mode cleanly.
@@ -1687,6 +1684,9 @@ export class PreschoolMode {
         let ext = this._ext;
         let indicator = ext._indicator;
         Main.panel.add_style_class_name('kancil-preschool');
+        // The bar and app windows keep the same distance from the screen's
+        // edges (and from each other) as home does.
+        this._setupMargins();
 
         // Always the BlankOn logo, bigger, whatever the start button setting.
         indicator._startButtonBox.destroy_all_children();
@@ -1772,32 +1772,11 @@ export class PreschoolMode {
                 () => this._placeAppBox())],
         ];
 
-        // Right: time as a sun-to-moon bar, then the volume button.
+        // Right: brightness and volume.
         this._rightBox = new St.BoxLayout({
             style_class: 'kancil-preschool-right',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._timeBox = new St.BoxLayout({
-            style_class: 'kancil-preschool-time',
-            visible: false,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._timeBox.add_child(new St.Icon({
-            icon_name: 'weather-clear-symbolic', icon_size: 18,
-            style_class: 'kancil-preschool-sun',
-        }));
-        this._timeTrack = new St.Widget({
-            style_class: 'kancil-preschool-time-track',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        this._timeFill = new St.Widget({style_class: 'kancil-preschool-time-fill'});
-        this._timeTrack.add_child(this._timeFill);
-        this._timeBox.add_child(this._timeTrack);
-        this._timeBox.add_child(new St.Icon({
-            icon_name: 'weather-clear-night-symbolic', icon_size: 16,
-            style_class: 'kancil-preschool-moon',
-        }));
-        this._rightBox.add_child(this._timeBox);
         this._brightness = new PreschoolBrightness();
         this._rightBox.add_child(this._brightness.button);
         this._volume = new PreschoolVolume();
@@ -1837,8 +1816,58 @@ export class PreschoolMode {
         this._appBoxIds = [];
         Main.layoutManager.removeChrome(this._appBox);
         this._appBox.destroy();
+        this._teardownMargins();
         Main.panel.remove_style_class_name('kancil-preschool');
         this._ext._indicator._applyStartButtonConfig();
+    }
+
+    // Maximized app windows fill the work area, so struts (invisible areas
+    // windows keep out of) give them HOME_MARGIN on every side: below the
+    // bar, at the left, right and bottom. The bar's own margin is in the
+    // stylesheet (#panel.kancil-preschool).
+    _setupMargins() {
+        this._margins = [];
+        this._placeMargins();
+        this._marginIds = [
+            [Main.layoutManager, Main.layoutManager.connect('monitors-changed',
+                () => this._placeMargins())],
+            [Main.layoutManager.panelBox, Main.layoutManager.panelBox.connect('notify::height',
+                () => this._placeMargins())],
+        ];
+    }
+
+    _placeMargins() {
+        for (let strut of this._margins) {
+            Main.layoutManager.removeChrome(strut);
+            strut.destroy();
+        }
+        this._margins = [];
+        let monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return;
+        let top = Main.layoutManager.panelBox.height + HOME_MARGIN;
+        for (let [x, y, width, height] of [
+            [monitor.x, monitor.y, monitor.width, top],
+            [monitor.x, monitor.y, HOME_MARGIN, monitor.height],
+            [monitor.x + monitor.width - HOME_MARGIN, monitor.y, HOME_MARGIN, monitor.height],
+            [monitor.x, monitor.y + monitor.height - HOME_MARGIN, monitor.width, HOME_MARGIN],
+        ]) {
+            let strut = new St.Widget({x, y, width, height, reactive: false});
+            // Not reactive: taps pass through to what is under it.
+            Main.layoutManager.addChrome(strut, {affectsStruts: true});
+            this._margins.push(strut);
+        }
+    }
+
+    _teardownMargins() {
+        for (let [actor, id] of this._marginIds ?? [])
+            actor.disconnect(id);
+        this._marginIds = [];
+        for (let strut of this._margins ?? []) {
+            Main.layoutManager.removeChrome(strut);
+            strut.destroy();
+        }
+        this._margins = [];
     }
 
     _updateTime() {
@@ -1854,18 +1883,6 @@ export class PreschoolMode {
                 this._timeLeftLabel.text = _('Time left: %d h %d min')
                     .replace('%d', String(hours)).replace('%d', String(minutes));
         }
-
-        let fraction = remainingFraction(this._status);
-        // Shown with the quick-access icons only: not while an app is open.
-        this._timeBox.visible = fraction !== null && !this._appOnBar;
-        if (fraction === null)
-            return;
-        this._timeFill.set_width(Math.round(TIME_TRACK_WIDTH * fraction));
-        for (let level of ['low', 'very-low'])
-            this._timeFill.remove_style_class_name(level);
-        let level = timeLevel(fraction);
-        if (level !== 'ok')
-            this._timeFill.add_style_class_name(level);
     }
 
     // ---- settings lockdown -------------------------------------------------
@@ -2064,9 +2081,9 @@ export class PreschoolMode {
 
     // Two states for the top bar:
     //   - an app on screen: its icon and name in the middle, the big close
-    //     button on the right, and the quick-access icons and time bar hidden;
-    //   - home open, or no app: the quick-access icons and the time bar, and
-    //     no app title or close button.
+    //     button on the right, and the quick-access icons hidden;
+    //   - home open, or no app: the quick-access icons, and no app title or
+    //     close button.
     _updateTopBar() {
         let showApp = Boolean(this._currentAppForBar) && !this._home.shown;
         this._appOnBar = showApp;

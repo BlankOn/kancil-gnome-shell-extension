@@ -27,10 +27,6 @@ export const TILE_COLORS = [
     ['#F1EFE8', '#444441'],
 ];
 
-// Remaining-time share below which the time bar turns amber, then red.
-export const TIME_LOW_FRACTION = 0.25;
-export const TIME_VERY_LOW_FRACTION = 0.1;
-
 const UNMANAGED = Object.freeze({
     managed: false,
     mode: null,
@@ -153,29 +149,6 @@ export function devOverrideStatus(getenv) {
         appsTimeUp: [],
         appRemaining: {},
     };
-}
-
-/**
- * Share of today's screen time still left, 0..1, for the sun-to-moon bar.
- * null when there is no daily limit (the bar is then hidden).
- */
-export function remainingFraction(status) {
-    if (!status || status.budgetSeconds === null || status.remainingSeconds === null)
-        return null;
-    if (status.budgetSeconds <= 0)
-        return 0;
-    return Math.max(0, Math.min(1, status.remainingSeconds / status.budgetSeconds));
-}
-
-/** 'ok', 'low' or 'very-low', to colour the time bar. */
-export function timeLevel(fraction) {
-    if (fraction === null || fraction === undefined)
-        return 'ok';
-    if (fraction <= TIME_VERY_LOW_FRACTION)
-        return 'very-low';
-    if (fraction <= TIME_LOW_FRACTION)
-        return 'low';
-    return 'ok';
 }
 
 export function tileColors(index) {

@@ -1,3 +1,13 @@
+kancil-gnome-shell-extension (0.1.12-1) sinambung; urgency=medium
+
+  * Preschool top bar: no more sun-to-moon time bar ("Time left" stays).
+  * Preschool: the top bar and maximized apps keep the same 10 px from
+    the screen's edges as home, with a 10 px gap under the bar.
+  * Rest screen and app time-up card: no empty space under the "add time"
+    buttons when there is no message.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 12:04:27 +0700
+
 kancil-gnome-shell-extension (0.1.11-1) sinambung; urgency=medium
 
   * Preschool: closing an app no longer opens home; the app waiting

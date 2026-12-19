@@ -136,6 +136,11 @@ class ParentGrant {
             x_align: Clutter.ActorAlign.CENTER,
         });
         this._message.clutter_text.line_wrap = true;
+        // Takes no room (and adds no gap under the buttons) while empty.
+        this._message.visible = false;
+        this._message.clutter_text.connect('notify::text', () => {
+            this._message.visible = this._message.text !== '';
+        });
         this.actor.add_child(this._message);
         this.refresh();
     }

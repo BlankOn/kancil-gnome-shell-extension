@@ -609,6 +609,9 @@
 #panel.kancil-preschool {
     /* Preschool also sets the display to 150%, so this ends up 66 px. */
     height: 44px;
+    /* The same distance from the screen's edges as home (HOME_MARGIN in
+       preschool.js); the gap below comes from home and the window struts. */
+    margin: 10px 10px 0 10px;
 }
 
 .kancil-preschool-logo {
@@ -653,39 +656,6 @@
     margin-left: 24px;
     font-size: 16px;
     font-weight: bold;
-}
-
-.kancil-preschool-time {
-    spacing: 8px;
-}
-
-.kancil-preschool-sun {
-    color: #EF9F27;
-}
-
-.kancil-preschool-moon {
-    color: #B4B2A9;
-}
-
-.kancil-preschool-time-track {
-    background-color: #5F5E5A;
-    border-radius: 5px;
-    width: 96px;
-    height: 10px;
-}
-
-.kancil-preschool-time-fill {
-    background-color: #97C459;
-    border-radius: 5px;
-    height: 10px;
-}
-
-.kancil-preschool-time-fill.low {
-    background-color: #EF9F27;
-}
-
-.kancil-preschool-time-fill.very-low {
-    background-color: #E24B4A;
 }
 
 .kancil-preschool-icon-button {

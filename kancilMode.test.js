@@ -33,9 +33,7 @@ import {
     slotAt,
     slotPosition,
     parseKancilStatus,
-    remainingFraction,
     tileColors,
-    timeLevel,
 } from './kancilMode.js';
 
 const PRESCHOOL_REPLY = JSON.stringify({
@@ -136,20 +134,6 @@ test('devOverrideStatus reads the environment', () => {
     let noLimit = devOverrideStatus(key => (key === 'KANCIL_MODE' ? 'school' : null));
     assert.equal(noLimit.budgetSeconds, null);
     assert.equal(noLimit.allowedApps, null);
-});
-
-test('remainingFraction and timeLevel', () => {
-    assert.equal(remainingFraction(null), null);
-    assert.equal(remainingFraction({budgetSeconds: null, remainingSeconds: null}), null);
-    assert.equal(remainingFraction({budgetSeconds: 0, remainingSeconds: 0}), 0);
-    assert.equal(remainingFraction({budgetSeconds: 100, remainingSeconds: 50}), 0.5);
-    assert.equal(remainingFraction({budgetSeconds: 100, remainingSeconds: 500}), 1);
-
-    assert.equal(timeLevel(null), 'ok');
-    assert.equal(timeLevel(0.9), 'ok');
-    assert.equal(timeLevel(0.25), 'low');
-    assert.equal(timeLevel(0.1), 'very-low');
-    assert.equal(timeLevel(0), 'very-low');
 });
 
 test('tileColors cycles through the palette', () => {
