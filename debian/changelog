@@ -1,3 +1,11 @@
+kancil-gnome-shell-extension (0.1.15-1) sinambung; urgency=medium
+
+  * Preschool: the growing face can no longer be left on the screen. It
+    only starts on an open home, and ends when the press ends anywhere, is
+    taken away, or home closes, and after 30 seconds at the most.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 13:33:36 +0700
+
 kancil-gnome-shell-extension (0.1.14-1) sinambung; urgency=medium
 
   * Preschool: opening an app puts the others in the background first,

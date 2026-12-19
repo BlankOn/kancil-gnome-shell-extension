@@ -88,9 +88,10 @@ const SCROLLER_WIDTH = 64;
 const SCROLL_STEP_MS = 350;
 // Holding the child's name this long opens the Kancil Control Center.
 // The face grows while held (parent corner): by this many times its size
-// each second, and it would only stop after this long.
+// each second. Held this long, it stops and goes away without opening
+// anything (nobody holds it that long on purpose).
 const AVATAR_GROW_PER_SECOND = 2;
-const AVATAR_GROW_SECONDS = 60;
+const AVATAR_GROW_MAX_MS = 30000;
 // Holding a tile this long picks it up to move it.
 const TILE_HOLD_MS = 500;
 // A mouse press that travels further than this is not a hold.
@@ -412,36 +413,74 @@ class PreschoolHome {
         }
         if (!this._avatarGrow)
             return Clutter.EVENT_PROPAGATE;
+        // The face holds the pointer or finger, so letting go anywhere comes
+        // here (the stage also watches, should that hold be lost).
         if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END) {
-            this._endAvatarGrow();
-            this._onParentHold?.();
+            this._letGoOfAvatar();
             return Clutter.EVENT_STOP;
         }
-        if (type === Clutter.EventType.TOUCH_CANCEL) {
+        if (type === Clutter.EventType.TOUCH_CANCEL)
             this._endAvatarGrow();
-            return Clutter.EVENT_STOP;
-        }
         return Clutter.EVENT_STOP;
     }
 
+    _letGoOfAvatar() {
+        let open = this._shown;
+        this._endAvatarGrow();
+        if (open)
+            this._onParentHold?.();
+    }
+
     // A copy of the face on the top layer, above home and the top bar,
-    // growing without end while held. The face itself keeps the pointer
-    // or finger, so letting go anywhere ends it.
+    // growing while held; letting go opens the Control Center.
+    //
+    // It must never be left behind growing over the screen, so it also ends
+    // when the press ends anywhere (not only on the face), when the face is
+    // no longer on screen (home closed), when the shell takes the pointer or
+    // finger away (another grab), and after AVATAR_GROW_MAX_MS at the most.
     _startAvatarGrow() {
         this._endAvatarGrow();
+        // Only on an open home: not while it slides away or is hidden.
+        if (!this._shown || !this._avatar.mapped)
+            return;
         let [x, y] = this._avatar.get_transformed_position();
         let [width, height] = this._avatar.get_transformed_size();
         let clone = new Clutter.Clone({source: this._avatar, x, y, width, height, reactive: false});
         clone.set_pivot_point(0.5, 0.5);
         Main.layoutManager.addTopChrome(clone);
-        let scale = 1 + AVATAR_GROW_PER_SECOND * AVATAR_GROW_SECONDS;
+        let scale = 1 + AVATAR_GROW_PER_SECOND * AVATAR_GROW_MAX_MS / 1000;
         clone.ease({
             scale_x: scale,
             scale_y: scale,
-            duration: AVATAR_GROW_SECONDS * 1000,
+            duration: AVATAR_GROW_MAX_MS,
             mode: Clutter.AnimationMode.LINEAR,
         });
-        this._avatarGrow = {clone, grab: global.stage.grab(this._avatar)};
+        let grow = {clone, grab: global.stage.grab(this._avatar)};
+        this._avatarGrow = grow;
+
+        grow.releaseId = global.stage.connect('captured-event', (_stage, event) => {
+            let type = event.type();
+            if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END) {
+                this._letGoOfAvatar();
+                return Clutter.EVENT_STOP;
+            }
+            if (type === Clutter.EventType.TOUCH_CANCEL)
+                this._endAvatarGrow();
+            return Clutter.EVENT_PROPAGATE;
+        });
+        grow.mappedId = this._avatar.connect('notify::mapped', () => {
+            if (!this._avatar.mapped)
+                this._endAvatarGrow();
+        });
+        grow.revokedId = grow.grab.connect('notify::revoked', () => {
+            if (grow.grab.revoked)
+                this._endAvatarGrow();
+        });
+        grow.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, AVATAR_GROW_MAX_MS, () => {
+            grow.timeoutId = 0;
+            this._endAvatarGrow();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _endAvatarGrow() {
@@ -449,6 +488,11 @@ class PreschoolHome {
         if (!grow)
             return;
         this._avatarGrow = null;
+        global.stage.disconnect(grow.releaseId);
+        this._avatar.disconnect(grow.mappedId);
+        grow.grab.disconnect(grow.revokedId);
+        if (grow.timeoutId)
+            GLib.source_remove(grow.timeoutId);
         grow.grab.dismiss();
         grow.clone.remove_all_transitions();
         Main.layoutManager.removeChrome(grow.clone);
