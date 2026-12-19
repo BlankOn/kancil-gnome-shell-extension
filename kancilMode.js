@@ -329,3 +329,14 @@ export function scrollThumb(trackLength, adj, minThumb = 48) {
     let fraction = Math.max(0, Math.min(1, (adj.value - adj.lower) / maxValue));
     return {size, offset: Math.round((trackLength - size) * fraction)};
 }
+
+/**
+ * Whether GNOME's screen shield says nobody is using the screen: it has gone
+ * dark (the shield is up after the session went idle) or it is locked. That
+ * time is not screen time.
+ *
+ * @param {{active: boolean, locked: boolean}|null|undefined} shield
+ */
+export function isScreenOff(shield) {
+    return Boolean(shield && (shield.active || shield.locked));
+}

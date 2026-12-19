@@ -23,7 +23,9 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
-import { devOverrideStatus, parseKancilStatus } from './kancilMode.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import { devOverrideStatus, isScreenOff, parseKancilStatus } from './kancilMode.js';
 
 const BUS_NAME = 'id.blankonlinux.Kancil';
 const OBJECT_PATH = '/id/blankonlinux/Kancil';
@@ -213,6 +215,13 @@ export class KancilClient {
         this._focusAppId = this._tracker.connect('notify::focus-app', () => this._report());
         this._idleMonitor = global.backend.get_core_idle_monitor();
         this._armIdleWatch();
+        // The screen gone dark or locked is not screen time either. (logind's
+        // locked hint covers locking; this also covers the screen going dark
+        // without a lock. Suspend and logout stop the count in kancild.)
+        Main.screenShield?.connectObject(
+            'active-changed', () => this._report(),
+            'locked-changed', () => this._report(),
+            this);
         this._heartbeatId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, HEARTBEAT_SECONDS, () => {
             this._report();
             return GLib.SOURCE_CONTINUE;
@@ -246,6 +255,7 @@ export class KancilClient {
                 this[key] = 0;
             }
         }
+        Main.screenShield?.disconnectObject(this);
         if (this._heartbeatId) {
             GLib.source_remove(this._heartbeatId);
             this._heartbeatId = 0;
@@ -256,7 +266,8 @@ export class KancilClient {
         if (!this._reporting)
             return;
         let appId = this._tracker.focus_app?.get_id() ?? '';
-        this.call('ReportActivity', '(sb)', [appId, this._idle])
+        let away = this._idle || isScreenOff(Main.screenShield);
+        this.call('ReportActivity', '(sb)', [away ? '' : appId, away])
             .catch(e => log(`Kancil: ReportActivity failed: ${e.message}`));
     }
 

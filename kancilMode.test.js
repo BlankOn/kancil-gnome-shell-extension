@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    isScreenOff,
     TILE_COLORS,
     devOverrideStatus,
     homeAppIds,
@@ -241,4 +242,12 @@ test('slotPosition and slotAt', () => {
     // Past the last tile: the last slot.
     assert.equal(slotAt(250, 250, grid), 6);
     assert.equal(slotAt(0, 0, {...grid, count: 0}), 0);
+});
+
+test('isScreenOff: dark or locked screen is not screen time', () => {
+    assert.equal(isScreenOff(null), false);
+    assert.equal(isScreenOff(undefined), false);
+    assert.equal(isScreenOff({active: false, locked: false}), false);
+    assert.equal(isScreenOff({active: true, locked: false}), true);
+    assert.equal(isScreenOff({active: false, locked: true}), true);
 });

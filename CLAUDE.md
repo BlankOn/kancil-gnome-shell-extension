@@ -152,7 +152,10 @@ which also enforces them. The extension only shapes the interface:
   it over the same D-Bus API with `GetYoutubeAllowList()` (re-read on
   `PolicyChanged`). kancild does not block YouTube itself.
 - The extension reports the app in front and idle time to kancild
-  (`ReportActivity`) for the per-app history and limits.
+  (`ReportActivity`) for the per-app history and limits. It reports idle
+  while the screen is dark or locked (GNOME's screen shield), so that is not
+  screen time; kancild also stops counting while suspended, logged out,
+  switched away, locked, and while the rest screen is up.
 - **`displayScale.js`**: while preschool is on, the display scale is set to
   150% (or the closest scale the screen mode supports) as a temporary Mutter
   configuration, never saved to `monitors.xml`, and put back afterwards.

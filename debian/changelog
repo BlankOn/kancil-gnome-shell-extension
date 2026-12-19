@@ -1,3 +1,14 @@
+kancil-gnome-shell-extension (0.1.6-1) sinambung; urgency=medium
+
+  * The on-screen keyboard works for the parent PIN on the rest screen and
+    the app time-up card in touchscreen mode: they now sit below the
+    keyboard and let its taps through.
+  * Screen time stops while the screen is dark or locked (reported to
+    kancil-service as idle). Depends on kancil-service 0.2.3, which also
+    stops counting while time is up.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 10:24:54 +0700
+
 kancil-gnome-shell-extension (0.1.5-1) sinambung; urgency=medium
 
   * Kancil Control Center has a "Watch" (Nonton) page: the YouTube

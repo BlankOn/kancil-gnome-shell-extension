@@ -40,6 +40,36 @@ function appIcon(appId, size) {
         : new St.Icon({icon_name: 'application-x-executable-symbolic', icon_size: size});
 }
 
+// Above windows and the panel, but below the on-screen keyboard, so the
+// parent PIN can be typed on a touchscreen.
+function addBelowKeyboard(actor) {
+    Main.layoutManager.addTopChrome(actor);
+    let keyboardBox = Main.layoutManager.keyboardBox;
+    if (keyboardBox?.get_parent() === Main.layoutManager.uiGroup)
+        Main.layoutManager.uiGroup.set_child_below_sibling(actor, keyboardBox);
+}
+
+// Take all input, like GNOME's lock screen: grab the whole UI rather than
+// our actor, so the on-screen keyboard (outside our actor) still gets taps.
+// Our actor covers the screen, so nothing under it can be reached.
+function takeInput() {
+    return Main.pushModal(Main.uiGroup, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
+}
+
+// With the whole UI grabbed, keep the keyboard focus on our actors (or the
+// on-screen keyboard), never on the panel or windows hidden under them.
+// Returns a function that stops watching.
+function keepFocusIn(actors, fallback) {
+    let inside = actor => actor === null ||
+        actors.some(a => a.contains(actor)) ||
+        Main.layoutManager.keyboardBox.contains(actor);
+    let id = global.stage.connect('notify::key-focus', () => {
+        if (!inside(global.stage.key_focus))
+            fallback().grab_key_focus();
+    });
+    return () => global.stage.disconnect(id);
+}
+
 function minutesLabel(minutes) {
     return _('+%d min').replace('%d', String(minutes));
 }
@@ -182,16 +212,19 @@ export class KancilRestScreen {
             });
             if (primary)
                 this._fill(actor, outsideHours);
-            Main.layoutManager.addTopChrome(actor);
+            addBelowKeyboard(actor);
             this._actors.push(actor);
         }
         let main = this._actors[Main.layoutManager.primaryIndex] ?? this._actors[0];
+        main.can_focus = true;
         try {
-            this._grab = Main.pushModal(main, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
+            this._grab = takeInput();
         } catch (e) {
             log(`Kancil: rest screen could not take input: ${e.message}`);
         }
+        main.grab_key_focus();
         this._grant?.focus();
+        this._unwatchFocus = keepFocusIn(this._actors, () => main);
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
             let hours = this._outsideHours;
             this.hide();
@@ -241,6 +274,8 @@ export class KancilRestScreen {
             Main.layoutManager.disconnect(this._monitorsId);
             this._monitorsId = 0;
         }
+        this._unwatchFocus?.();
+        this._unwatchFocus = null;
         if (this._grab) {
             Main.popModal(this._grab);
             this._grab = null;
@@ -323,16 +358,19 @@ export class KancilAppTimeUp {
         card.add_child(this._grant.actor);
         this._actor.add_child(card);
 
-        Main.layoutManager.addTopChrome(this._actor);
+        addBelowKeyboard(this._actor);
         try {
-            this._grab = Main.pushModal(this._actor, {actionMode: Shell.ActionMode.SYSTEM_MODAL});
+            this._grab = takeInput();
         } catch (e) {
             log(`Kancil: app time-up card could not take input: ${e.message}`);
         }
         ok.grab_key_focus();
+        this._unwatchFocus = keepFocusIn([this._actor], () => ok);
     }
 
     hide() {
+        this._unwatchFocus?.();
+        this._unwatchFocus = null;
         if (this._grab) {
             Main.popModal(this._grab);
             this._grab = null;
