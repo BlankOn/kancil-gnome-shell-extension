@@ -987,6 +987,62 @@
     font-size: 1em;
 }
 
+.kancil-pin-scrim {
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.kancil-pin-card {
+    background-color: #26215C;
+    color: #ffffff;
+    border-radius: 28px;
+    padding: 22px 32px;
+    spacing: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.kancil-pin-title {
+    font-size: 1.4em;
+    font-weight: bold;
+}
+
+.kancil-pin-pad {
+    padding: 2px;
+}
+
+.kancil-pin-actions {
+    spacing: 12px;
+}
+
+.kancil-pin-cancel {
+    background-color: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: bold;
+}
+
+.kancil-pin-cancel:hover {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+.kancil-pin-key {
+    width: 52px;
+    height: 38px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 1.25em;
+    font-weight: bold;
+}
+
+.kancil-pin-key:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+.kancil-pin-key:active {
+    background-color: rgba(255, 255, 255, 0.34);
+}
+
 .kancil-pin-entry {
     width: 220px;
     border-radius: 12px;
@@ -1015,6 +1071,8 @@
 .kancil-grant-message {
     color: #F7C1C1;
     font-size: 0.9em;
+    width: 280px;
+    text-align: center;
 }
 
 .kancil-app-time-up-scrim {

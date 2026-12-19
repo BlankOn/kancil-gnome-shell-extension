@@ -372,3 +372,35 @@ export function matchesSearch(name, query) {
     let haystack = fold(name);
     return words.every(word => haystack.includes(word));
 }
+
+/** How many apps preschool keeps open behind the one in front. */
+export const MAX_BACKGROUND_APPS = 10;
+
+/**
+ * @recent (most recently in front first) with @appId moved to the front.
+ */
+export function touchRecent(recent, appId) {
+    if (!appId)
+        return [...recent];
+    return [appId, ...recent.filter(id => id !== appId)];
+}
+
+/**
+ * The apps to close when @frontId comes to the front, so that at most @max
+ * other apps stay open behind it: the ones in front least recently. Apps
+ * never seen in front count as the oldest.
+ *
+ * @param {string[]} running - ids of the apps with windows now
+ * @param {string[]} recent - ids, most recently in front first
+ */
+export function appsToClose(running, recent, frontId, max = MAX_BACKGROUND_APPS) {
+    let background = running.filter(id => id !== frontId);
+    if (background.length <= max)
+        return [];
+    let rank = id => {
+        let index = recent.indexOf(id);
+        return index < 0 ? Infinity : index;
+    };
+    let byRecency = [...background].sort((a, b) => rank(a) - rank(b));
+    return byRecency.slice(max);
+}

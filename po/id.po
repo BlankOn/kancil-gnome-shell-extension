@@ -1119,3 +1119,31 @@ msgstr "Tidur"
 #: preschool.js
 msgid "No apps found"
 msgstr "Aplikasi tidak ditemukan"
+
+#: restScreen.js kancil-control-center.py
+msgid "Delete"
+msgstr "Hapus satu"
+
+#: kancil-control-center.py
+msgid "This computer"
+msgstr "Komputer ini"
+
+#: kancil-control-center.py
+msgid "Wi-Fi and network"
+msgstr "Wi-Fi dan jaringan"
+
+#: kancil-control-center.py
+msgid "Connect to Wi-Fi and change network settings."
+msgstr "Sambungkan ke Wi-Fi dan ubah pengaturan jaringan."
+
+#: kancil-control-center.py
+msgid "Open"
+msgstr "Buka"
+
+#: kancil-control-center.py
+msgid "GNOME Settings could not be opened."
+msgstr "Pengaturan GNOME tidak bisa dibuka."
+
+#: restScreen.js
+msgid "Add %d min"
+msgstr "Tambah %d menit"

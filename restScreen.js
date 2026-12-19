@@ -60,8 +60,9 @@ function takeInput() {
 // on-screen keyboard), never on the panel or windows hidden under them.
 // Returns a function that stops watching.
 function keepFocusIn(actors, fallback) {
+    let list = () => (typeof actors === 'function' ? actors() : actors);
     let inside = actor => actor === null ||
-        actors.some(a => a.contains(actor)) ||
+        list().some(a => a.contains(actor)) ||
         Main.layoutManager.keyboardBox.contains(actor);
     let id = global.stage.connect('notify::key-focus', () => {
         if (!inside(global.stage.key_focus))
@@ -70,12 +71,25 @@ function keepFocusIn(actors, fallback) {
     return () => global.stage.disconnect(id);
 }
 
+// The parent PIN keypad: 1-9, then (empty), 0, delete. Keys: '0'..'9' or
+// 'back'. PINs are at most 64 characters (kancild's limit).
+const PIN_MAX_LENGTH = 64;
+const PIN_PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', null, '0', 'back'];
+
+function pinPadPress(text, key) {
+    if (key === 'back')
+        return text.slice(0, -1);
+    if (/^[0-9]$/.test(key) && text.length < PIN_MAX_LENGTH)
+        return text + key;
+    return text;
+}
+
 function minutesLabel(minutes) {
     return _('+%d min').replace('%d', String(minutes));
 }
 
 // ---------------------------------------------------------------------------
-// "For parents": PIN and a few "add time" buttons
+// "For parents": a few "add time" buttons, and the PIN in a popup
 // ---------------------------------------------------------------------------
 class ParentGrant {
     /**
@@ -86,6 +100,7 @@ class ParentGrant {
     constructor(client, choices, grant) {
         this._client = client;
         this._grant = grant;
+        this._popup = null;
 
         this.actor = new St.BoxLayout({
             style_class: 'kancil-parent-grant',
@@ -98,16 +113,10 @@ class ParentGrant {
             x_align: Clutter.ActorAlign.CENTER,
         }));
 
-        this._entry = new St.Entry({
-            style_class: 'kancil-pin-entry',
-            hint_text: _('Parent PIN'),
-            can_focus: true,
-            x_align: Clutter.ActorAlign.CENTER,
-        });
-        this._entry.clutter_text.set_password_char('●');
-        this.actor.add_child(this._entry);
-
+        // Only the "add time" buttons here; the PIN is asked in a popup
+        // after one is tapped (and not at all when no PIN is set).
         let row = new St.BoxLayout({style_class: 'kancil-grant-row', x_align: Clutter.ActorAlign.CENTER});
+        this._buttons = [];
         for (let minutes of choices) {
             let button = new St.Button({
                 style_class: 'kancil-grant-button',
@@ -116,8 +125,10 @@ class ParentGrant {
                 reactive: true,
                 track_hover: true,
             });
-            connectClickHandler(button, () => this._onGrant(minutes));
+            connectClickHandler(button, (_actor, event) =>
+                this._onGrant(minutes, event?.type() === Clutter.EventType.TOUCH_END));
             row.add_child(button);
+            this._buttons.push(button);
         }
         this.actor.add_child(row);
 
@@ -125,6 +136,7 @@ class ParentGrant {
             style_class: 'kancil-grant-message',
             x_align: Clutter.ActorAlign.CENTER,
         });
+        this._message.clutter_text.line_wrap = true;
         this.actor.add_child(this._message);
         this.refresh();
     }
@@ -132,14 +144,11 @@ class ParentGrant {
     async refresh() {
         this._message.text = '';
         if (!this._client.serviceRunning) {
-            this._entry.visible = false;
             this._message.text = _('The Kancil service is not running.');
             return;
         }
         try {
             let state = await this._client.getAuthState();
-            this._pinSet = state.pin_set;
-            this._entry.visible = state.pin_set && !state.unlocked;
             if (!state.pin_set)
                 this._message.text = _('Set a parent PIN in Kancil Control Center so only parents can add time.');
         } catch (e) {
@@ -148,34 +157,193 @@ class ParentGrant {
     }
 
     focus() {
-        if (this._entry.visible)
-            this._entry.grab_key_focus();
+        this._buttons[0]?.grab_key_focus();
     }
 
-    async _onGrant(minutes) {
+    // The popup, while open: kept in the focus guard of the view.
+    get popupActor() {
+        return this._popup?.actor ?? null;
+    }
+
+    get popupFocus() {
+        return this._popup?.focus ?? null;
+    }
+
+    async _onGrant(minutes, byTouch = false) {
         this._message.text = '';
         try {
             let state = await this._client.getAuthState();
             if (state.pin_set && !state.unlocked) {
-                let pin = this._entry.get_text();
-                if (!pin) {
-                    this._message.text = _('Enter the parent PIN first.');
-                    this._entry.grab_key_focus();
-                    return;
-                }
-                if (!await this._client.unlock(pin)) {
-                    this._entry.set_text('');
-                    this._message.text = _('Wrong PIN.');
-                    return;
-                }
+                this._openPinPopup(minutes, byTouch);
+                return;
             }
             await this._grant(minutes);
-            this._entry.set_text('');
             this._client.refresh();
         } catch (e) {
             // kancild's messages are already readable ("try again in 8 seconds").
             this._message.text = e.message;
         }
+    }
+
+    _openPinPopup(minutes, byTouch) {
+        this.closePopup();
+        let monitor = Main.layoutManager.primaryMonitor;
+        let scrim = new St.Widget({
+            style_class: 'kancil-pin-scrim',
+            reactive: true,
+            layout_manager: new Clutter.BinLayout(),
+            x: monitor.x,
+            y: monitor.y,
+            width: monitor.width,
+            height: monitor.height,
+        });
+        let card = new St.BoxLayout({
+            style_class: 'kancil-pin-card',
+            orientation: Clutter.Orientation.VERTICAL,
+            can_focus: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        scrim.add_child(card);
+        card.add_child(new St.Label({
+            text: _('Parent PIN'),
+            style_class: 'kancil-pin-title',
+            x_align: Clutter.ActorAlign.CENTER,
+        }));
+
+        let entry = new St.Entry({
+            style_class: 'kancil-pin-entry',
+            hint_text: _('Parent PIN'),
+            can_focus: true,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        entry.clutter_text.set_password_char('●');
+        card.add_child(entry);
+        // A number pad, so the PIN can be entered by touch or mouse; the
+        // keyboard still works (PINs may have letters).
+        card.add_child(this._makePad(entry));
+
+        let message = new St.Label({
+            style_class: 'kancil-grant-message',
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        message.clutter_text.line_wrap = true;
+        card.add_child(message);
+
+        let actions = new St.BoxLayout({style_class: 'kancil-pin-actions', x_align: Clutter.ActorAlign.CENTER});
+        let cancel = new St.Button({
+            style_class: 'kancil-pin-cancel',
+            label: _('Cancel'),
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+        });
+        connectClickHandler(cancel, () => this.closePopup());
+        let confirm = new St.Button({
+            style_class: 'kancil-grant-button kancil-pin-confirm',
+            label: _('Add %d min').replace('%d', String(minutes)),
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+        });
+        let popup = {actor: scrim, entry, message, busy: false, focus: byTouch ? card : entry};
+        let submit = () => this._confirmPin(popup, minutes);
+        connectClickHandler(confirm, submit);
+        entry.clutter_text.connect('activate', submit);
+        actions.add_child(cancel);
+        actions.add_child(confirm);
+        card.add_child(actions);
+
+        this._popup = popup;
+        // Above the rest screen or the card, below the on-screen keyboard.
+        addBelowKeyboard(scrim);
+        // After a tap on a touchscreen, focusing the PIN entry would bring
+        // up the on-screen keyboard over the popup (and its "Add" button);
+        // the number pad is there instead. Tapping the entry still brings
+        // up the keyboard, for PINs with letters.
+        if (byTouch)
+            card.grab_key_focus();
+        else
+            entry.grab_key_focus();
+    }
+
+    async _confirmPin(popup, minutes) {
+        if (popup.busy || this._popup !== popup)
+            return;
+        let pin = popup.entry.get_text();
+        if (!pin) {
+            popup.message.text = _('Enter the parent PIN first.');
+            popup.entry.grab_key_focus();
+            return;
+        }
+        popup.busy = true;
+        popup.message.text = '';
+        try {
+            if (!await this._client.unlock(pin)) {
+                popup.entry.set_text('');
+                popup.message.text = _('Wrong PIN.');
+                return;
+            }
+            this.closePopup();
+            await this._grant(minutes);
+            this._client.refresh();
+        } catch (e) {
+            // kancild's messages are already readable ("try again in 8 seconds").
+            if (this._popup === popup)
+                popup.message.text = e.message;
+            else
+                this._message.text = e.message;
+        } finally {
+            popup.busy = false;
+        }
+    }
+
+    _makePad(entry) {
+        let grid = new Clutter.GridLayout({orientation: Clutter.Orientation.HORIZONTAL});
+        let pad = new St.Widget({
+            style_class: 'kancil-pin-pad',
+            layout_manager: grid,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        grid.set_row_spacing(6);
+        grid.set_column_spacing(8);
+        PIN_PAD_KEYS.forEach((key, index) => {
+            if (key === null)
+                return;
+            let button = new St.Button({
+                style_class: 'kancil-pin-key',
+                // Not focusable: the PIN entry keeps the focus (and the
+                // keyboard, for PINs with letters).
+                can_focus: false,
+                reactive: true,
+                track_hover: true,
+            });
+            if (key === 'back') {
+                button.child = new St.Icon({icon_name: 'edit-clear-symbolic', icon_size: 20});
+                button.accessible_name = _('Delete');
+            } else {
+                button.label = key;
+            }
+            connectClickHandler(button, () => {
+                entry.set_text(pinPadPress(entry.get_text(), key));
+                entry.clutter_text.set_cursor_position(-1);
+            });
+            grid.attach(button, index % 3, Math.floor(index / 3), 1, 1);
+        });
+        return pad;
+    }
+
+    closePopup() {
+        if (!this._popup)
+            return;
+        let {actor} = this._popup;
+        this._popup = null;
+        Main.layoutManager.removeChrome(actor);
+        actor.destroy();
+    }
+
+    destroy() {
+        this.closePopup();
     }
 }
 
@@ -224,7 +392,9 @@ export class KancilRestScreen {
         }
         main.grab_key_focus();
         this._grant?.focus();
-        this._unwatchFocus = keepFocusIn(this._actors, () => main);
+        this._unwatchFocus = keepFocusIn(
+            () => [...this._actors, this._grant?.popupActor].filter(Boolean),
+            () => this._grant?.popupFocus ?? main);
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
             let hours = this._outsideHours;
             this.hide();
@@ -280,6 +450,7 @@ export class KancilRestScreen {
             Main.popModal(this._grab);
             this._grab = null;
         }
+        this._grant?.destroy();
         for (let actor of this._actors) {
             Main.layoutManager.removeChrome(actor);
             actor.destroy();
@@ -365,7 +536,9 @@ export class KancilAppTimeUp {
             log(`Kancil: app time-up card could not take input: ${e.message}`);
         }
         ok.grab_key_focus();
-        this._unwatchFocus = keepFocusIn([this._actor], () => ok);
+        this._unwatchFocus = keepFocusIn(
+            () => [this._actor, this._grant?.popupActor].filter(Boolean),
+            () => this._grant?.popupFocus ?? ok);
     }
 
     hide() {
@@ -375,6 +548,7 @@ export class KancilAppTimeUp {
             Main.popModal(this._grab);
             this._grab = null;
         }
+        this._grant?.destroy();
         if (this._actor) {
             Main.layoutManager.removeChrome(this._actor);
             this._actor.destroy();

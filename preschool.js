@@ -16,7 +16,9 @@
  *     Tiles are in alphabetical order until the child moves them: holding a
  *     tile picks it up, like on a phone, and the order is kept in
  *     ~/.config/kancil/home-order.json.
- *   - Windows: always maximized, never minimized, one app at a time.
+ *   - Windows: always maximized, never minimized, one app on screen at a
+ *     time. Others wait behind it as they were; up to 10, then the one
+ *     used longest ago is closed.
  *     Shortcuts that move, minimize or resize windows, switch apps or open
  *     the overview are turned off while the mode is active.
  *
@@ -46,6 +48,8 @@ import {
     homeAppIds,
     homeColumns,
     matchesSearch,
+    appsToClose,
+    touchRecent,
     mergeHomeOrder,
     moveItem,
     orderHomeApps,
@@ -60,6 +64,8 @@ import {
 } from './kancilMode.js';
 
 const HOME_MARGIN = 10;
+// Background and text of a tile whose app's time is up today.
+const TIME_UP_TILE_COLORS = ['#B4B2A9', '#444441'];
 // The brightness slider never goes below this: a dark screen would hide it.
 const MIN_BRIGHTNESS = 0.1;
 // Home is much wider than the regular Kancil panel (indicator.js), so it
@@ -909,7 +915,9 @@ class PreschoolHome {
     }
 
     _createTile(id, app, info, colorIndex, width, height, iconSize) {
-        let [bg, fg] = tileColors(colorIndex);
+        // Grey when its time is up today: it cannot be opened until tomorrow.
+        let timeUp = this._timeUp.has(id);
+        let [bg, fg] = timeUp ? TIME_UP_TILE_COLORS : tileColors(colorIndex);
         let tile = new St.Button({
             style_class: 'kancil-preschool-tile',
             style: `background-color: ${bg}; color: ${fg};` +
@@ -928,6 +936,8 @@ class PreschoolHome {
             ? app.create_icon_texture(iconSize)
             : new St.Icon({gicon: info.get_icon(), icon_size: iconSize});
         icon.x_align = Clutter.ActorAlign.CENTER;
+        if (timeUp)
+            icon.add_effect(new Clutter.DesaturateEffect({factor: 1.0}));
         box.add_child(icon);
         let label = new St.Label({
             text: app ? app.get_name() : info.get_name(),
@@ -950,13 +960,13 @@ class PreschoolHome {
         tile._appId = id;
         if (id === this._currentAppId)
             tile.add_style_class_name('current');
-        if (this._timeUp.has(id)) {
+        if (timeUp) {
             tile.add_style_class_name('time-up');
-            tile.opacity = 150;
             let badge = new St.Icon({
                 icon_name: 'weather-clear-night-symbolic',
                 icon_size: 28,
                 style_class: 'kancil-preschool-tile-badge',
+                style: `color: ${fg};`,
                 x_align: Clutter.ActorAlign.END,
                 y_align: Clutter.ActorAlign.START,
                 x_expand: true,
@@ -1457,6 +1467,7 @@ export class PreschoolMode {
         }
         this._active = true;
         this._keptHidden = [];
+        this._recentApps = [];
         this._windowSignals = new Map();
         this._tracker = Shell.WindowTracker.get_default();
 
@@ -1985,6 +1996,9 @@ export class PreschoolMode {
     _sync() {
         this._syncButtonLayout();
         let app = this._currentApp();
+        // Most recently in front first, for closing the oldest (_launch).
+        if (app)
+            this._recentApps = touchRecent(this._recentApps, app.get_id());
         // Home never opens by itself, not even at start: children find the
         // logo on their own. Closing an app leaves the desktop showing.
 
@@ -2137,12 +2151,16 @@ export class PreschoolMode {
             return;
         }
 
-        // One app at a time: close the running app(s) first. They may still
-        // ask to save; that dialog stays on top of the new app.
-        for (let app of appSystem.get_running()) {
-            if (app !== target && app.get_windows().some(w => this._isAppWindow(w)))
-                this._closeApp(app);
-        }
+        // One app on screen at a time, but the others are not closed: they
+        // wait behind it (windows are always maximized) and come back as
+        // they were. To save memory, only the 10 most recently used stay;
+        // older ones are closed, and may still ask to save their work.
+        let running = appSystem.get_running()
+            .filter(app => app.get_windows().some(w => this._isAppWindow(w)));
+        let byId = new Map(running.map(app => [app.get_id(), app]));
+        for (let id of appsToClose([...byId.keys()], this._recentApps, appId))
+            this._closeApp(byId.get(id));
+        this._recentApps = touchRecent(this._recentApps, appId);
 
         this._hideHome(false);
         let info = target ? target.get_app_info() : GioUnix.DesktopAppInfo.new(appId);
@@ -2160,6 +2178,12 @@ export class PreschoolMode {
         let app = this._currentApp();
         if (app) {
             this._closeApp(app);
+            this._recentApps = this._recentApps.filter(id => id !== app.get_id());
+            // Apps waiting behind it would show up next; open home instead,
+            // so closing an app feels like going back to the start.
+            let others = this._appWindows().some(w => this._tracker.get_window_app(w) !== app);
+            if (others)
+                this._showHome();
             return;
         }
         let window = global.display.focus_window;

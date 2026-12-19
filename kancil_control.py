@@ -7,6 +7,7 @@ DBUS.md in kancil-service).
 
 import copy
 import datetime
+import os
 import re
 import urllib.parse
 
@@ -137,6 +138,21 @@ def parse_hhmm(text):
 
 def hhmm(hours, minutes):
     return f'{int(hours):02d}:{int(minutes):02d}'
+
+
+MAX_PIN_LENGTH = 64
+# The on-screen PIN keypad: 1-9, then an empty cell, 0 and delete.
+PIN_PAD_KEYS = ('1', '2', '3', '4', '5', '6', '7', '8', '9', None, '0', 'back')
+
+
+def pin_pad_press(text, key):
+    """@text after pressing @key on the PIN keypad ('0'..'9' or 'back')."""
+    text = text or ''
+    if key == 'back':
+        return text[:-1]
+    if isinstance(key, str) and len(key) == 1 and key.isdigit() and len(text) < MAX_PIN_LENGTH:
+        return text + key
+    return text
 
 
 def check_pin(pin, repeat):
@@ -283,3 +299,17 @@ def remove_youtube(policy, entry):
     policy['youtube'] = [item for item in policy.get('youtube', [])
                          if youtube_key(item) != youtube_key(entry)]
     return policy
+
+
+def network_panel(net_dir='/sys/class/net'):
+    """The GNOME Settings panel for networks: "wifi" when the computer has a
+    Wi-Fi device, else "network" (cable, VPN, proxy)."""
+    try:
+        names = os.listdir(net_dir)
+    except OSError:
+        return 'network'
+    for name in names:
+        if os.path.isdir(os.path.join(net_dir, name, 'wireless')) or \
+                os.path.exists(os.path.join(net_dir, name, 'phy80211')):
+            return 'wifi'
+    return 'network'

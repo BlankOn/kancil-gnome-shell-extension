@@ -1,3 +1,18 @@
+kancil-gnome-shell-extension (0.1.10-1) sinambung; urgency=medium
+
+  * Every parent PIN field has an on-screen number pad, for touch or
+    mouse. On the rest screen and the app time-up card only the
+    "+N min" buttons show; the PIN and number pad open in a popup when
+    one is tapped (or the time is added straight away without a PIN).
+  * Control Center: a "Wi-Fi and network" row opens GNOME Settings.
+    Depends on kancil-service 0.2.5, which lets it run.
+  * Preschool: opening an app no longer closes the others; up to 10 wait
+    behind it as they were, and the one used longest ago is closed. The
+    big close button opens home when apps are still waiting.
+  * Preschool home: tiles of apps whose time is up are grey.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 11:11:00 +0700
+
 kancil-gnome-shell-extension (0.1.9-1) sinambung; urgency=medium
 
   * Preschool home: a search box after the greeting filters the tiles.

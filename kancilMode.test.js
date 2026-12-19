@@ -10,6 +10,9 @@ import assert from 'node:assert/strict';
 
 import {
     isScreenOff,
+    appsToClose,
+    touchRecent,
+    MAX_BACKGROUND_APPS,
     matchesSearch,
     timeLeft,
     TILE_COLORS,
@@ -289,4 +292,22 @@ test('matchesSearch: case, accents and words', () => {
     assert.equal(matchesSearch('Jam', '   '), true);
     assert.equal(matchesSearch('Jam', ''), true);
     assert.equal(matchesSearch(null, 'a'), false);
+});
+
+test('touchRecent moves an app to the front', () => {
+    assert.deepEqual(touchRecent([], 'a'), ['a']);
+    assert.deepEqual(touchRecent(['a', 'b', 'c'], 'c'), ['c', 'a', 'b']);
+    assert.deepEqual(touchRecent(['a', 'b'], null), ['a', 'b']);
+});
+
+test('appsToClose keeps the 10 most recent apps behind the front one', () => {
+    let ids = Array.from({length: 12}, (_, i) => `app${i}`);
+    // app0 was in front most recently, app11 longest ago.
+    assert.deepEqual(appsToClose(ids.slice(0, 11), ids, 'app0'), []);
+    assert.deepEqual(appsToClose(ids, ids, 'new'), ['app10', 'app11']);
+    assert.deepEqual(appsToClose(ids, ids, 'app0'), ['app11']);
+    // Never in front (opened some other way): closed first.
+    assert.deepEqual(appsToClose([...ids.slice(0, 10), 'stray'], ids, 'new'), ['stray']);
+    assert.equal(MAX_BACKGROUND_APPS, 10);
+    assert.deepEqual(appsToClose(['a', 'b', 'c'], ['a', 'b', 'c'], 'x', 2), ['c']);
 });

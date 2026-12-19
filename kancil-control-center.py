@@ -737,6 +737,50 @@ class Dashboard(Gtk.ScrolledWindow):
 # ---------------------------------------------------------------------------
 # The window
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# PIN keypad
+# ---------------------------------------------------------------------------
+class PinPad(Gtk.Grid):
+    """Number buttons for PIN fields, to enter a PIN by touch or mouse.
+
+    Types into whichever of @editables last had the focus (the first one
+    until then). The keyboard keeps working, for PINs with letters.
+    """
+
+    def __init__(self, editables):
+        super().__init__(row_spacing=8, column_spacing=8, halign=Gtk.Align.CENTER,
+                         margin_top=6, margin_bottom=6)
+        self._editables = list(editables)
+        self._target = self._editables[0]
+        for editable in self._editables:
+            focus = Gtk.EventControllerFocus()
+            focus.connect('enter', lambda _c, e=editable: self._set_target(e))
+            editable.add_controller(focus)
+        for index, key in enumerate(kc.PIN_PAD_KEYS):
+            if key is None:
+                continue
+            if key == 'back':
+                button = Gtk.Button(icon_name='edit-clear-symbolic',
+                                    tooltip_text=_('Delete'))
+                button.update_property([Gtk.AccessibleProperty.LABEL], [_('Delete')])
+            else:
+                button = Gtk.Button(label=key)
+                button.add_css_class('title-3')
+            # The PIN field keeps the focus (and so the keyboard).
+            button.set_focus_on_click(False)
+            button.set_size_request(72, 48)
+            button.connect('clicked', lambda _b, k=key: self._press(k))
+            self.attach(button, index % 3, index // 3, 1, 1)
+
+    def _set_target(self, editable):
+        self._target = editable
+
+    def _press(self, key):
+        editable = self._target
+        editable.set_text(kc.pin_pad_press(editable.get_text(), key))
+        editable.set_position(-1)
+
+
 class ControlCenterWindow(Adw.ApplicationWindow):
     def __init__(self, app, start_page=None):
         super().__init__(application=app, title=_('Kancil Control Center'),
@@ -842,6 +886,7 @@ class ControlCenterWindow(Adw.ApplicationWindow):
             self._pin_error = Gtk.Label()
             self._pin_error.add_css_class('error')
             box.append(self._pin_entry)
+            box.append(PinPad([self._pin_entry]))
             box.append(button)
             box.append(self._pin_error)
             page.set_child(box)
@@ -919,6 +964,9 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         self._new_pin_again = Adw.PasswordEntryRow(title=_('Repeat the PIN'))
         group.add(self._new_pin)
         group.add(self._new_pin_again)
+        pin_page.add(group)
+        group = Adw.PreferencesGroup()
+        group.add(PinPad([self._new_pin, self._new_pin_again]))
         pin_page.add(group)
         self._setup_error = Gtk.Label(wrap=True)
         self._setup_error.add_css_class('error')
@@ -1075,17 +1123,34 @@ class ControlCenterWindow(Adw.ApplicationWindow):
 
     def _build_security(self):
         page = Adw.PreferencesPage()
+
+        # Wi-Fi and other networks: GNOME's own Settings, which kancild
+        # lets run (and does not count) like the Control Center itself. The
+        # Wi-Fi menu of the top bar stays hidden in preschool mode.
+        group = Adw.PreferencesGroup(title=_('This computer'))
+        row = Adw.ActionRow(title=_('Wi-Fi and network'),
+                            subtitle=_('Connect to Wi-Fi and change network settings.'))
+        row.add_prefix(Gtk.Image(icon_name='network-wireless-symbolic'))
+        button = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER)
+        button.connect('clicked', lambda _b: self._open_network())
+        row.add_suffix(button)
+        row.set_activatable_widget(button)
+        group.add(row)
+        page.add(group)
+
         group = Adw.PreferencesGroup(title=_('Change the parent PIN'))
         self._change_pin = Adw.PasswordEntryRow(title=_('New PIN'))
         self._change_pin_again = Adw.PasswordEntryRow(title=_('Repeat the PIN'))
         group.add(self._change_pin)
         group.add(self._change_pin_again)
-        row = Adw.ActionRow()
-        button = Gtk.Button(label=_('Change PIN'), valign=Gtk.Align.CENTER)
+        page.add(group)
+        group = Adw.PreferencesGroup()
+        group.add(PinPad([self._change_pin, self._change_pin_again]))
+        button = Gtk.Button(label=_('Change PIN'), halign=Gtk.Align.CENTER, margin_top=6)
+        button.add_css_class('pill')
         button.add_css_class('suggested-action')
         button.connect('clicked', lambda _b: self._change_pin_clicked())
-        row.add_suffix(button)
-        group.add(row)
+        group.add(button)
         page.add(group)
 
         group = Adw.PreferencesGroup(
@@ -1138,6 +1203,15 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         self._watch.set_visible_child_name('list' if available else 'unavailable')
         if available:
             self._youtube_editor.refresh()
+
+    def _open_network(self):
+        try:
+            Gio.Subprocess.new(['gnome-control-center', kc.network_panel()],
+                               Gio.SubprocessFlags.NONE)
+        except GLib.Error as e:
+            print(f'kancil-control-center: cannot open GNOME Settings: {e.message}',
+                  file=sys.stderr)
+            self.toast(_('GNOME Settings could not be opened.'))
 
     def _change_pin_clicked(self):
         pin = self._change_pin.get_text()

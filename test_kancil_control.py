@@ -1,6 +1,8 @@
 """Unit tests for kancil_control.py (the Control Center's pure helpers)."""
 
 import datetime
+import os
+import tempfile
 import unittest
 
 import kancil_control as kc
@@ -149,6 +151,34 @@ class YoutubeTest(unittest.TestCase):
         self.assertEqual([e['kind'] for e in gone['youtube']], ['video'])
         # Switching mode keeps the list: it is shared by both modes.
         self.assertEqual(kc.set_mode(p, 'preschool')['youtube'], p['youtube'])
+
+
+class PinPadTest(unittest.TestCase):
+    def test_press(self):
+        self.assertEqual(kc.pin_pad_press('', '1'), '1')
+        self.assertEqual(kc.pin_pad_press('12', '0'), '120')
+        self.assertEqual(kc.pin_pad_press('ab', 'back'), 'a')
+        self.assertEqual(kc.pin_pad_press('', 'back'), '')
+        self.assertEqual(kc.pin_pad_press(None, '7'), '7')
+        self.assertEqual(kc.pin_pad_press('1', None), '1')
+        self.assertEqual(kc.pin_pad_press('1', 'x'), '1')
+        self.assertEqual(kc.pin_pad_press('9' * 64, '1'), '9' * 64)
+
+    def test_keys(self):
+        self.assertEqual(len(kc.PIN_PAD_KEYS), 12)
+        self.assertEqual([k for k in kc.PIN_PAD_KEYS if k and k != 'back'],
+                         list('1234567890'))
+
+
+class NetworkPanelTest(unittest.TestCase):
+    def test_wifi_or_network(self):
+        with tempfile.TemporaryDirectory() as net:
+            os.makedirs(os.path.join(net, 'lo'))
+            os.makedirs(os.path.join(net, 'enp3s0'))
+            self.assertEqual(kc.network_panel(net), 'network')
+            os.makedirs(os.path.join(net, 'wlp2s0', 'wireless'))
+            self.assertEqual(kc.network_panel(net), 'wifi')
+        self.assertEqual(kc.network_panel('/nonexistent/kancil'), 'network')
 
 
 class SmallHelpersTest(unittest.TestCase):
