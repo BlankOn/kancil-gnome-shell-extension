@@ -128,11 +128,11 @@ which also enforces them. The extension only shapes the interface:
   app name and big close button, time left, brightness and volume; the Kancil
   panel becomes an almost full-screen home of big tiles, opened from the
   logo (never by itself, not even at start); windows stay maximized and only
-  one app is on screen at a time; others wait behind it as they were (up to
-  10, `MAX_BACKGROUND_APPS`; the one used longest ago is closed). The big close
-  button only puts an app in the background (minimized; it comes back from
-  home), except the Kancil Control Center, which really closes. Closing never
-  opens home: the app waiting behind it, if any, shows.
+  one app is on screen at a time: opening one puts the others in the
+  background (minimized, as they were; up to 10, `MAX_BACKGROUND_APPS`, then
+  the one used longest ago is closed), and the big close button does too,
+  except for the Kancil Control Center, which really closes. Closing never
+  opens home; the desktop shows.
   A search box after the greeting filters the tiles by name (`matchesSearch`;
   home takes the keyboard while it is in use, and moving tiles is off while
   searching). Children reorder the tiles by holding one (saved in

@@ -16,10 +16,11 @@
  *     Tiles are in alphabetical order until the child moves them: holding a
  *     tile picks it up, like on a phone, and the order is kept in
  *     ~/.config/kancil/home-order.json.
- *   - Windows: always maximized, never minimized, one app on screen at a
- *     time. Others wait in the background as they were (the close button
- *     puts an app there; only the Control Center really closes); up to 10,
- *     then the one used longest ago is closed.
+ *   - Windows: always maximized, one app at a time. Opening an app puts
+ *     the others in the background (minimized, as they were), and so does
+ *     the close button (only the Control Center really closes), so the
+ *     desktop shows after closing. Up to 10 wait there, then the one used
+ *     longest ago is closed.
  *     Shortcuts that move, minimize or resize windows, switch apps or open
  *     the overview are turned off while the mode is active.
  *
@@ -2253,6 +2254,12 @@ export class PreschoolMode {
         for (let id of appsToClose([...byId.keys()], this._recentApps, appId))
             this._closeApp(byId.get(id));
         this._recentApps = touchRecent(this._recentApps, appId);
+        // One app at a time: the others go to the background first, so
+        // closing this one later shows the desktop, not the app before it.
+        for (let app of running) {
+            if (app !== target)
+                this._sendToBackground(app);
+        }
 
         this._hideHome(false);
         let info = target ? target.get_app_info() : GioUnix.DesktopAppInfo.new(appId);
@@ -2277,19 +2284,24 @@ export class PreschoolMode {
                 this._closeApp(app);
                 this._recentApps = this._recentApps.filter(id => id !== app.get_id());
             } else {
-                for (let window of app.get_windows()) {
-                    if (this._isAppWindow(window) && !window.minimized) {
-                        this._backgrounded.add(window);
-                        window.minimize();
-                    }
-                }
+                this._sendToBackground(app);
             }
-            // Home is not opened: the app waiting behind it (if any) shows.
+            // Home is not opened: the desktop shows.
             return;
         }
         let window = global.display.focus_window;
         if (window && this._isAppWindow(window))
             window.delete(global.get_current_time());
+    }
+
+    // Minimize @app's windows; it comes back as it was from home.
+    _sendToBackground(app) {
+        for (let window of app.get_windows()) {
+            if (this._isAppWindow(window) && !window.minimized) {
+                this._backgrounded.add(window);
+                window.minimize();
+            }
+        }
     }
 
     _reallyCloses(app) {

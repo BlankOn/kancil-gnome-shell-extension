@@ -638,7 +638,8 @@
     width: 32px;
     height: 32px;
     padding: 0;
-    margin: 0 4px 0 8px;
+    /* Right: the same 6 px as above and below it ((44 - 32) / 2). */
+    margin: 0 6px 0 8px;
 }
 
 .kancil-preschool-close:hover,
@@ -654,7 +655,7 @@
 
 .kancil-preschool-time-left {
     margin-left: 24px;
-    font-size: 16px;
+    font-size: 13px;
     font-weight: bold;
 }
 

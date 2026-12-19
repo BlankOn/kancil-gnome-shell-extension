@@ -1,3 +1,12 @@
+kancil-gnome-shell-extension (0.1.14-1) sinambung; urgency=medium
+
+  * Preschool: opening an app puts the others in the background first,
+    so closing it shows the desktop, not the app before it.
+  * Preschool top bar: smaller "Time left" text, and the close button as
+    far from the right edge as from the top and bottom.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 13:10:06 +0700
+
 kancil-gnome-shell-extension (0.1.13-1) sinambung; urgency=medium
 
   * Preschool: pressing the face grows it over everything while held;
