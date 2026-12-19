@@ -48,6 +48,9 @@ import {
     homeAppIds,
     homeColumns,
     matchesSearch,
+    GTK_SCROLLBAR_CSS,
+    withKancilCss,
+    withoutKancilCss,
     appsToClose,
     touchRecent,
     mergeHomeOrder,
@@ -159,7 +162,46 @@ const LOCKED_VALUES = [
     // bar replaces them. While a dialog (a file picker, a save dialog) is in
     // front it gets a close button back (_syncButtonLayout).
     ['org.gnome.desktop.wm.preferences', 'button-layout', () => new GLib.Variant('s', APP_BUTTON_LAYOUT)],
+    // Scrollbars always shown in apps, not only while scrolling (their
+    // width: GTK_SCROLLBAR_CSS, in the child's gtk.css).
+    ['org.gnome.desktop.interface', 'overlay-scrolling', () => new GLib.Variant('b', false)],
 ];
+
+// The child's GTK stylesheets, where preschool adds wider scrollbars.
+const GTK_CSS_FILES = ['gtk-3.0', 'gtk-4.0'].map(dir =>
+    GLib.build_filenamev([GLib.get_user_config_dir(), dir, 'gtk.css']));
+
+function readText(path) {
+    try {
+        let [, bytes] = GLib.file_get_contents(path);
+        return new TextDecoder().decode(bytes);
+    } catch (e) {
+        return '';
+    }
+}
+
+// Add (@css) or remove (null) Kancil's block in the child's gtk.css files.
+function setGtkCss(css) {
+    for (let path of GTK_CSS_FILES) {
+        let exists = GLib.file_test(path, GLib.FileTest.EXISTS);
+        if (!css && !exists)
+            continue;
+        let text = readText(path);
+        let next = css ? withKancilCss(text, css) : withoutKancilCss(text);
+        if (next === text)
+            continue;
+        try {
+            if (!css && next === '' && exists) {
+                GLib.unlink(path);  // Only Kancil's block was there.
+                continue;
+            }
+            GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o700);
+            GLib.file_set_contents(path, next);
+        } catch (e) {
+            log(`Kancil: could not update ${path}: ${e.message}`);
+        }
+    }
+}
 // The title bar buttons: none on app windows, only "close" on dialogs. It is
 // one setting for all windows, so it follows the window in front.
 const APP_BUTTON_LAYOUT = '';
@@ -1849,6 +1891,7 @@ export class PreschoolMode {
             if (found && found.schema.has_key(key))
                 found.settings.set_value(key, value());
         }
+        setGtkCss(GTK_SCROLLBAR_CSS);
     }
 
     static _resetLockedSettings() {
@@ -1871,6 +1914,7 @@ export class PreschoolMode {
             else
                 found.settings.reset(key);
         }
+        setGtkCss(null);
         try {
             GLib.unlink(LOCKDOWN_MARKER);
         } catch (e) {
@@ -2179,11 +2223,7 @@ export class PreschoolMode {
         if (app) {
             this._closeApp(app);
             this._recentApps = this._recentApps.filter(id => id !== app.get_id());
-            // Apps waiting behind it would show up next; open home instead,
-            // so closing an app feels like going back to the start.
-            let others = this._appWindows().some(w => this._tracker.get_window_app(w) !== app);
-            if (others)
-                this._showHome();
+            // Home is not opened: the app waiting behind it (if any) shows.
             return;
         }
         let window = global.display.focus_window;

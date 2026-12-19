@@ -29,7 +29,7 @@ import traceback
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 import kancil_control as kc  # noqa: E402
 
@@ -874,6 +874,7 @@ class ControlCenterWindow(Adw.ApplicationWindow):
                 icon_name='system-lock-screen-symbolic',
                 title=_('Parent PIN'),
                 description=_('Enter the parent PIN to open Kancil Control Center.'))
+            page.add_css_class('kancil-small-icon')
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                           halign=Gtk.Align.CENTER, width_request=280)
             self._pin_entry = Gtk.PasswordEntry(show_peek_icon=True,
@@ -1272,6 +1273,25 @@ class ControlCenterWindow(Adw.ApplicationWindow):
             self.toast(str(error))
 
 
+# A few tweaks to libadwaita's look.
+CSS = '''
+/* The lock on the PIN page: smaller than a status page's usual 128 px. */
+statuspage.kancil-small-icon .icon {
+    -gtk-icon-size: 64px;
+}
+'''
+
+
+def add_css():
+    provider = Gtk.CssProvider()
+    if hasattr(provider, 'load_from_string'):
+        provider.load_from_string(CSS)
+    else:  # GTK before 4.12
+        provider.load_from_data(CSS, -1)
+    Gtk.StyleContext.add_provider_for_display(
+        Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+
 class ControlCenterApp(Adw.Application):
     def __init__(self, start_page):
         super().__init__(application_id=APP_ID)
@@ -1280,6 +1300,7 @@ class ControlCenterApp(Adw.Application):
     def do_activate(self):
         win = self.get_active_window()
         if not win:
+            add_css()
             win = ControlCenterWindow(self, self._start_page)
         win.present()
 

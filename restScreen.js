@@ -125,8 +125,7 @@ class ParentGrant {
                 reactive: true,
                 track_hover: true,
             });
-            connectClickHandler(button, (_actor, event) =>
-                this._onGrant(minutes, event?.type() === Clutter.EventType.TOUCH_END));
+            connectClickHandler(button, () => this._onGrant(minutes));
             row.add_child(button);
             this._buttons.push(button);
         }
@@ -169,12 +168,12 @@ class ParentGrant {
         return this._popup?.focus ?? null;
     }
 
-    async _onGrant(minutes, byTouch = false) {
+    async _onGrant(minutes) {
         this._message.text = '';
         try {
             let state = await this._client.getAuthState();
             if (state.pin_set && !state.unlocked) {
-                this._openPinPopup(minutes, byTouch);
+                this._openPinPopup(minutes);
                 return;
             }
             await this._grant(minutes);
@@ -185,7 +184,7 @@ class ParentGrant {
         }
     }
 
-    _openPinPopup(minutes, byTouch) {
+    _openPinPopup(minutes) {
         this.closePopup();
         let monitor = Main.layoutManager.primaryMonitor;
         let scrim = new St.Widget({
@@ -246,7 +245,7 @@ class ParentGrant {
             reactive: true,
             track_hover: true,
         });
-        let popup = {actor: scrim, entry, message, busy: false, focus: byTouch ? card : entry};
+        let popup = {actor: scrim, entry, message, busy: false, focus: entry};
         let submit = () => this._confirmPin(popup, minutes);
         connectClickHandler(confirm, submit);
         entry.clutter_text.connect('activate', submit);
@@ -257,14 +256,9 @@ class ParentGrant {
         this._popup = popup;
         // Above the rest screen or the card, below the on-screen keyboard.
         addBelowKeyboard(scrim);
-        // After a tap on a touchscreen, focusing the PIN entry would bring
-        // up the on-screen keyboard over the popup (and its "Add" button);
-        // the number pad is there instead. Tapping the entry still brings
-        // up the keyboard, for PINs with letters.
-        if (byTouch)
-            card.grab_key_focus();
-        else
-            entry.grab_key_focus();
+        // The PIN entry has the focus straight away, ready for typing (with
+        // a touchscreen GNOME then shows its on-screen keyboard too).
+        entry.grab_key_focus();
     }
 
     async _confirmPin(popup, minutes) {

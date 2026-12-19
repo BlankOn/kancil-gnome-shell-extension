@@ -10,6 +10,9 @@ import assert from 'node:assert/strict';
 
 import {
     isScreenOff,
+    withKancilCss,
+    withoutKancilCss,
+    GTK_CSS_BEGIN,
     appsToClose,
     touchRecent,
     MAX_BACKGROUND_APPS,
@@ -310,4 +313,19 @@ test('appsToClose keeps the 10 most recent apps behind the front one', () => {
     assert.deepEqual(appsToClose([...ids.slice(0, 10), 'stray'], ids, 'new'), ['stray']);
     assert.equal(MAX_BACKGROUND_APPS, 10);
     assert.deepEqual(appsToClose(['a', 'b', 'c'], ['a', 'b', 'c'], 'x', 2), ['c']);
+});
+
+test('withKancilCss / withoutKancilCss keep the rest of gtk.css', () => {
+    let css = 'scrollbar slider { min-width: 14px; }';
+    let added = withKancilCss('', css);
+    assert.ok(added.startsWith(GTK_CSS_BEGIN));
+    assert.equal(withoutKancilCss(added), '');
+
+    let own = 'window { color: red; }\n';
+    let both = withKancilCss(own, css);
+    assert.ok(both.startsWith('window { color: red; }\n\n' + GTK_CSS_BEGIN));
+    assert.equal(withoutKancilCss(both), own);
+    // Added twice: still one block.
+    assert.equal(withKancilCss(both, css), both);
+    assert.equal(withoutKancilCss('nothing of ours\n'), 'nothing of ours\n');
 });

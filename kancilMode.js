@@ -404,3 +404,34 @@ export function appsToClose(running, recent, frontId, max = MAX_BACKGROUND_APPS)
     let byRecency = [...background].sort((a, b) => rank(a) - rank(b));
     return byRecency.slice(max);
 }
+
+// Wider scrollbars for small fingers, added to the child's GTK stylesheets
+// (~/.config/gtk-{3,4}.0/gtk.css) between these markers while preschool is
+// on; whatever else is in those files is kept.
+export const GTK_CSS_BEGIN = '/* Kancil preschool: begin (added and removed by Kancil) */';
+export const GTK_CSS_END = '/* Kancil preschool: end */';
+export const GTK_SCROLLBAR_CSS = `scrollbar slider {
+    min-width: 14px;
+    min-height: 14px;
+}`;
+
+/** @text without Kancil's block (and the blank line before it). */
+export function withoutKancilCss(text) {
+    let start = text.indexOf(GTK_CSS_BEGIN);
+    if (start < 0)
+        return text;
+    let end = text.indexOf(GTK_CSS_END, start);
+    end = end < 0 ? text.length : end + GTK_CSS_END.length;
+    let before = text.slice(0, start).replace(/\n*$/, '');
+    let after = text.slice(end).replace(/^\n+/, '');
+    if (!before)
+        return after;
+    return after ? `${before}\n\n${after}` : `${before}\n`;
+}
+
+/** @text with Kancil's block holding @css at the end (replacing an old one). */
+export function withKancilCss(text, css) {
+    let rest = withoutKancilCss(text).replace(/\n*$/, '');
+    let block = `${GTK_CSS_BEGIN}\n${css}\n${GTK_CSS_END}\n`;
+    return rest ? `${rest}\n\n${block}` : block;
+}

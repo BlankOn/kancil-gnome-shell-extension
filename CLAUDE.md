@@ -129,8 +129,8 @@ which also enforces them. The extension only shapes the interface:
   panel becomes an almost full-screen home of big tiles, opened from the
   logo (never by itself, not even at start); windows stay maximized and only
   one app is on screen at a time; others wait behind it as they were (up to
-  10, `MAX_BACKGROUND_APPS`; the one used longest ago is closed), and the
-  big close button opens home when apps are still waiting.
+  10, `MAX_BACKGROUND_APPS`; the one used longest ago is closed). Closing an
+  app never opens home: the app waiting behind it, if any, shows.
   A search box after the greeting filters the tiles by name (`matchesSearch`;
   home takes the keyboard while it is in use, and moving tiles is off while
   searching). Children reorder the tiles by holding one (saved in

@@ -1,3 +1,15 @@
+kancil-gnome-shell-extension (0.1.11-1) sinambung; urgency=medium
+
+  * Preschool: closing an app no longer opens home; the app waiting
+    behind it, if any, shows. Only the logo opens home.
+  * Preschool: scrollbars in apps are always shown and wider (overlay
+    scrolling off, and a marked block in the child's gtk.css), put back
+    when the mode ends.
+  * The parent PIN popup focuses the PIN field as soon as it opens.
+  * Control Center: a smaller lock on the PIN page.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 11:49:50 +0700
+
 kancil-gnome-shell-extension (0.1.10-1) sinambung; urgency=medium
 
   * Every parent PIN field has an on-screen number pad, for touch or
