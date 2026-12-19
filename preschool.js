@@ -145,9 +145,14 @@ const LOCKED_KEYBINDINGS = [
 const LOCKED_VALUES = [
     ['org.gnome.mutter', 'edge-tiling', () => new GLib.Variant('b', false)],
     // No buttons at all in app title bars: the big close button in the top
-    // bar replaces them.
-    ['org.gnome.desktop.wm.preferences', 'button-layout', () => new GLib.Variant('s', '')],
+    // bar replaces them. While a dialog (a file picker, a save dialog) is in
+    // front it gets a close button back (_syncButtonLayout).
+    ['org.gnome.desktop.wm.preferences', 'button-layout', () => new GLib.Variant('s', APP_BUTTON_LAYOUT)],
 ];
+// The title bar buttons: none on app windows, only "close" on dialogs. It is
+// one setting for all windows, so it follows the window in front.
+const APP_BUTTON_LAYOUT = '';
+const DIALOG_BUTTON_LAYOUT = ':close';
 
 // Ending the session goes through gnome-session, like GNOME's own menu, so
 // apps can still ask to save their work. gnome-session then asks GNOME
@@ -1700,6 +1705,26 @@ export class PreschoolMode {
 
     // ---- windows -----------------------------------------------------------
 
+    // A dialog of an app: file pickers, save dialogs, "are you sure?" and
+    // the like. They keep their own close button.
+    _isDialogWindow(window) {
+        if (!window)
+            return false;
+        let type = window.get_window_type();
+        return type === Meta.WindowType.DIALOG ||
+            type === Meta.WindowType.MODAL_DIALOG ||
+            (type === Meta.WindowType.NORMAL && Boolean(window.get_transient_for()));
+    }
+
+    _syncButtonLayout() {
+        let layout = this._isDialogWindow(global.display.focus_window)
+            ? DIALOG_BUTTON_LAYOUT : APP_BUTTON_LAYOUT;
+        if (!this._wmSettings)
+            this._wmSettings = settingsFor('org.gnome.desktop.wm.preferences')?.settings ?? null;
+        if (this._wmSettings && this._wmSettings.get_string('button-layout') !== layout)
+            this._wmSettings.set_string('button-layout', layout);
+    }
+
     _isAppWindow(window) {
         return window.get_window_type() === Meta.WindowType.NORMAL &&
             !window.is_skip_taskbar() &&
@@ -1794,6 +1819,7 @@ export class PreschoolMode {
     }
 
     _sync() {
+        this._syncButtonLayout();
         let app = this._currentApp();
         // Home opens by itself once, at start when no app is open. Closing an
         // app leaves the desktop showing; the logo opens home again.
@@ -1959,6 +1985,13 @@ export class PreschoolMode {
     }
 
     _closeCurrentApp() {
+        // With a dialog in front (a save dialog, say), close only that: the
+        // app may be asking about unsaved work.
+        let focus = global.display.focus_window;
+        if (this._isDialogWindow(focus)) {
+            focus.delete(global.get_current_time());
+            return;
+        }
         let app = this._currentApp();
         if (app) {
             this._closeApp(app);

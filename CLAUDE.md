@@ -133,7 +133,10 @@ which also enforces them. The extension only shapes the interface:
   opens a big dialog to turn off, restart or log out, through gnome-session;
   GNOME's own end-session dialog is skipped unless an app has unsaved work.
   Shortcuts that move, minimize, switch apps or open the overview are turned
-  off while it is active and reset to their defaults when it ends.
+  off while it is active and reset to their defaults when it ends. App
+  windows have no title bar buttons (`button-layout` is empty); while a
+  dialog (file picker, save dialog) is in front it is `:close`, and the big
+  top-bar close button closes only that dialog.
 - **`restScreen.js`**: in both modes, the full-screen rest screen when the
   day's time is up (the GNOME lock screen would not hold: the account password
   is the child's), the card shown when one app's time is up, and the "minutes
