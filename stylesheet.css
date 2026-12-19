@@ -699,6 +699,10 @@
     background-color: rgba(255, 255, 255, 0.15);
 }
 
+.kancil-preschool-dim {
+    color: rgba(241, 239, 232, 0.45);
+}
+
 .kancil-preschool-popup {
     background-color: #2d2d2d;
     color: #F1EFE8;
@@ -769,14 +773,14 @@
 }
 
 .kancil-power-choices {
-    spacing: 24px;
+    spacing: 20px;
 }
 
 .kancil-power-choice {
     border-radius: 28px;
     border: 5px solid transparent;
-    width: 170px;
-    height: 170px;
+    width: 150px;
+    height: 150px;
 }
 
 .kancil-power-choice:hover,
@@ -788,6 +792,11 @@
     spacing: 12px;
     font-size: 1.35em;
     font-weight: bold;
+}
+
+.kancil-power-choice.suspend {
+    background-color: #EEEDFE;
+    color: #3C3489;
 }
 
 .kancil-power-choice.shutdown {
@@ -823,6 +832,32 @@
     color: #ffffff;
     font-size: 1.9em;
     font-weight: bold;
+}
+
+.kancil-preschool-search {
+    width: 320px;
+    margin-left: 28px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 2px solid transparent;
+    color: #ffffff;
+    font-size: 1.3em;
+    caret-color: #ffffff;
+    selected-color: #ffffff;
+}
+
+.kancil-preschool-search:focus {
+    border-color: rgba(255, 255, 255, 0.6);
+}
+
+.kancil-preschool-search StLabel.hint-text {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.kancil-preschool-search StIcon {
+    color: rgba(255, 255, 255, 0.75);
+    padding-right: 10px;
 }
 
 .kancil-preschool-grid {

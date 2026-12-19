@@ -126,11 +126,15 @@ which also enforces them. The extension only shapes the interface:
 - **`kancilClient.js`**: reads `GetStatus` and follows kancild's signals.
 - **`preschool.js`**: preschool mode. Bigger top bar with the BlankOn logo,
   app name and big close button, sun-to-moon time bar and volume; the Kancil
-  panel becomes an almost full-screen home of big tiles, shown at start and
-  opened from the logo; windows stay maximized and only one app runs at a time.
-  Children reorder the tiles by holding one (saved in
+  panel becomes an almost full-screen home of big tiles, opened from the
+  logo (never by itself, not even at start); windows stay maximized and only
+  one app runs at a time.
+  A search box after the greeting filters the tiles by name (`matchesSearch`;
+  home takes the keyboard while it is in use, and moving tiles is off while
+  searching). Children reorder the tiles by holding one (saved in
   `~/.config/kancil/home-order.json`). A power button at home's top right
-  opens a big dialog to turn off, restart or log out, through gnome-session;
+  opens a big dialog to sleep (GNOME's suspend action, shown only when the
+  computer can suspend), log out, restart or turn off, through gnome-session;
   GNOME's own end-session dialog is skipped unless an app has unsaved work.
   Shortcuts that move, minimize, switch apps or open the overview are turned
   off while it is active and reset to their defaults when it ends. App

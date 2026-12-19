@@ -1111,3 +1111,11 @@ msgstr "Aplikasi lain"
 #: kancil-control-center.py
 msgid "Install more apps with Warsi"
 msgstr "Pasang aplikasi lain dengan Warsi"
+
+#: preschool.js
+msgid "Sleep"
+msgstr "Tidur"
+
+#: preschool.js
+msgid "No apps found"
+msgstr "Aplikasi tidak ditemukan"

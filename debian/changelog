@@ -1,3 +1,14 @@
+kancil-gnome-shell-extension (0.1.9-1) sinambung; urgency=medium
+
+  * Preschool home: a search box after the greeting filters the tiles.
+  * Preschool home no longer opens by itself at start; the logo opens it.
+  * Preschool power dialog: Sleep (suspend) first, then log out, restart
+    and turn off. Sleep is shown only when the computer can suspend.
+  * Preschool top bar: a brightness button with a slider, like volume,
+    shown when the screen's brightness can be controlled.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 11:04:07 +0700
+
 kancil-gnome-shell-extension (0.1.8-1) sinambung; urgency=medium
 
   * Preschool: dialogs (file pickers, save dialogs) keep their close

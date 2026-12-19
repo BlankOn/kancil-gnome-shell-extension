@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 
 import {
     isScreenOff,
+    matchesSearch,
     timeLeft,
     TILE_COLORS,
     devOverrideStatus,
@@ -277,4 +278,15 @@ test('parseKancilStatus: show_time_left defaults to shown', () => {
     assert.equal(parseKancilStatus(base).showTimeLeft, true);
     assert.equal(parseKancilStatus({...base, show_time_left: false}).showTimeLeft, false);
     assert.equal(parseKancilStatus({...base, show_time_left: true}).showTimeLeft, true);
+});
+
+test('matchesSearch: case, accents and words', () => {
+    assert.equal(matchesSearch('Kalkulator', 'kal'), true);
+    assert.equal(matchesSearch('Kalkulator', 'KALK'), true);
+    assert.equal(matchesSearch('Editor Foto', 'foto ed'), true);
+    assert.equal(matchesSearch('Éditeur', 'edit'), true);
+    assert.equal(matchesSearch('Jam', 'kal'), false);
+    assert.equal(matchesSearch('Jam', '   '), true);
+    assert.equal(matchesSearch('Jam', ''), true);
+    assert.equal(matchesSearch(null, 'a'), false);
 });

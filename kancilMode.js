@@ -359,3 +359,16 @@ export function timeLeft(status) {
     let minutes = Math.ceil(Math.max(0, status.remainingSeconds) / 60);
     return {hours: Math.floor(minutes / 60), minutes: minutes % 60};
 }
+
+/**
+ * Whether an app name matches what a child typed in home's search box:
+ * ignoring case, accents and extra spaces, every typed word is found in the
+ * name ("kal" finds "Kalkulator", "foto ed" finds "Editor Foto").
+ */
+export function matchesSearch(name, query) {
+    let fold = text => String(text ?? '').normalize('NFD')
+        .replace(/[̀-ͯ]/g, '').toLowerCase();
+    let words = fold(query).split(/\s+/).filter(w => w.length > 0);
+    let haystack = fold(name);
+    return words.every(word => haystack.includes(word));
+}

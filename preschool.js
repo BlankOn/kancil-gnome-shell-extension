@@ -9,10 +9,10 @@
  *     volume button. Taskbar, date/time, show desktop and the quick settings
  *     menu are hidden; only the battery icon stays.
  *   - Home: the Kancil panel as an almost full-screen grid of big tiles for
- *     the apps the parent allowed. It opens by itself at start; after
- *     that the logo opens and closes it, also over a running app ("peek").
+ *     the apps the parent allowed. It never opens by itself: the logo
+ *     opens and closes it, also over a running app ("peek").
  *     A power button at its top right offers, in a big child-sized dialog,
- *     turning the computer off, restarting it or logging out.
+ *     sleep, logging out, restarting or turning the computer off.
  *     Tiles are in alphabetical order until the child moves them: holding a
  *     tile picks it up, like on a phone, and the order is kept in
  *     ~/.config/kancil/home-order.json.
@@ -29,12 +29,14 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
+import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 
 import { _ } from './translations.js';
@@ -43,6 +45,7 @@ import { KancilDisplayScale } from './displayScale.js';
 import {
     homeAppIds,
     homeColumns,
+    matchesSearch,
     mergeHomeOrder,
     moveItem,
     orderHomeApps,
@@ -57,6 +60,8 @@ import {
 } from './kancilMode.js';
 
 const HOME_MARGIN = 10;
+// The brightness slider never goes below this: a dark screen would hide it.
+const MIN_BRIGHTNESS = 0.1;
 // Home is much wider than the regular Kancil panel (indicator.js), so it
 // slides in more slowly to keep the same calm feel; closing stays quick.
 const HOME_SHOW_MS = 400;
@@ -240,9 +245,43 @@ class PreschoolHome {
         });
         header.add_child(this._greeting);
 
+        // Search, right after the greeting: only the apps whose name matches
+        // stay on home.
+        this._query = '';
+        this._search = new St.Entry({
+            style_class: 'kancil-preschool-search',
+            hint_text: _('Search apps'),
+            can_focus: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            primary_icon: new St.Icon({icon_name: 'edit-find-symbolic', icon_size: 22}),
+        });
+        this._search.clutter_text.connect('text-changed', () => {
+            let query = this._search.get_text();
+            if (query === this._query)
+                return;
+            this._query = query;
+            this._rebuild();
+        });
+        this._search.clutter_text.connect('key-press-event', (_actor, event) => {
+            if (event.get_key_symbol() === Clutter.KEY_Escape && this._search.get_text() !== '') {
+                this._search.set_text('');
+                return Clutter.EVENT_STOP;
+            }
+            if ([Clutter.KEY_Return, Clutter.KEY_KP_Enter].includes(event.get_key_symbol()) &&
+                this._ids.length > 0) {
+                this._onLaunch(this._ids[0]);
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        // Home is not a window: typing reaches it only while the shell holds
+        // the keyboard, from the first tap on the box until home closes.
+        this._search.clutter_text.connect('key-focus-in', () => this._takeKeyboard());
+
         // Top right: turn off, restart or log out (see PreschoolPowerDialog).
         let topRow = new St.BoxLayout({x_expand: true});
         topRow.add_child(header);
+        topRow.add_child(this._search);
         topRow.add_child(new St.Widget({x_expand: true}));
         this._powerButton = new St.Button({
             style_class: 'kancil-preschool-power',
@@ -593,11 +632,18 @@ class PreschoolHome {
             if (app || info)
                 apps.push({id, app, info, name: app ? app.get_name() : info.get_name()});
         }
+        // Colours follow the alphabetical place among all apps, so a tile
+        // keeps its colour while searching.
+        let alphabetical = orderHomeApps(apps);
+        let searching = this._query.trim() !== '';
+        if (searching)
+            apps = apps.filter(a => matchesSearch(a.name, this._query));
 
         if (apps.length === 0) {
             this._scroller.visible = false;
             this._grid.add_child(new St.Label({
-                text: _('Ask a grown-up to choose your apps'),
+                text: searching ? _('No apps found')
+                    : _('Ask a grown-up to choose your apps'),
                 style_class: 'kancil-preschool-empty',
                 x_align: Clutter.ActorAlign.CENTER,
                 y_align: Clutter.ActorAlign.CENTER,
@@ -648,7 +694,6 @@ class PreschoolHome {
         // A tile keeps its colour wherever it is moved: colours follow the
         // alphabetical order, not the position.
         let byId = new Map(apps.map(a => [a.id, a]));
-        let alphabetical = orderHomeApps(apps);
         this._ids = orderHomeApps(apps, this._order);
         for (let id of this._ids) {
             let {app, info} = byId.get(id);
@@ -698,11 +743,14 @@ class PreschoolHome {
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             });
             this._tilePress = {tile, id, x, y, timeoutId: 0};
-            this._tilePress.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TILE_HOLD_MS, () => {
-                this._tilePress.timeoutId = 0;
-                this._startTileDrag();
-                return GLib.SOURCE_REMOVE;
-            });
+            // Only some tiles show while searching: no moving them then.
+            if (!this._query.trim()) {
+                this._tilePress.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, TILE_HOLD_MS, () => {
+                    this._tilePress.timeoutId = 0;
+                    this._startTileDrag();
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
             return Clutter.EVENT_STOP;
         }
 
@@ -947,10 +995,35 @@ class PreschoolHome {
         });
     }
 
+    // Typing goes to the search box (see the constructor).
+    _takeKeyboard() {
+        if (this._keyboardGrab || !this._shown || global.display.is_grabbed())
+            return;
+        try {
+            this._keyboardGrab = Main.pushModal(global.stage, {actionMode: Shell.ActionMode.NORMAL});
+        } catch (e) {
+            log(`Kancil: home could not take the keyboard: ${e.message}`);
+            this._keyboardGrab = null;
+        }
+    }
+
+    _releaseKeyboard() {
+        if (!this._keyboardGrab)
+            return;
+        Main.popModal(this._keyboardGrab);
+        this._keyboardGrab = null;
+    }
+
     hide() {
         if (!this._shown)
             return;
         this._shown = false;
+        this._releaseKeyboard();
+        // A fresh home next time.
+        if (this._search.get_text() !== '')
+            this._search.set_text('');
+        if (global.stage.key_focus === this._search.clutter_text)
+            global.stage.set_key_focus(null);
         this._endThumbDrag();
         this._cancelTilePress();
         this._endTileDrag();
@@ -1034,9 +1107,10 @@ class PreschoolPowerDialog {
             x_align: Clutter.ActorAlign.CENTER,
         });
         for (let [action, icon, label] of [
-            ['shutdown', 'system-shutdown-symbolic', _('Turn off')],
-            ['restart', 'system-reboot-symbolic', _('Restart')],
+            ['suspend', 'weather-clear-night-symbolic', _('Sleep')],
             ['logout', 'system-log-out-symbolic', _('Log out')],
+            ['restart', 'system-reboot-symbolic', _('Restart')],
+            ['shutdown', 'system-shutdown-symbolic', _('Turn off')],
         ]) {
             let box = new St.BoxLayout({
                 orientation: Clutter.Orientation.VERTICAL,
@@ -1059,8 +1133,15 @@ class PreschoolPowerDialog {
                 this._onChoose(action);
             });
             choices.add_child(button);
+            if (action === 'suspend')
+                this._suspendButton = button;
         }
         card.add_child(choices);
+        // "Sleep" only where the computer can suspend (not in most VMs, say).
+        this._systemActions = SystemActions.getDefault();
+        this._suspendBinding = this._systemActions.bind_property('can-suspend',
+            this._suspendButton, 'visible',
+            GObject.BindingFlags.SYNC_CREATE);
 
         let back = new St.Button({
             style_class: 'kancil-power-back',
@@ -1109,6 +1190,8 @@ class PreschoolPowerDialog {
     }
 
     destroy() {
+        this._suspendBinding?.unbind();
+        this._suspendBinding = null;
         Main.layoutManager.removeChrome(this.actor);
         this.actor.destroy();
     }
@@ -1117,12 +1200,11 @@ class PreschoolPowerDialog {
 // ---------------------------------------------------------------------------
 // Volume: a big button with a slider popup
 // ---------------------------------------------------------------------------
-class PreschoolVolume {
-    constructor() {
-        this._control = Volume.getMixerControl();
-        this._stream = null;
-        this._streamIds = [];
-
+// A big top bar button that opens a slider under it (volume, brightness).
+// Subclasses connect their source, call _setLevel() when it changes and
+// implement _onSliderChanged() and _available().
+class PreschoolSliderButton {
+    constructor({icon, lowIcon, highIcon}) {
         this.button = new St.Button({
             style_class: 'kancil-preschool-icon-button',
             can_focus: true,
@@ -1130,7 +1212,7 @@ class PreschoolVolume {
             track_hover: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this._icon = new St.Icon({icon_name: 'audio-volume-high-symbolic', icon_size: 20});
+        this._icon = new St.Icon({icon_name: icon, icon_size: 20});
         this.button.set_child(this._icon);
         connectClickHandler(this.button, () => this._togglePopup());
 
@@ -1139,73 +1221,36 @@ class PreschoolVolume {
             reactive: true,
             visible: false,
         });
-        this._popup.add_child(new St.Icon({icon_name: 'audio-volume-low-symbolic', icon_size: 24}));
+        this._popup.add_child(new St.Icon({icon_name: lowIcon, icon_size: 24}));
         this._slider = new Slider.Slider(0);
         this._slider.x_expand = true;
         // Keep GNOME's 'slider' class: it is what draws the track line.
         this._slider.add_style_class_name('kancil-preschool-slider');
-        this._sliderId = this._slider.connect('notify::value', () => this._onSliderChanged());
+        this._sliderId = this._slider.connect('notify::value', () => {
+            this._settingLevel = true;
+            this._onSliderChanged(this._slider.value);
+            this._settingLevel = false;
+        });
         this._popup.add_child(this._slider);
-        this._popup.add_child(new St.Icon({icon_name: 'audio-volume-high-symbolic', icon_size: 24}));
+        this._popup.add_child(new St.Icon({icon_name: highIcon, icon_size: 24}));
         addKancilChrome(this._popup);
-
-        this._sinkId = this._control.connect('default-sink-changed', () => this._bindStream());
-        this._stateId = this._control.connect('state-changed', () => this._bindStream());
-        this._bindStream();
     }
 
-    _bindStream() {
-        for (let id of this._streamIds)
-            this._stream.disconnect(id);
-        this._streamIds = [];
-        this._stream = this._control.get_default_sink();
-        if (this._stream) {
-            this._streamIds.push(this._stream.connect('notify::volume', () => this._sync()));
-            this._streamIds.push(this._stream.connect('notify::is-muted', () => this._sync()));
-        }
-        this._sync();
+    // The slider follows the source, except while the child moves it.
+    _setLevel(level) {
+        if (this._settingLevel)
+            return;
+        this._slider.block_signal_handler(this._sliderId);
+        this._slider.value = level;
+        this._slider.unblock_signal_handler(this._sliderId);
     }
 
-    _level() {
-        if (!this._stream || this._stream.is_muted)
-            return 0;
-        return Math.min(1, this._stream.volume / this._control.get_vol_max_norm());
-    }
-
-    _sync() {
-        let level = this._level();
-        let name = 'audio-volume-muted-symbolic';
-        if (level > 0.66)
-            name = 'audio-volume-high-symbolic';
-        else if (level > 0.33)
-            name = 'audio-volume-medium-symbolic';
-        else if (level > 0)
-            name = 'audio-volume-low-symbolic';
-        this._icon.icon_name = name;
-        this.syncVisibility();
-        if (!this._settingVolume) {
-            this._slider.block_signal_handler(this._sliderId);
-            this._slider.value = level;
-            this._slider.unblock_signal_handler(this._sliderId);
-        }
-    }
-
-    // Shown when there is an output to control, unless the top bar has
+    // Shown when there is something to control, unless the top bar has
     // put the quick-access icons away (an app is on screen).
     syncVisibility() {
-        this.button.visible = Boolean(this._stream) && !this.suppressed;
-    }
-
-    _onSliderChanged() {
-        if (!this._stream)
-            return;
-        this._settingVolume = true;
-        let value = this._slider.value;
-        this._stream.volume = value * this._control.get_vol_max_norm();
-        this._stream.push_volume();
-        if (this._stream.is_muted && value > 0)
-            this._stream.change_is_muted(false);
-        this._settingVolume = false;
+        this.button.visible = this._available() && !this.suppressed;
+        if (!this.button.visible)
+            this.closePopup();
     }
 
     _togglePopup() {
@@ -1267,14 +1312,121 @@ class PreschoolVolume {
 
     destroy() {
         this.closePopup();
+        Main.layoutManager.removeChrome(this._popup);
+        this._popup.destroy();
+        this.button.destroy();
+    }
+}
+
+class PreschoolVolume extends PreschoolSliderButton {
+    constructor() {
+        super({
+            icon: 'audio-volume-high-symbolic',
+            lowIcon: 'audio-volume-low-symbolic',
+            highIcon: 'audio-volume-high-symbolic',
+        });
+        this._control = Volume.getMixerControl();
+        this._stream = null;
+        this._streamIds = [];
+        this._sinkId = this._control.connect('default-sink-changed', () => this._bindStream());
+        this._stateId = this._control.connect('state-changed', () => this._bindStream());
+        this._bindStream();
+    }
+
+    _bindStream() {
+        for (let id of this._streamIds)
+            this._stream.disconnect(id);
+        this._streamIds = [];
+        this._stream = this._control.get_default_sink();
+        if (this._stream) {
+            this._streamIds.push(this._stream.connect('notify::volume', () => this._sync()));
+            this._streamIds.push(this._stream.connect('notify::is-muted', () => this._sync()));
+        }
+        this._sync();
+    }
+
+    _available() {
+        return Boolean(this._stream);
+    }
+
+    _level() {
+        if (!this._stream || this._stream.is_muted)
+            return 0;
+        return Math.min(1, this._stream.volume / this._control.get_vol_max_norm());
+    }
+
+    _sync() {
+        let level = this._level();
+        let name = 'audio-volume-muted-symbolic';
+        if (level > 0.66)
+            name = 'audio-volume-high-symbolic';
+        else if (level > 0.33)
+            name = 'audio-volume-medium-symbolic';
+        else if (level > 0)
+            name = 'audio-volume-low-symbolic';
+        this._icon.icon_name = name;
+        this.syncVisibility();
+        this._setLevel(level);
+    }
+
+    _onSliderChanged(value) {
+        if (!this._stream)
+            return;
+        this._stream.volume = value * this._control.get_vol_max_norm();
+        this._stream.push_volume();
+        if (this._stream.is_muted && value > 0)
+            this._stream.change_is_muted(false);
+    }
+
+    destroy() {
         for (let id of this._streamIds)
             this._stream.disconnect(id);
         this._streamIds = [];
         this._control.disconnect(this._sinkId);
         this._control.disconnect(this._stateId);
-        Main.layoutManager.removeChrome(this._popup);
-        this._popup.destroy();
-        this.button.destroy();
+        super.destroy();
+    }
+}
+
+// Screen brightness, through GNOME's own brightness manager (the same as
+// the Quick Settings slider). Only shown when the screen's brightness can
+// be controlled: laptops and tablets, not most desktop monitors.
+class PreschoolBrightness extends PreschoolSliderButton {
+    constructor() {
+        super({
+            icon: 'display-brightness-symbolic',
+            lowIcon: 'display-brightness-symbolic',
+            highIcon: 'display-brightness-symbolic',
+        });
+        this._popup.get_first_child().add_style_class_name('kancil-preschool-dim');
+        this._manager = Main.brightnessManager ?? null;
+        this._manager?.connectObject('changed', () => this._bindScale(), this);
+        this._bindScale();
+    }
+
+    _bindScale() {
+        this._scale?.disconnectObject(this);
+        this._scale = this._manager?.globalScale ?? null;
+        this._scale?.connectObject('notify::value', () => this._setLevel(this._scale.value), this);
+        if (this._scale)
+            this._setLevel(this._scale.value);
+        this.syncVisibility();
+    }
+
+    _available() {
+        return Boolean(this._scale);
+    }
+
+    _onSliderChanged(value) {
+        // Never fully dark: a child could not find the slider again.
+        if (this._scale)
+            this._scale.value = Math.max(MIN_BRIGHTNESS, value);
+    }
+
+    destroy() {
+        this._scale?.disconnectObject(this);
+        this._manager?.disconnectObject(this);
+        super.destroy();
     }
 }
 
@@ -1304,7 +1456,6 @@ export class PreschoolMode {
             return;
         }
         this._active = true;
-        this._homeShownAtStart = false;
         this._keptHidden = [];
         this._windowSignals = new Map();
         this._tracker = Shell.WindowTracker.get_default();
@@ -1393,6 +1544,15 @@ export class PreschoolMode {
     // ---- turning off, restarting, logging out ------------------------------
 
     _endSession(action) {
+        if (action === 'suspend') {
+            // Sleep: the session stays; GNOME locks it if set to.
+            try {
+                SystemActions.getDefault().activateSuspend();
+            } catch (e) {
+                console.warn(`Kancil: suspend failed: ${e.message}`);
+            }
+            return;
+        }
         let end = END_SESSION[action];
         this._endSessionChosen = {
             dialogType: end.dialogType,
@@ -1585,6 +1745,8 @@ export class PreschoolMode {
             style_class: 'kancil-preschool-moon',
         }));
         this._rightBox.add_child(this._timeBox);
+        this._brightness = new PreschoolBrightness();
+        this._rightBox.add_child(this._brightness.button);
         this._volume = new PreschoolVolume();
         this._rightBox.add_child(this._volume.button);
         Main.panel._rightBox.insert_child_at_index(this._rightBox, 0);
@@ -1611,6 +1773,8 @@ export class PreschoolMode {
 
         this._volume.destroy();
         this._volume = null;
+        this._brightness.destroy();
+        this._brightness = null;
         this._timeLeftLabel.destroy();
         this._timeLeftLabel = null;
         this._rightBox.destroy();
@@ -1821,11 +1985,8 @@ export class PreschoolMode {
     _sync() {
         this._syncButtonLayout();
         let app = this._currentApp();
-        // Home opens by itself once, at start when no app is open. Closing an
-        // app leaves the desktop showing; the logo opens home again.
-        if (!app && !this._homeShownAtStart)
-            this._showHome();
-        this._homeShownAtStart = true;
+        // Home never opens by itself, not even at start: children find the
+        // logo on their own. Closing an app leaves the desktop showing.
 
         this._currentAppForBar = app;
         if (app) {
@@ -1876,17 +2037,20 @@ export class PreschoolMode {
                 });
                 this._quickHidden.push({actor: child, id, wasVisible});
             }
-            this._volume.suppressed = true;
-            this._volume.syncVisibility();
-            this._volume.closePopup();
+            for (let button of [this._volume, this._brightness]) {
+                button.suppressed = true;
+                button.syncVisibility();
+            }
         } else {
             for (let {actor, id, wasVisible} of this._quickHidden) {
                 actor.disconnect(id);
                 actor.visible = wasVisible;
             }
             this._quickHidden = null;
-            this._volume.suppressed = false;
-            this._volume.syncVisibility();
+            for (let button of [this._volume, this._brightness]) {
+                button.suppressed = false;
+                button.syncVisibility();
+            }
         }
     }
 
@@ -1907,6 +2071,7 @@ export class PreschoolMode {
 
     _onLogo() {
         this._volume.closePopup();
+        this._brightness.closePopup();
         if (!this._home.shown) {
             this._showHome();
             return;
