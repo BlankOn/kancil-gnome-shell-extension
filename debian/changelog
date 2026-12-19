@@ -1,3 +1,11 @@
+kancil-gnome-shell-extension (0.1.18-1) sinambung; urgency=medium
+
+  * Preschool top bar: the app title stays centred on the bar after home
+    opens and closes (it moved up, as the bar's position is briefly off
+    then).
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 14:06:34 +0700
+
 kancil-gnome-shell-extension (0.1.17-1) sinambung; urgency=medium
 
   * Control Center: parents can give an app a name for the child's home

@@ -2227,14 +2227,16 @@ export class PreschoolMode {
         // Natural size, so this does not depend on a finished layout.
         let [, w] = this._appBox.get_preferred_width(-1);
         let [, h] = this._appBox.get_preferred_height(w);
-        // Centred on the bar itself, not on the strip around it (the bar
-        // has a margin above it, see #panel.kancil-preschool).
+        // Centred on the bar itself, not on the strip around it: the bar
+        // has a margin above it (#panel.kancil-preschool). Taken from the
+        // stylesheet, as the bar's own position is briefly off while home
+        // opens or closes.
         let panelBox = Main.layoutManager.panelBox;
-        let top = panelBox.y, height = panelBox.height;
-        if (Main.panel.height > 0) {
-            top = panelBox.y + Main.panel.y;
-            height = Main.panel.height;
-        }
+        let theme = Main.panel.get_theme_node();
+        let marginTop = theme.get_margin(St.Side.TOP);
+        let marginBottom = theme.get_margin(St.Side.BOTTOM);
+        let top = panelBox.y + marginTop;
+        let height = panelBox.height - marginTop - marginBottom;
         this._appBox.set_position(
             Math.round(monitor.x + (monitor.width - w) / 2),
             Math.round(top + (height - h) / 2));
