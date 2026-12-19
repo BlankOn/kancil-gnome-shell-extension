@@ -1045,8 +1045,12 @@ msgid "Allowed on YouTube"
 msgstr "Boleh ditonton di YouTube"
 
 #: kancil-control-center.py
-msgid "Kancil video apps show only these channels, videos and playlists."
-msgstr "Aplikasi video Kancil hanya menampilkan kanal, video, dan daftar putar ini."
+msgid ""
+"Kancil video apps show only the channels, videos and playlists switched on "
+"here."
+msgstr ""
+"Aplikasi video Kancil hanya menampilkan kanal, video, dan daftar putar yang "
+"dinyalakan di sini."
 
 #: kancil-control-center.py
 msgid "Nothing yet"
@@ -1061,8 +1065,8 @@ msgid "Update the Kancil service"
 msgstr "Perbarui layanan Kancil"
 
 #: kancil-control-center.py
-msgid "The YouTube list needs kancil-service 0.2.2 or later."
-msgstr "Daftar YouTube memerlukan kancil-service 0.2.2 atau yang lebih baru."
+msgid "The YouTube list needs kancil-service 0.2.8 or later."
+msgstr "Daftar YouTube memerlukan kancil-service 0.2.8 atau yang lebih baru."
 
 #: kancil-control-center.py
 msgid "Channel"
@@ -1147,3 +1151,19 @@ msgstr "Pengaturan GNOME tidak bisa dibuka."
 #: restScreen.js
 msgid "Add %d min"
 msgstr "Tambah %d menit"
+
+#: kancil-control-center.py
+msgid "Touchscreen"
+msgstr "Layar sentuh"
+
+#: kancil-control-center.py
+msgid "When off, only the mouse and keyboard work. For every account on this computer."
+msgstr "Saat mati, hanya tetikus dan papan ketik yang berfungsi. Untuk semua akun di komputer ini."
+
+#: kancil-control-center.py
+msgid "Touchscreen on."
+msgstr "Layar sentuh dinyalakan."
+
+#: kancil-control-center.py
+msgid "Touchscreen off."
+msgstr "Layar sentuh dimatikan."

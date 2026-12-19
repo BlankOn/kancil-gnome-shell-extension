@@ -1,3 +1,16 @@
+kancil-gnome-shell-extension (0.1.13-1) sinambung; urgency=medium
+
+  * Preschool: pressing the face grows it over everything while held;
+    letting go opens Kancil Control Center.
+  * Preschool: the big close button puts an app in the background (it
+    comes back as it was from home); only Kancil Control Center really
+    closes.
+  * Control Center: a switch on every YouTube entry, a touchscreen switch
+    for the whole computer, and the lock in the PIN page's title line.
+    Depends on kancil-service 0.2.8.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 12:24:29 +0700
+
 kancil-gnome-shell-extension (0.1.12-1) sinambung; urgency=medium
 
   * Preschool top bar: no more sun-to-moon time bar ("Time left" stays).

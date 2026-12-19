@@ -289,8 +289,22 @@ def add_youtube(policy, entry, title=''):
         if youtube_key(item) == youtube_key(entry):
             if title:
                 item['title'] = title
+            item['enabled'] = True  # Added again: switched on.
             return policy
-    items.insert(0, {'kind': entry['kind'], 'id': entry['id'], 'title': title})
+    items.insert(0, {'kind': entry['kind'], 'id': entry['id'], 'title': title, 'enabled': True})
+    return policy
+
+
+def youtube_enabled(entry):
+    return entry.get('enabled', True) is not False
+
+
+def set_youtube_enabled(policy, entry, enabled):
+    """Switch one entry on or off, keeping it in the list."""
+    policy = normalized_policy(policy)
+    for item in policy.get('youtube', []):
+        if youtube_key(item) == youtube_key(entry):
+            item['enabled'] = bool(enabled)
     return policy
 
 

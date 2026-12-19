@@ -129,8 +129,10 @@ which also enforces them. The extension only shapes the interface:
   panel becomes an almost full-screen home of big tiles, opened from the
   logo (never by itself, not even at start); windows stay maximized and only
   one app is on screen at a time; others wait behind it as they were (up to
-  10, `MAX_BACKGROUND_APPS`; the one used longest ago is closed). Closing an
-  app never opens home: the app waiting behind it, if any, shows.
+  10, `MAX_BACKGROUND_APPS`; the one used longest ago is closed). The big close
+  button only puts an app in the background (minimized; it comes back from
+  home), except the Kancil Control Center, which really closes. Closing never
+  opens home: the app waiting behind it, if any, shows.
   A search box after the greeting filters the tiles by name (`matchesSearch`;
   home takes the keyboard while it is in use, and moving tiles is off while
   searching). Children reorder the tiles by holding one (saved in
@@ -149,17 +151,23 @@ which also enforces them. The extension only shapes the interface:
   left" banner. Parents add time there with the parent PIN.
 - **`kancil-control-center.py`** (with the pure **`kancil_control.py`**, tested
   by `test_kancil_control.py`): the parents' GTK4/libadwaita app, run inside
-  the child's session from the Kancil menu or a long press on the child's name.
+  the child's session from the Kancil menu or by pressing the face on the
+  preschool home (it grows over everything while held; letting go opens it).
   First-run setup wizard, then a parent PIN (held by kancild, never the
   account password); dashboard, apps with per-app limits, "Watch" (Nonton:
   the YouTube allow-list), screen time, security.
   `id.blankonlinux.KancilControlCenter.desktop` gives it a name.
+- **Touchscreen** (Security page, shown only when the computer has one):
+  `GetTouchscreen`/`SetTouchscreen` on kancild (0.2.8+), which writes or
+  removes a udev rule telling libinput to ignore touchscreens, for every
+  account, and replugs them so it applies at once.
 - **YouTube allow-list** ("Watch"): channels (`@handle` or `UC…` id), videos
   and playlists, parsed from pasted links by `kc.parse_youtube`. kancild
   (0.2.2+) keeps it in the policy's `youtube` key, shared by both modes, with
   a default list of children's channels, and a video app for children reads
   it over the same D-Bus API with `GetYoutubeAllowList()` (re-read on
-  `PolicyChanged`). kancild does not block YouTube itself.
+  `PolicyChanged`); entries switched off in the Control Center (`enabled`
+  false) stay in the list but are not given out. kancild does not block YouTube itself.
 - The extension reports the app in front and idle time to kancild
   (`ReportActivity`) for the per-app history and limits. It reports idle
   while the screen is dark or locked (GNOME's screen shield), so that is not

@@ -17,8 +17,9 @@
  *     tile picks it up, like on a phone, and the order is kept in
  *     ~/.config/kancil/home-order.json.
  *   - Windows: always maximized, never minimized, one app on screen at a
- *     time. Others wait behind it as they were; up to 10, then the one
- *     used longest ago is closed.
+ *     time. Others wait in the background as they were (the close button
+ *     puts an app there; only the Control Center really closes); up to 10,
+ *     then the one used longest ago is closed.
  *     Shortcuts that move, minimize or resize windows, switch apps or open
  *     the overview are turned off while the mode is active.
  *
@@ -65,6 +66,9 @@ import {
 } from './kancilMode.js';
 
 const HOME_MARGIN = 10;
+// Apps the big close button really closes; others go to the background.
+// By application id, so it also works without the app's desktop file.
+const REALLY_CLOSE_APP_IDS = ['id.blankonlinux.KancilControlCenter'];
 // Background and text of a tile whose app's time is up today.
 const TIME_UP_TILE_COLORS = ['#B4B2A9', '#444441'];
 // The brightness slider never goes below this: a dark screen would hide it.
@@ -82,7 +86,10 @@ const TILE_ICON_SIZE = 96;
 const SCROLLER_WIDTH = 64;
 const SCROLL_STEP_MS = 350;
 // Holding the child's name this long opens the Kancil Control Center.
-const PARENT_HOLD_MS = 1500;
+// The face grows while held (parent corner): by this many times its size
+// each second, and it would only stop after this long.
+const AVATAR_GROW_PER_SECOND = 2;
+const AVATAR_GROW_SECONDS = 60;
 // Holding a tile this long picks it up to move it.
 const TILE_HOLD_MS = 500;
 // A mouse press that travels further than this is not a hold.
@@ -264,20 +271,20 @@ class PreschoolHome {
             opacity: 0,
         });
 
-        // The parent corner: a long press on the name opens the Kancil
-        // Control Center. A quick tap does nothing, so children do not
-        // stumble into it.
+        // The parent corner: pressing the face makes it grow, bigger and
+        // bigger over everything, for as long as it is held; letting go
+        // opens the Kancil Control Center (which asks for the parent PIN).
         let header = new St.BoxLayout({
             style_class: 'kancil-preschool-header',
-            reactive: true,
             x_align: Clutter.ActorAlign.START,
         });
-        header.connect('event', (_actor, event) => this._onHeaderEvent(event));
         let avatar = new St.Bin({
             style_class: 'kancil-preschool-avatar',
             child: new St.Icon({icon_name: 'face-smile-symbolic', icon_size: 38}),
+            reactive: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        avatar.connect('event', (_actor, event) => this._onAvatarEvent(event));
         header.add_child(avatar);
         this._avatar = avatar;
         let name = (GLib.get_real_name() || '').trim().split(/\s+/)[0];
@@ -394,39 +401,57 @@ class PreschoolHome {
         this._rebuild();
     }
 
-    _onHeaderEvent(event) {
+    _onAvatarEvent(event) {
         let type = event.type();
         if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
-            this._cancelHold();
-            this._avatar.set_pivot_point(0.5, 0.5);
-            this._avatar.ease({
-                scale_x: 1.25, scale_y: 1.25,
-                duration: PARENT_HOLD_MS,
-                mode: Clutter.AnimationMode.LINEAR,
-            });
-            this._holdId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PARENT_HOLD_MS, () => {
-                this._holdId = 0;
-                this._cancelHold();
-                this._onParentHold?.();
-                return GLib.SOURCE_REMOVE;
-            });
+            if (type === Clutter.EventType.BUTTON_PRESS && event.get_button() !== 1)
+                return Clutter.EVENT_PROPAGATE;
+            this._startAvatarGrow();
             return Clutter.EVENT_STOP;
         }
-        if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END ||
-            type === Clutter.EventType.TOUCH_CANCEL || type === Clutter.EventType.LEAVE) {
-            this._cancelHold();
+        if (!this._avatarGrow)
+            return Clutter.EVENT_PROPAGATE;
+        if (type === Clutter.EventType.BUTTON_RELEASE || type === Clutter.EventType.TOUCH_END) {
+            this._endAvatarGrow();
+            this._onParentHold?.();
             return Clutter.EVENT_STOP;
         }
-        return Clutter.EVENT_PROPAGATE;
+        if (type === Clutter.EventType.TOUCH_CANCEL) {
+            this._endAvatarGrow();
+            return Clutter.EVENT_STOP;
+        }
+        return Clutter.EVENT_STOP;
     }
 
-    _cancelHold() {
-        if (this._holdId) {
-            GLib.source_remove(this._holdId);
-            this._holdId = 0;
-        }
-        this._avatar.remove_all_transitions();
-        this._avatar.ease({scale_x: 1, scale_y: 1, duration: 150});
+    // A copy of the face on the top layer, above home and the top bar,
+    // growing without end while held. The face itself keeps the pointer
+    // or finger, so letting go anywhere ends it.
+    _startAvatarGrow() {
+        this._endAvatarGrow();
+        let [x, y] = this._avatar.get_transformed_position();
+        let [width, height] = this._avatar.get_transformed_size();
+        let clone = new Clutter.Clone({source: this._avatar, x, y, width, height, reactive: false});
+        clone.set_pivot_point(0.5, 0.5);
+        Main.layoutManager.addTopChrome(clone);
+        let scale = 1 + AVATAR_GROW_PER_SECOND * AVATAR_GROW_SECONDS;
+        clone.ease({
+            scale_x: scale,
+            scale_y: scale,
+            duration: AVATAR_GROW_SECONDS * 1000,
+            mode: Clutter.AnimationMode.LINEAR,
+        });
+        this._avatarGrow = {clone, grab: global.stage.grab(this._avatar)};
+    }
+
+    _endAvatarGrow() {
+        let grow = this._avatarGrow;
+        if (!grow)
+            return;
+        this._avatarGrow = null;
+        grow.grab.dismiss();
+        grow.clone.remove_all_transitions();
+        Main.layoutManager.removeChrome(grow.clone);
+        grow.clone.destroy();
     }
 
     // Apps whose own time is used up today: shown asleep, not launched.
@@ -1067,6 +1092,7 @@ class PreschoolHome {
         if (!this._shown)
             return;
         this._shown = false;
+        this._endAvatarGrow();
         this._releaseKeyboard();
         // A fresh home next time.
         if (this._search.get_text() !== '')
@@ -1102,10 +1128,7 @@ class PreschoolHome {
     }
 
     destroy() {
-        if (this._holdId) {
-            GLib.source_remove(this._holdId);
-            this._holdId = 0;
-        }
+        this._endAvatarGrow();
         this._endThumbDrag();
         this._cancelTilePress();
         this._endTileDrag();
@@ -1507,6 +1530,7 @@ export class PreschoolMode {
         this._active = true;
         this._keptHidden = [];
         this._recentApps = [];
+        this._backgrounded = new WeakSet();
         this._windowSignals = new Map();
         this._tracker = Shell.WindowTracker.get_default();
 
@@ -2003,9 +2027,14 @@ export class PreschoolMode {
                 if (!window.is_maximized() && window.can_maximize())
                     window.maximize();
             };
+            // Never minimized, except by Kancil's own close button, which
+            // puts an app in the background (_closeCurrentApp).
             ids.push(window.connect('notify::minimized', () => {
-                if (window.minimized)
+                if (!window.minimized)
+                    this._backgrounded.delete(window);
+                else if (!this._backgrounded.has(window))
                     window.unminimize();
+                this._queueSync();
             }));
             ids.push(window.connect('notify::maximized-horizontally', () => this._idle(keepMaximized)));
             ids.push(window.connect('notify::maximized-vertically', () => this._idle(keepMaximized)));
@@ -2035,11 +2064,13 @@ export class PreschoolMode {
         return [...this._windowSignals.keys()].filter(w => this._isAppWindow(w));
     }
 
+    // The app on screen: apps put in the background (minimized) are not.
     _currentApp() {
+        let shown = w => this._isAppWindow(w) && !w.minimized;
         let focus = this._tracker.focus_app;
-        if (focus && focus.get_windows().some(w => this._isAppWindow(w)))
+        if (focus && focus.get_windows().some(shown))
             return focus;
-        let windows = this._appWindows();
+        let windows = this._appWindows().filter(shown);
         return windows.length > 0 ? this._tracker.get_window_app(windows[0]) : null;
     }
 
@@ -2238,14 +2269,33 @@ export class PreschoolMode {
         }
         let app = this._currentApp();
         if (app) {
-            this._closeApp(app);
-            this._recentApps = this._recentApps.filter(id => id !== app.get_id());
+            // The parents' Control Center really closes (it should not stay
+            // open, unlocked, behind the child's apps). Other apps only go
+            // to the background, as they were, and come back from home;
+            // _launch keeps at most MAX_BACKGROUND_APPS of them.
+            if (this._reallyCloses(app)) {
+                this._closeApp(app);
+                this._recentApps = this._recentApps.filter(id => id !== app.get_id());
+            } else {
+                for (let window of app.get_windows()) {
+                    if (this._isAppWindow(window) && !window.minimized) {
+                        this._backgrounded.add(window);
+                        window.minimize();
+                    }
+                }
+            }
             // Home is not opened: the app waiting behind it (if any) shows.
             return;
         }
         let window = global.display.focus_window;
         if (window && this._isAppWindow(window))
             window.delete(global.get_current_time());
+    }
+
+    _reallyCloses(app) {
+        let id = app.get_id().replace(/\.desktop$/, '');
+        return REALLY_CLOSE_APP_IDS.includes(id) ||
+            app.get_windows().some(w => REALLY_CLOSE_APP_IDS.includes(w.get_gtk_application_id()));
     }
 
     // Close an app the way its own close button would: close its windows.

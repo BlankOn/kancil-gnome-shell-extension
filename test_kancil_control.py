@@ -124,6 +124,17 @@ class YoutubeTest(unittest.TestCase):
                      'dQw4w9WgXcQ', 'SesameStree'):
             self.assertIsNone(kc.parse_youtube(text), text)
 
+    def test_switch_on_and_off(self):
+        p = kc.normalized_policy({'mode': 'school', 'youtube': [
+            {'kind': 'channel', 'id': '@SesameStreet', 'title': 'Sesame Street'}]})
+        self.assertTrue(kc.youtube_enabled(p['youtube'][0]))
+        off = kc.set_youtube_enabled(p, {'kind': 'channel', 'id': '@sesamestreet'}, False)
+        self.assertFalse(kc.youtube_enabled(off['youtube'][0]))
+        self.assertEqual(len(off['youtube']), 1)
+        self.assertTrue(kc.youtube_enabled(p['youtube'][0]))  # a copy was changed
+        again = kc.add_youtube(off, {'kind': 'channel', 'id': '@SesameStreet'})
+        self.assertTrue(kc.youtube_enabled(again['youtube'][0]))
+
     def test_urls(self):
         self.assertEqual(kc.youtube_url({'kind': 'channel', 'id': '@a_b'}),
                          'https://www.youtube.com/@a_b')
@@ -141,7 +152,8 @@ class YoutubeTest(unittest.TestCase):
         p = kc.normalized_policy({'mode': 'school', 'youtube': [
             {'kind': 'channel', 'id': '@SesameStreet', 'title': 'Sesame Street'}]})
         p = kc.add_youtube(p, {'kind': 'video', 'id': 'dQw4w9WgXcQ'}, ' Song ')
-        self.assertEqual(p['youtube'][0], {'kind': 'video', 'id': 'dQw4w9WgXcQ', 'title': 'Song'})
+        self.assertEqual(p['youtube'][0], {'kind': 'video', 'id': 'dQw4w9WgXcQ', 'title': 'Song',
+                                           'enabled': True})
         same = kc.add_youtube(p, {'kind': 'channel', 'id': '@sesamestreet'})
         self.assertEqual(len(same['youtube']), 2)
         self.assertEqual(same['youtube'][1]['title'], 'Sesame Street')

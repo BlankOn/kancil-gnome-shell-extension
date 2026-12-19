@@ -135,6 +135,17 @@ class Kancil:
     def usage(self, days):
         return self.json('GetUsage', '(su)', (self.user, days))
 
+    def touchscreen(self):
+        """{"present", "enabled"} for the computer, or None with a kancild
+        before 0.2.8 (no touchscreen switch)."""
+        try:
+            return self.json('GetTouchscreen')
+        except KancilError:
+            return None
+
+    def set_touchscreen(self, enabled):
+        self.call('SetTouchscreen', '(b)', (enabled,))
+
     def grant(self, minutes):
         self.call('GrantExtraTime', '(su)', (self.user, minutes))
 
@@ -350,7 +361,8 @@ class YoutubeEditor(Adw.PreferencesPage):
 
         self._group = Adw.PreferencesGroup(
             title=_('Allowed on YouTube'),
-            description=_('Kancil video apps show only these channels, videos and playlists.'))
+            description=_('Kancil video apps show only the channels, videos and playlists '
+                          'switched on here.'))
         self._empty = Adw.ActionRow(
             title=_('Nothing yet'),
             subtitle=_('Nothing on YouTube can be watched.'))
@@ -360,7 +372,7 @@ class YoutubeEditor(Adw.PreferencesPage):
         self._unavailable = Adw.StatusPage(
             icon_name='software-update-available-symbolic',
             title=_('Update the Kancil service'),
-            description=_('The YouTube list needs kancil-service 0.2.2 or later.'))
+            description=_('The YouTube list needs kancil-service 0.2.8 or later.'))
 
     def refresh(self):
         policy = self._get_policy()
@@ -397,7 +409,21 @@ class YoutubeEditor(Adw.PreferencesPage):
         remove.add_css_class('flat')
         remove.connect('clicked', lambda _b: self._remove(entry))
         row.add_suffix(remove)
+
+        # On or off, like the apps: off keeps it in the list but video apps
+        # do not show it.
+        switch = Gtk.Switch(valign=Gtk.Align.CENTER, active=kc.youtube_enabled(entry))
+        switch.connect('notify::active', lambda sw, _p: self._on_enabled(entry, sw.get_active()))
+        row.add_suffix(switch)
+        row.set_activatable_widget(switch)
         return row
+
+    def _on_enabled(self, entry, enabled):
+        if kc.youtube_enabled(entry) == enabled:
+            return
+        policy = kc.set_youtube_enabled(self._get_policy(), entry, enabled)
+        entry['enabled'] = enabled
+        self._on_change(policy)
 
     def _add(self):
         entry = kc.parse_youtube(self._link.get_text())
@@ -870,11 +896,22 @@ class ControlCenterWindow(Adw.ApplicationWindow):
 
     def _show_unlock(self):
         def build():
-            page = Adw.StatusPage(
-                icon_name='system-lock-screen-symbolic',
-                title=_('Parent PIN'),
-                description=_('Enter the parent PIN to open Kancil Control Center.'))
-            page.add_css_class('kancil-small-icon')
+            # The lock sits in the title line, as tall as the text.
+            title = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+            lock = Gtk.Image(icon_name='system-lock-screen-symbolic', valign=Gtk.Align.CENTER)
+            lock.add_css_class('kancil-title-icon')
+            label = Gtk.Label(label=_('Parent PIN'))
+            label.add_css_class('title-1')
+            title.append(lock)
+            title.append(label)
+            description = Gtk.Label(
+                label=_('Enter the parent PIN to open Kancil Control Center.'),
+                wrap=True, justify=Gtk.Justification.CENTER, margin_bottom=12)
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                           halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
+                           margin_top=24, margin_bottom=24)
+            page.append(title)
+            page.append(description)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
                           halign=Gtk.Align.CENTER, width_request=280)
             self._pin_entry = Gtk.PasswordEntry(show_peek_icon=True,
@@ -890,8 +927,10 @@ class ControlCenterWindow(Adw.ApplicationWindow):
             box.append(PinPad([self._pin_entry]))
             box.append(button)
             box.append(self._pin_error)
-            page.set_child(box)
-            return self._with_header(page)
+            page.append(box)
+            scroll = Gtk.ScrolledWindow(child=page, vexpand=True,
+                                        hscrollbar_policy=Gtk.PolicyType.NEVER)
+            return self._with_header(scroll)
         self._page('unlock', build)
         self._pin_entry.set_text('')
         self._pin_error.set_label('')
@@ -1137,6 +1176,15 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         row.add_suffix(button)
         row.set_activatable_widget(button)
         group.add(row)
+        # Only on computers with a touchscreen (see _refresh_touchscreen).
+        self._touch_row = Adw.SwitchRow(
+            title=_('Touchscreen'),
+            subtitle=_('When off, only the mouse and keyboard work. '
+                       'For every account on this computer.'),
+            visible=False)
+        self._touch_row.add_prefix(Gtk.Image(icon_name='tablet-symbolic'))
+        self._touch_row.connect('notify::active', lambda *_a: self._touchscreen_changed())
+        group.add(self._touch_row)
         page.add(group)
 
         group = Adw.PreferencesGroup(title=_('Change the parent PIN'))
@@ -1179,6 +1227,8 @@ class ControlCenterWindow(Adw.ApplicationWindow):
             self._apps_editor.refresh()
         elif name == 'watch':
             self._refresh_watch()
+        elif name == 'security':
+            self._refresh_touchscreen()
         elif name == 'time':
             try:
                 status = self._kancil.status()
@@ -1204,6 +1254,26 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         self._watch.set_visible_child_name('list' if available else 'unavailable')
         if available:
             self._youtube_editor.refresh()
+
+    def _refresh_touchscreen(self):
+        state = self._kancil.touchscreen() if self._kancil else None
+        self._touch_updating = True
+        self._touch_row.set_visible(bool(state and state.get('present')))
+        if state:
+            self._touch_row.set_active(bool(state.get('enabled', True)))
+        self._touch_updating = False
+
+    def _touchscreen_changed(self):
+        if getattr(self, '_touch_updating', False):
+            return
+        enabled = self._touch_row.get_active()
+        try:
+            self._kancil.set_touchscreen(enabled)
+        except KancilError as e:
+            self._handle_error(e)
+            self._refresh_touchscreen()
+            return
+        self.toast(_('Touchscreen on.') if enabled else _('Touchscreen off.'))
 
     def _open_network(self):
         try:
@@ -1275,9 +1345,9 @@ class ControlCenterWindow(Adw.ApplicationWindow):
 
 # A few tweaks to libadwaita's look.
 CSS = '''
-/* The lock on the PIN page: smaller than a status page's usual 128 px. */
-statuspage.kancil-small-icon .icon {
-    -gtk-icon-size: 64px;
+/* The lock before the PIN page's title: as tall as the title's text. */
+.kancil-title-icon {
+    -gtk-icon-size: 26px;
 }
 '''
 
