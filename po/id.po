@@ -1083,3 +1083,31 @@ msgstr "Hapus"
 #: kancil-control-center.py
 msgid "That is not a YouTube channel, video or playlist link."
 msgstr "Itu bukan tautan kanal, video, atau daftar putar YouTube."
+
+#: preschool.js
+msgid "Time left: %d min"
+msgstr "Sisa waktu %d menit"
+
+#: preschool.js
+msgid "Time left: %d h"
+msgstr "Sisa waktu %d jam"
+
+#: preschool.js
+msgid "Time left: %d h %d min"
+msgstr "Sisa waktu %d jam %d menit"
+
+#: kancil-control-center.py
+msgid "Show the time left on the top bar"
+msgstr "Tampilkan sisa waktu di bilah atas"
+
+#: kancil-control-center.py
+msgid "In preschool mode, next to the BlankOn logo: \"Time left: 3 min\"."
+msgstr "Pada mode prasekolah, di samping logo BlankOn: \"Sisa waktu 3 menit\"."
+
+#: kancil-control-center.py
+msgid "More apps"
+msgstr "Aplikasi lain"
+
+#: kancil-control-center.py
+msgid "Install more apps with Warsi"
+msgstr "Pasang aplikasi lain dengan Warsi"

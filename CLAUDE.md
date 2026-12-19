@@ -155,7 +155,13 @@ which also enforces them. The extension only shapes the interface:
   (`ReportActivity`) for the per-app history and limits. It reports idle
   while the screen is dark or locked (GNOME's screen shield), so that is not
   screen time; kancild also stops counting while suspended, logged out,
-  switched away, locked, and while the rest screen is up.
+  switched away, locked, and while the rest screen is up, the Control Center
+  or Warsi (the parents' tools, never stopped by kancild) is in front.
+- The Control Center's Apps page has a "More apps" button that opens Warsi
+  (`id.blankonlinux.warsi.desktop`); the app lists follow
+  `Gio.AppInfoMonitor`, so newly installed apps appear right away.
+- `show_time_left` in the policy (Screen time page, default on) shows or
+  hides "Time left: 3 min" next to the logo on the preschool top bar.
 - **`displayScale.js`**: while preschool is on, the display scale is set to
   150% (or the closest scale the screen mode supports) as a temporary Mutter
   configuration, never saved to `monitors.xml`, and put back afterwards.

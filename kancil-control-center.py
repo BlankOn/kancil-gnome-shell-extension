@@ -34,6 +34,9 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 import kancil_control as kc  # noqa: E402
 
 APP_ID = 'id.blankonlinux.KancilControlCenter'
+# Warsi, the BlankOn app store: parents install more apps with it. Like the
+# Control Center, kancild never stops it nor counts time in it.
+WARSI_ID = 'id.blankonlinux.warsi.desktop'
 BUS_NAME = 'id.blankonlinux.Kancil'
 OBJECT_PATH = '/id/blankonlinux/Kancil'
 INTERFACE = 'id.blankonlinux.Kancil1'
@@ -117,9 +120,13 @@ class Kancil:
         return self.json('GetPolicy', '(s)', (self.user,))
 
     def set_policy(self, policy):
-        # kancild before 0.2.1 rejects saved_modes; leave it out when empty.
+        # Older kancild rejects keys it does not know: leave out saved_modes
+        # (0.2.1) when empty, and show_time_left (0.2.4) when it is the
+        # default.
         if not policy.get('saved_modes'):
             policy = {k: v for k, v in policy.items() if k != 'saved_modes'}
+        if policy.get('show_time_left', True) is True:
+            policy = {k: v for k, v in policy.items() if k != 'show_time_left'}
         self.call('SetPolicy', '(ss)', (self.user, json.dumps(policy)))
 
     def remove_policy(self):
@@ -150,8 +157,8 @@ def installed_apps():
     for info in Gio.AppInfo.get_all():
         if not info.should_show() or not info.get_id():
             continue
-        if info.get_id() == APP_ID + '.desktop':
-            continue
+        if info.get_id() in (APP_ID + '.desktop', WARSI_ID):
+            continue  # The parents' tools, always allowed.
         apps[info.get_id()] = AppEntry(info)
     return apps
 
@@ -199,19 +206,42 @@ class AppsEditor(Gtk.Box):
         self._hint.add_css_class('dim-label')
         self.append(self._hint)
 
-        self._search = Gtk.SearchEntry(placeholder_text=_('Search apps'))
+        top = Gtk.Box(spacing=12)
+        self._search = Gtk.SearchEntry(placeholder_text=_('Search apps'), hexpand=True)
         self._search.connect('search-changed', lambda *_a: self._list.invalidate_filter())
-        self.append(self._search)
+        top.append(self._search)
+        self._warsi = Gio.DesktopAppInfo.new(WARSI_ID)
+        if self._warsi:
+            more = Gtk.Button(tooltip_text=_('Install more apps with Warsi'))
+            more.set_child(Adw.ButtonContent(icon_name='list-add-symbolic',
+                                             label=_('More apps')))
+            more.connect('clicked', lambda _b: self._open_warsi())
+            top.append(more)
+        self.append(top)
 
         self._list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self._list.add_css_class('boxed-list')
         self._list.set_filter_func(self._filter)
+        self.append(self._list)
+        self.set_apps(apps)
+
+    def set_apps(self, apps):
+        """Show @apps (installed apps changed, e.g. after Warsi)."""
+        self._apps = apps
+        for row in self._rows.values():
+            self._list.remove(row)
+        self._rows = {}
         for app_id, entry in sorted(apps.items(), key=lambda kv: kv[1].name.lower()):
             row = self._make_row(app_id, entry)
             self._rows[app_id] = row
             self._list.append(row)
-        self.append(self._list)
         self.refresh()
+
+    def _open_warsi(self):
+        try:
+            self._warsi.launch([], self.get_display().get_app_launch_context())
+        except GLib.Error as e:
+            print(f'kancil-control-center: cannot open Warsi: {e.message}', file=sys.stderr)
 
     # -- rows --
 
@@ -404,8 +434,13 @@ class TimeEditor(Adw.PreferencesPage):
         self._limit_minutes.set_title(_('Minutes per day'))
         self._limit_switch.connect('notify::active', self._changed)
         self._limit_minutes.connect('notify::value', self._changed)
+        self._show_left = Adw.SwitchRow(
+            title=_('Show the time left on the top bar'),
+            subtitle=_('In preschool mode, next to the BlankOn logo: "Time left: 3 min".'))
+        self._show_left.connect('notify::active', self._changed)
         group.add(self._limit_switch)
         group.add(self._limit_minutes)
+        group.add(self._show_left)
         self.add(group)
 
         group = Adw.PreferencesGroup(title=_('Allowed hours'))
@@ -465,6 +500,8 @@ class TimeEditor(Adw.PreferencesPage):
         self._limit_switch.set_active(limit is not None)
         self._limit_minutes.set_value(limit if limit is not None else 60)
         self._limit_minutes.set_sensitive(limit is not None)
+        self._show_left.set_active(policy.get('show_time_left', True) is not False)
+        self._show_left.set_sensitive(limit is not None)
         hours = policy.get('allowed_hours')
         self._hours_switch.set_active(hours is not None)
         for row, key, default in ((self._start, 'start', '07:00'), (self._end, 'end', '19:00')):
@@ -497,6 +534,7 @@ class TimeEditor(Adw.PreferencesPage):
         else:
             policy['allowed_hours'] = None
         policy['on_time_up'] = 'logout' if self._time_up.get_selected() == 1 else 'rest'
+        policy['show_time_left'] = self._show_left.get_active()
         self._on_change(policy)
         self.refresh()
 
@@ -705,6 +743,9 @@ class ControlCenterWindow(Adw.ApplicationWindow):
                          default_width=980, default_height=760)
         self._start_page = start_page
         self._apps = installed_apps()
+        # Apps installed or removed meanwhile (with Warsi): update the lists.
+        self._app_monitor = Gio.AppInfoMonitor.get()
+        self._app_monitor.connect('changed', lambda _m: self._apps_changed())
         self._policy = kc.default_policy('preschool')
         self._save_id = 0
 
@@ -982,6 +1023,14 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         self._show_main()
 
     # -- main --
+
+    def _apps_changed(self):
+        # The dashboard keeps the same dict, so update it in place.
+        self._apps.clear()
+        self._apps.update(installed_apps())
+        for editor in (getattr(self, '_apps_editor', None), getattr(self, '_setup_apps', None)):
+            if editor:
+                editor.set_apps(self._apps)
 
     def _show_main(self):
         self._page('main', self._build_main)

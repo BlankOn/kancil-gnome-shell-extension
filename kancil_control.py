@@ -55,6 +55,8 @@ def normalized_policy(policy):
     # its default list; without it there is no list to edit.
     if isinstance((policy or {}).get('youtube'), list):
         result['youtube'] = copy.deepcopy(policy['youtube'])
+    # Shown unless the parent turned it off (kancild 0.2.4 and later).
+    result['show_time_left'] = (policy or {}).get('show_time_left') is not False
     return result
 
 

@@ -17,6 +17,12 @@ class PolicyEditTest(unittest.TestCase):
         self.assertEqual(n['app_limits'], {})
         self.assertEqual(kc.normalized_policy(None)['mode'], 'preschool')
 
+    def test_show_time_left(self):
+        self.assertTrue(kc.normalized_policy({'mode': 'school'})['show_time_left'])
+        off = kc.normalized_policy({'mode': 'school', 'show_time_left': False})
+        self.assertFalse(off['show_time_left'])
+        self.assertFalse(kc.set_mode(off, 'preschool')['show_time_left'])
+
     def test_set_mode(self):
         p = kc.set_mode(kc.default_policy('school'), 'preschool')
         self.assertEqual(p['allowed_apps'], [])

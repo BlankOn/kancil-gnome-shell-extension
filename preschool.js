@@ -48,6 +48,7 @@ import {
     orderHomeApps,
     parseHomeOrder,
     remainingFraction,
+    timeLeft,
     scrollThumb,
     slotAt,
     slotPosition,
@@ -1476,6 +1477,16 @@ export class PreschoolMode {
             y_align: Clutter.ActorAlign.CENTER,
         }));
 
+        // Right after the logo: "Time left: 3 min" (only with a daily limit).
+        this._timeLeftLabel = new St.Label({
+            style_class: 'kancil-preschool-time-left',
+            y_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        let leftBox = Main.panel._leftBox;
+        let logoIndex = leftBox.get_children().indexOf(indicator.container);
+        leftBox.insert_child_at_index(this._timeLeftLabel, logoIndex + 1);
+
         this._keepHidden(ext._taskbar);
         this._keepHidden(ext._showDesktopHoverArea);
         this._keepHidden(Main.panel.statusArea.dateMenu?.container);
@@ -1595,6 +1606,8 @@ export class PreschoolMode {
 
         this._volume.destroy();
         this._volume = null;
+        this._timeLeftLabel.destroy();
+        this._timeLeftLabel = null;
         this._rightBox.destroy();
         this._closeButton.destroy();
         for (let [actor, id] of this._appBoxIds)
@@ -1607,6 +1620,19 @@ export class PreschoolMode {
     }
 
     _updateTime() {
+        let left = timeLeft(this._status);
+        this._timeLeftLabel.visible = left !== null;
+        if (left) {
+            let {hours, minutes} = left;
+            if (hours === 0)
+                this._timeLeftLabel.text = _('Time left: %d min').replace('%d', String(minutes));
+            else if (minutes === 0)
+                this._timeLeftLabel.text = _('Time left: %d h').replace('%d', String(hours));
+            else
+                this._timeLeftLabel.text = _('Time left: %d h %d min')
+                    .replace('%d', String(hours)).replace('%d', String(minutes));
+        }
+
         let fraction = remainingFraction(this._status);
         // Shown with the quick-access icons only: not while an app is open.
         this._timeBox.visible = fraction !== null && !this._appOnBar;

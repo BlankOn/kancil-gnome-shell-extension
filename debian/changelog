@@ -1,3 +1,15 @@
+kancil-gnome-shell-extension (0.1.7-1) sinambung; urgency=medium
+
+  * Preschool top bar: "Time left: 3 min" right after the BlankOn logo,
+    when there is a daily limit. Parents can hide it in the Control
+    Center's Screen time page (shown by default).
+  * Control Center Apps page: a "More apps" button opens Warsi, and the
+    app lists follow newly installed or removed apps.
+  * Depends on kancil-service 0.2.4, which does not count time while the
+    Control Center or Warsi is in front.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 10:34:00 +0700
+
 kancil-gnome-shell-extension (0.1.6-1) sinambung; urgency=medium
 
   * The on-screen keyboard works for the parent PIN on the rest screen and

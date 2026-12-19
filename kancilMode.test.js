@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 
 import {
     isScreenOff,
+    timeLeft,
     TILE_COLORS,
     devOverrideStatus,
     homeAppIds,
@@ -56,6 +57,7 @@ test('parseKancilStatus reads a preschool reply', () => {
         budgetSeconds: 4200,
         canUse: true,
         onTimeUp: 'rest',
+        showTimeLeft: true,
         outsideHours: false,
         appsTimeUp: ['tuxpaint.desktop'],
         appRemaining: {'tuxpaint.desktop': 0, 'org.gnome.Calculator.desktop': 300},
@@ -116,6 +118,7 @@ test('devOverrideStatus reads the environment', () => {
         budgetSeconds: 1800,
         canUse: true,
         onTimeUp: 'rest',
+        showTimeLeft: true,
         outsideHours: false,
         appsTimeUp: [],
         appRemaining: {},
@@ -250,4 +253,28 @@ test('isScreenOff: dark or locked screen is not screen time', () => {
     assert.equal(isScreenOff({active: false, locked: false}), false);
     assert.equal(isScreenOff({active: true, locked: false}), true);
     assert.equal(isScreenOff({active: false, locked: true}), true);
+});
+
+test('timeLeft: minutes rounded up, with hours', () => {
+    assert.equal(timeLeft(null), null);
+    assert.equal(timeLeft({budgetSeconds: null, remainingSeconds: null}), null);
+    assert.deepEqual(timeLeft({budgetSeconds: 3600, remainingSeconds: 150}), {hours: 0, minutes: 3});
+    assert.deepEqual(timeLeft({budgetSeconds: 3600, remainingSeconds: 180}), {hours: 0, minutes: 3});
+    assert.deepEqual(timeLeft({budgetSeconds: 3600, remainingSeconds: 1}), {hours: 0, minutes: 1});
+    assert.deepEqual(timeLeft({budgetSeconds: 3600, remainingSeconds: 0}), {hours: 0, minutes: 0});
+    assert.deepEqual(timeLeft({budgetSeconds: 9000, remainingSeconds: 4800}), {hours: 1, minutes: 20});
+    assert.deepEqual(timeLeft({budgetSeconds: 9000, remainingSeconds: 7200}), {hours: 2, minutes: 0});
+});
+
+test('timeLeft: hidden when the parent turned it off', () => {
+    assert.equal(timeLeft({budgetSeconds: 3600, remainingSeconds: 150, showTimeLeft: false}), null);
+    assert.deepEqual(timeLeft({budgetSeconds: 3600, remainingSeconds: 150, showTimeLeft: true}),
+        {hours: 0, minutes: 3});
+});
+
+test('parseKancilStatus: show_time_left defaults to shown', () => {
+    let base = {managed: true, mode: 'preschool', allowed_apps: []};
+    assert.equal(parseKancilStatus(base).showTimeLeft, true);
+    assert.equal(parseKancilStatus({...base, show_time_left: false}).showTimeLeft, false);
+    assert.equal(parseKancilStatus({...base, show_time_left: true}).showTimeLeft, true);
 });

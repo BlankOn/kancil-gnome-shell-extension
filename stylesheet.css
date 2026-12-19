@@ -649,6 +649,12 @@
     padding: 0 8px;
 }
 
+.kancil-preschool-time-left {
+    margin-left: 24px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
 .kancil-preschool-time {
     spacing: 8px;
 }

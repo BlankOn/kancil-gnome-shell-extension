@@ -39,6 +39,7 @@ const UNMANAGED = Object.freeze({
     budgetSeconds: null,
     canUse: true,
     onTimeUp: 'rest',
+    showTimeLeft: true,
     outsideHours: false,
     appsTimeUp: [],
     appRemaining: {},
@@ -89,6 +90,8 @@ export function parseKancilStatus(raw) {
         budgetSeconds: limit === null ? null : limit + extra,
         canUse: data.can_use !== false,
         onTimeUp: data.on_time_up === 'logout' ? 'logout' : 'rest',
+        // Parents may hide "Time left: 3 min" on the top bar (kancild 0.2.4+).
+        showTimeLeft: data.show_time_left !== false,
         outsideHours: data.within_allowed_hours === false,
         // Apps whose own daily time is used up, and the time left of apps
         // with their own limit (seconds).
@@ -121,6 +124,7 @@ export function isPreschool(status) {
  *   KANCIL_MODE=preschool
  *   KANCIL_APPS=org.gnome.Calculator.desktop,org.gnome.clocks.desktop
  *   KANCIL_LIMIT_MINUTES=30
+ *   KANCIL_SHOW_TIME_LEFT=0     (hide "Time left" on the top bar)
  *
  * Returns a status object, or null when the override is not set.
  */
@@ -144,6 +148,7 @@ export function devOverrideStatus(getenv) {
         budgetSeconds: minutes === null ? null : minutes * 60,
         canUse: true,
         onTimeUp: 'rest',
+        showTimeLeft: getenv('KANCIL_SHOW_TIME_LEFT') !== '0',
         outsideHours: false,
         appsTimeUp: [],
         appRemaining: {},
@@ -339,4 +344,18 @@ export function scrollThumb(trackLength, adj, minThumb = 48) {
  */
 export function isScreenOff(shield) {
     return Boolean(shield && (shield.active || shield.locked));
+}
+
+/**
+ * Today's time left as {hours, minutes}, for "Time left: 3 min" on the top
+ * bar; null without a daily limit, or when the parent hid it. Minutes are
+ * rounded up, so "0 min" only shows when the time is really up.
+ */
+export function timeLeft(status) {
+    if (!status || status.budgetSeconds === null || status.remainingSeconds === null)
+        return null;
+    if (status.showTimeLeft === false)
+        return null;
+    let minutes = Math.ceil(Math.max(0, status.remainingSeconds) / 60);
+    return {hours: Math.floor(minutes / 60), minutes: minutes % 60};
 }
