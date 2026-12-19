@@ -1,3 +1,15 @@
+kancil-gnome-shell-extension (0.1.17-1) sinambung; urgency=medium
+
+  * Control Center: parents can give an app a name for the child's home
+    ("Menggambar" for Drawy); the list keeps the app's own name. Home
+    tiles, the top bar, search and time messages use the new name.
+    Depends on kancil-service 0.2.9.
+  * Control Center: a tap on an app or YouTube row no longer toggles it;
+    only its switch does.
+  * Preschool top bar: a bigger app title, centred on the bar.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 13:50:33 +0700
+
 kancil-gnome-shell-extension (0.1.16-1) sinambung; urgency=medium
 
   * Preschool home: the scroller's buttons and thumb are grey instead of

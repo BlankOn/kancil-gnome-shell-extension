@@ -36,6 +36,7 @@ const UNMANAGED = Object.freeze({
     canUse: true,
     onTimeUp: 'rest',
     showTimeLeft: true,
+    appNames: {},
     outsideHours: false,
     appsTimeUp: [],
     appRemaining: {},
@@ -88,6 +89,8 @@ export function parseKancilStatus(raw) {
         onTimeUp: data.on_time_up === 'logout' ? 'logout' : 'rest',
         // Parents may hide "Time left: 3 min" on the top bar (kancild 0.2.4+).
         showTimeLeft: data.show_time_left !== false,
+        // Names a parent gave apps for the child's home (kancild 0.2.9+).
+        appNames: parseAppNames(data.app_names),
         outsideHours: data.within_allowed_hours === false,
         // Apps whose own daily time is used up, and the time left of apps
         // with their own limit (seconds).
@@ -95,6 +98,17 @@ export function parseKancilStatus(raw) {
             ? data.apps_time_up.filter(id => typeof id === 'string') : [],
         appRemaining: parseAppRemaining(data.apps),
     };
+}
+
+function parseAppNames(names) {
+    let result = {};
+    if (!names || typeof names !== 'object' || Array.isArray(names))
+        return result;
+    for (let [id, name] of Object.entries(names)) {
+        if (typeof name === 'string' && name.trim())
+            result[id] = name.trim();
+    }
+    return result;
 }
 
 function parseAppRemaining(apps) {
@@ -145,6 +159,7 @@ export function devOverrideStatus(getenv) {
         canUse: true,
         onTimeUp: 'rest',
         showTimeLeft: getenv('KANCIL_SHOW_TIME_LEFT') !== '0',
+        appNames: {},
         outsideHours: false,
         appsTimeUp: [],
         appRemaining: {},

@@ -127,6 +127,8 @@ class Kancil:
             policy = {k: v for k, v in policy.items() if k != 'saved_modes'}
         if policy.get('show_time_left', True) is True:
             policy = {k: v for k, v in policy.items() if k != 'show_time_left'}
+        if not policy.get('app_names'):  # kancild before 0.2.9
+            policy = {k: v for k, v in policy.items() if k != 'app_names'}
         self.call('SetPolicy', '(ss)', (self.user, json.dumps(policy)))
 
     def remove_policy(self):
@@ -257,9 +259,17 @@ class AppsEditor(Gtk.Box):
     # -- rows --
 
     def _make_row(self, app_id, entry):
-        row = Adw.ActionRow(title=GLib.markup_escape_text(entry.name))
+        # The app's own name stays the title; a name given for the child's
+        # home shows below it (refresh).
+        row = Adw.ActionRow(title=GLib.markup_escape_text(entry.name), subtitle_lines=1)
         row.add_prefix(app_image(entry))
         row._app_id = app_id
+
+        rename = Gtk.Button(icon_name='document-edit-symbolic', valign=Gtk.Align.CENTER,
+                            tooltip_text=_('Name on the home screen'))
+        rename.add_css_class('flat')
+        rename.connect('clicked', lambda _b, a=app_id: self._rename(a))
+        row.add_suffix(rename)
 
         labels = [_('No limit'), _('Not today')] + \
             [_('%d min a day') % m for m in APP_LIMIT_CHOICES[2:]]
@@ -271,8 +281,8 @@ class AppsEditor(Gtk.Box):
 
         row._switch = Gtk.Switch(valign=Gtk.Align.CENTER)
         row._switch.connect('notify::active', lambda sw, _p, a=app_id: self._on_enabled(a, sw))
+        # Only the switch itself switches; a tap on the row does nothing.
         row.add_suffix(row._switch)
-        row.set_activatable_widget(row._switch)
         return row
 
     def refresh(self):
@@ -292,11 +302,45 @@ class AppsEditor(Gtk.Box):
             row._limit.set_selected(APP_LIMIT_CHOICES.index(limit)
                                     if limit in APP_LIMIT_CHOICES else 0)
             row._limit.set_sensitive(enabled)
+            name = kc.app_name(policy, app_id)
+            row.set_subtitle(GLib.markup_escape_text(_('On the home screen: %s') % name)
+                             if name else '')
         self._updating = False
+
+    def _rename(self, app_id):
+        own = self._apps[app_id].name
+        dialog = Adw.AlertDialog.new(
+            _('Name on the home screen'),
+            _('The name your child sees for %s. Leave it empty to use the app\'s own name.')
+            % own)
+        entry = Gtk.Entry(text=kc.app_name(self._get_policy(), app_id) or '',
+                          placeholder_text=own, max_length=kc.MAX_APP_NAME,
+                          activates_default=True)
+        dialog.set_extra_child(entry)
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('save', _('Save'))
+        dialog.set_response_appearance('save', Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response('save')
+        dialog.set_close_response('cancel')
+
+        def on_response(_d, response):
+            if response != 'save':
+                return
+            name = entry.get_text()
+            if name.strip() == own:
+                name = ''
+            self._on_change(kc.set_app_name(self._get_policy(), app_id, name))
+            self.refresh()
+        dialog.connect('response', on_response)
+        dialog.present(self.get_root())
+        entry.grab_focus()
 
     def _filter(self, row):
         text = self._search.get_text().strip().lower()
-        return not text or text in self._apps[row._app_id].name.lower()
+        if not text:
+            return True
+        names = [self._apps[row._app_id].name, kc.app_name(self._get_policy(), row._app_id) or '']
+        return any(text in name.lower() for name in names)
 
     # -- edits --
 
@@ -414,8 +458,7 @@ class YoutubeEditor(Adw.PreferencesPage):
         # do not show it.
         switch = Gtk.Switch(valign=Gtk.Align.CENTER, active=kc.youtube_enabled(entry))
         switch.connect('notify::active', lambda sw, _p: self._on_enabled(entry, sw.get_active()))
-        row.add_suffix(switch)
-        row.set_activatable_widget(switch)
+        row.add_suffix(switch)  # Only the switch switches, not a tap on the row.
         return row
 
     def _on_enabled(self, entry, enabled):

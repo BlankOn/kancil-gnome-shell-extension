@@ -67,6 +67,8 @@ import {
 } from './kancilMode.js';
 
 const HOME_MARGIN = 10;
+// The open app's icon on the top bar, next to its name.
+const APP_TITLE_ICON_SIZE = 26;
 // Apps the big close button really closes; others go to the background.
 // By application id, so it also works without the app's desktop file.
 const REALLY_CLOSE_APP_IDS = ['id.blankonlinux.KancilControlCenter'];
@@ -400,6 +402,15 @@ class PreschoolHome {
         if (JSON.stringify(appIds) === JSON.stringify(this._appIds))
             return;
         this._appIds = appIds;
+        this._rebuild();
+    }
+
+    // Names a parent gave apps ("Menggambar" for Drawy), shown on the tiles.
+    setAppNames(names) {
+        names = names ?? {};
+        if (JSON.stringify(names) === JSON.stringify(this._appNames ?? {}))
+            return;
+        this._appNames = names;
         this._rebuild();
     }
 
@@ -744,15 +755,18 @@ class PreschoolHome {
         for (let id of this._appIds) {
             let app = appSystem.lookup_app(id);
             let info = app ? app.get_app_info() : GioUnix.DesktopAppInfo.new(id);
-            if (app || info)
-                apps.push({id, app, info, name: app ? app.get_name() : info.get_name()});
+            if (!app && !info)
+                continue;
+            let own = app ? app.get_name() : info.get_name();
+            apps.push({id, app, info, own, name: this._appNames?.[id] ?? own});
         }
         // Colours follow the alphabetical place among all apps, so a tile
         // keeps its colour while searching.
         let alphabetical = orderHomeApps(apps);
         let searching = this._query.trim() !== '';
         if (searching)
-            apps = apps.filter(a => matchesSearch(a.name, this._query));
+            apps = apps.filter(a => matchesSearch(a.name, this._query) ||
+                matchesSearch(a.own, this._query));
 
         if (apps.length === 0) {
             this._scroller.visible = false;
@@ -811,8 +825,8 @@ class PreschoolHome {
         let byId = new Map(apps.map(a => [a.id, a]));
         this._ids = orderHomeApps(apps, this._order);
         for (let id of this._ids) {
-            let {app, info} = byId.get(id);
-            let tile = this._createTile(id, app, info, alphabetical.indexOf(id),
+            let {app, info, name} = byId.get(id);
+            let tile = this._createTile(id, app, info, name, alphabetical.indexOf(id),
                 tileWidth, tileHeight, iconSize);
             this._tiles.set(id, tile);
             this._board.add_child(tile);
@@ -1023,7 +1037,7 @@ class PreschoolHome {
         }
     }
 
-    _createTile(id, app, info, colorIndex, width, height, iconSize) {
+    _createTile(id, app, info, name, colorIndex, width, height, iconSize) {
         // Grey when its time is up today: it cannot be opened until tomorrow.
         let timeUp = this._timeUp.has(id);
         let [bg, fg] = timeUp ? TIME_UP_TILE_COLORS : tileColors(colorIndex);
@@ -1049,7 +1063,7 @@ class PreschoolHome {
             icon.add_effect(new Clutter.DesaturateEffect({factor: 1.0}));
         box.add_child(icon);
         let label = new St.Label({
-            text: app ? app.get_name() : info.get_name(),
+            text: name,
             style_class: 'kancil-preschool-tile-label',
             x_align: Clutter.ActorAlign.CENTER,
         });
@@ -1621,6 +1635,7 @@ export class PreschoolMode {
         if (!this._active)
             return;
         this._status = status;
+        this._home.setAppNames(status.appNames);
         this._home.setApps(homeAppIds(status));
         this._home.setTimeUp(status.appsTimeUp ?? []);
         this._updateTime();
@@ -2141,8 +2156,8 @@ export class PreschoolMode {
 
         this._currentAppForBar = app;
         if (app) {
-            this._appIcon.set_child(app.create_icon_texture(20));
-            this._appLabel.text = app.get_name();
+            this._appIcon.set_child(app.create_icon_texture(APP_TITLE_ICON_SIZE));
+            this._appLabel.text = this._status?.appNames?.[app.get_id()] ?? app.get_name();
             // Keep long names from running into the bar's own items.
             this._appLabel.set_width(-1);
             let cap = Math.round(Main.panel.width * 0.35);
@@ -2212,10 +2227,17 @@ export class PreschoolMode {
         // Natural size, so this does not depend on a finished layout.
         let [, w] = this._appBox.get_preferred_width(-1);
         let [, h] = this._appBox.get_preferred_height(w);
+        // Centred on the bar itself, not on the strip around it (the bar
+        // has a margin above it, see #panel.kancil-preschool).
         let panelBox = Main.layoutManager.panelBox;
+        let top = panelBox.y, height = panelBox.height;
+        if (Main.panel.height > 0) {
+            top = panelBox.y + Main.panel.y;
+            height = Main.panel.height;
+        }
         this._appBox.set_position(
             Math.round(monitor.x + (monitor.width - w) / 2),
-            Math.round(panelBox.y + (panelBox.height - h) / 2));
+            Math.round(top + (height - h) / 2));
     }
 
     // ---- actions -----------------------------------------------------------

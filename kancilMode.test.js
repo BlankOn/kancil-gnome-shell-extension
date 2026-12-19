@@ -63,6 +63,7 @@ test('parseKancilStatus reads a preschool reply', () => {
         canUse: true,
         onTimeUp: 'rest',
         showTimeLeft: true,
+        appNames: {},
         outsideHours: false,
         appsTimeUp: ['tuxpaint.desktop'],
         appRemaining: {'tuxpaint.desktop': 0, 'org.gnome.Calculator.desktop': 300},
@@ -124,6 +125,7 @@ test('devOverrideStatus reads the environment', () => {
         canUse: true,
         onTimeUp: 'rest',
         showTimeLeft: true,
+        appNames: {},
         outsideHours: false,
         appsTimeUp: [],
         appRemaining: {},
@@ -312,4 +314,12 @@ test('withKancilCss / withoutKancilCss keep the rest of gtk.css', () => {
     // Added twice: still one block.
     assert.equal(withKancilCss(both, css), both);
     assert.equal(withoutKancilCss('nothing of ours\n'), 'nothing of ours\n');
+});
+
+test('parseKancilStatus: app_names', () => {
+    let base = {managed: true, mode: 'preschool', allowed_apps: []};
+    assert.deepEqual(parseKancilStatus(base).appNames, {});
+    assert.deepEqual(parseKancilStatus({...base, app_names: {'drawy.desktop': ' Menggambar ',
+        'x.desktop': '', 'y.desktop': 3}}).appNames, {'drawy.desktop': 'Menggambar'});
+    assert.deepEqual(parseKancilStatus({...base, app_names: ['a']}).appNames, {});
 });

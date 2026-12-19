@@ -157,6 +157,10 @@ which also enforces them. The extension only shapes the interface:
   account password); dashboard, apps with per-app limits, "Watch" (Nonton:
   the YouTube allow-list), screen time, security.
   `id.blankonlinux.KancilControlCenter.desktop` gives it a name.
+- **App names for the child** (Apps page, pencil button): `app_names` in the
+  policy (kancild 0.2.9+), e.g. "Menggambar" for Drawy. The Control Center
+  keeps the app's own name as the row title; the preschool tiles, top bar,
+  search (which also finds the own name) and time-up messages use the new one.
 - **Touchscreen** (Security page, shown only when the computer has one):
   `GetTouchscreen`/`SetTouchscreen` on kancild (0.2.8+), which writes or
   removes a udev rule telling libinput to ignore touchscreens, for every

@@ -58,6 +58,8 @@ def normalized_policy(policy):
         result['youtube'] = copy.deepcopy(policy['youtube'])
     # Shown unless the parent turned it off (kancild 0.2.4 and later).
     result['show_time_left'] = (policy or {}).get('show_time_left') is not False
+    # Names given to apps for the child's home (kancild 0.2.9 and later).
+    result['app_names'] = dict((policy or {}).get('app_names') or {})
     return result
 
 
@@ -124,6 +126,27 @@ def set_app_limit(policy, app_id, minutes):
         policy['app_limits'].pop(app, None)
     else:
         policy['app_limits'][app] = max(0, min(24 * 60, int(minutes)))
+    return policy
+
+
+MAX_APP_NAME = 60
+
+
+def app_name(policy, app_id):
+    """The name a parent gave the app for the child's home, or None."""
+    return (policy.get('app_names') or {}).get(desktop_id(app_id))
+
+
+def set_app_name(policy, app_id, name):
+    """Give the app a name on the child's home; an empty name (or the
+    app's own @original name) goes back to the app's own."""
+    policy = normalized_policy(policy)
+    app = desktop_id(app_id)
+    name = ' '.join((name or '').split())[:MAX_APP_NAME]
+    if name:
+        policy['app_names'][app] = name
+    else:
+        policy['app_names'].pop(app, None)
     return policy
 
 

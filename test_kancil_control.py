@@ -19,6 +19,18 @@ class PolicyEditTest(unittest.TestCase):
         self.assertEqual(n['app_limits'], {})
         self.assertEqual(kc.normalized_policy(None)['mode'], 'preschool')
 
+    def test_app_names(self):
+        p = kc.normalized_policy({'mode': 'school'})
+        self.assertEqual(p['app_names'], {})
+        self.assertIsNone(kc.app_name(p, 'drawy.desktop'))
+        named = kc.set_app_name(p, 'drawy', '  Menggambar ')
+        self.assertEqual(kc.app_name(named, 'drawy.desktop'), 'Menggambar')
+        self.assertEqual(p['app_names'], {})  # a copy was changed
+        self.assertEqual(kc.set_mode(named, 'preschool')['app_names'], {'drawy.desktop': 'Menggambar'})
+        back = kc.set_app_name(named, 'drawy.desktop', '   ')
+        self.assertIsNone(kc.app_name(back, 'drawy'))
+        self.assertEqual(len(kc.app_name(kc.set_app_name(p, 'x', 'y' * 99), 'x')), 60)
+
     def test_show_time_left(self):
         self.assertTrue(kc.normalized_policy({'mode': 'school'})['show_time_left'])
         off = kc.normalized_policy({'mode': 'school', 'show_time_left': False})

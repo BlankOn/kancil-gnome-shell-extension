@@ -28,7 +28,10 @@ import { connectClickHandler } from './touch-helper.js';
 
 const BANNER_SECONDS = 6;
 
-function appName(appId) {
+// The app's name as the child knows it: the one a parent gave it, if any.
+function appName(appId, names = {}) {
+    if (names?.[appId])
+        return names[appId];
     let app = Shell.AppSystem.get_default().lookup_app(appId);
     return app ? app.get_name() : appId.replace(/\.desktop$/, '');
 }
@@ -501,7 +504,8 @@ export class KancilAppTimeUp {
         icon.x_align = Clutter.ActorAlign.CENTER;
         card.add_child(icon);
         card.add_child(new St.Label({
-            text: _('Time for %s is up for today').replace('%s', appName(appId)),
+            text: _('Time for %s is up for today')
+                .replace('%s', appName(appId, this._client.status?.appNames)),
             style_class: 'kancil-app-time-up-title',
             x_align: Clutter.ActorAlign.CENTER,
         }));
@@ -601,9 +605,9 @@ export class KancilBanner {
     }
 }
 
-export function minutesLeftText(seconds, appId = null) {
+export function minutesLeftText(seconds, appId = null, names = {}) {
     let minutes = Math.max(1, Math.round(seconds / 60));
     return appId
-        ? _('%s: %d minutes left').replace('%s', appName(appId)).replace('%d', String(minutes))
+        ? _('%s: %d minutes left').replace('%s', appName(appId, names)).replace('%d', String(minutes))
         : _('%d minutes of playtime left').replace('%d', String(minutes));
 }

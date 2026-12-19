@@ -248,7 +248,7 @@ export default class KancilExtension extends Extension {
         this._kancil = new KancilClient(status => this._onKancilStatus(status), {
             onTimeWarning: seconds => this._kancilBanner.show(minutesLeftText(seconds)),
             onAppTimeWarning: (app, seconds) =>
-                this._kancilBanner.show(minutesLeftText(seconds, app)),
+                this._kancilBanner.show(minutesLeftText(seconds, app, this._kancil?.status.appNames)),
             // Only when it matters now: the app is open (kancild closes it).
             // Opening it later is covered by AppBlocked and the home tiles.
             onAppTimeUp: app => {

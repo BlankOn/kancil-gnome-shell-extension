@@ -1167,3 +1167,19 @@ msgstr "Layar sentuh dinyalakan."
 #: kancil-control-center.py
 msgid "Touchscreen off."
 msgstr "Layar sentuh dimatikan."
+
+#: kancil-control-center.py
+msgid "Name on the home screen"
+msgstr "Nama di beranda"
+
+#: kancil-control-center.py
+msgid "On the home screen: %s"
+msgstr "Di beranda: %s"
+
+#: kancil-control-center.py
+msgid "The name your child sees for %s. Leave it empty to use the app's own name."
+msgstr "Nama yang dilihat anak untuk %s. Kosongkan untuk memakai nama aplikasi aslinya."
+
+#: kancil-control-center.py
+msgid "Save"
+msgstr "Simpan"
