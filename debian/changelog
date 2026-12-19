@@ -1,3 +1,10 @@
+kancil-gnome-shell-extension (0.1.16-1) sinambung; urgency=medium
+
+  * Preschool home: the scroller's buttons and thumb are grey instead of
+    dark yellow.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Sat, 19 Dec 2026 13:35:17 +0700
+
 kancil-gnome-shell-extension (0.1.15-1) sinambung; urgency=medium
 
   * Preschool: the growing face can no longer be left on the screen. It
