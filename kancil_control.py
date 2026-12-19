@@ -7,6 +7,8 @@ DBUS.md in kancil-service).
 
 import copy
 import datetime
+import re
+import urllib.parse
 
 MODES = ('preschool', 'school')
 # Each mode keeps its own copy of these (kancild's saved_modes): switching a
@@ -49,6 +51,10 @@ def normalized_policy(policy):
         result['allowed_apps'] = list(result['allowed_apps'])
     result['app_limits'] = dict(result.get('app_limits') or {})
     result['saved_modes'] = copy.deepcopy(result.get('saved_modes') or {})
+    # The YouTube list comes from kancild (0.2.2 and later), which fills in
+    # its default list; without it there is no list to edit.
+    if isinstance((policy or {}).get('youtube'), list):
+        result['youtube'] = copy.deepcopy(policy['youtube'])
     return result
 
 
@@ -168,3 +174,110 @@ def top_apps(apps, limit=TOP_APPS):
     if other > 0:
         head.append(('', other))
     return head
+
+
+# ---------------------------------------------------------------------------
+# YouTube allow-list ("Watch"/"Nonton"). Entries are kancild's:
+# {"kind": "channel" | "video" | "playlist", "id": ..., "title": ...}
+# ---------------------------------------------------------------------------
+YOUTUBE_HOSTS = ('youtube.com', 'www.youtube.com', 'm.youtube.com',
+                 'music.youtube.com', 'youtube-nocookie.com',
+                 'www.youtube-nocookie.com')
+_CHANNEL_ID_RE = re.compile(r'^UC[A-Za-z0-9_-]{22}$')
+_HANDLE_RE = re.compile(r'^@[A-Za-z0-9._-]{3,30}$')
+_VIDEO_RE = re.compile(r'^[A-Za-z0-9_-]{11}$')
+_PLAYLIST_RE = re.compile(r'^[A-Za-z0-9_-]{10,64}$')
+
+
+def parse_youtube(text):
+    """A YouTube link (or a bare @handle or channel id) as
+    {"kind", "id"}, or None when it is not one kancild can keep.
+
+    Old /c/name and /user/name links have no id to keep without asking
+    YouTube, so they are not accepted; the channel's @handle link is.
+    """
+    text = (text or '').strip()
+    if not text:
+        return None
+    if _HANDLE_RE.match(text):
+        return {'kind': 'channel', 'id': text}
+    if _CHANNEL_ID_RE.match(text):
+        return {'kind': 'channel', 'id': text}
+
+    if '://' not in text:
+        text = 'https://' + text
+    try:
+        url = urllib.parse.urlsplit(text)
+    except ValueError:
+        return None
+    host = (url.hostname or '').lower()
+    parts = [urllib.parse.unquote(p) for p in url.path.split('/') if p]
+    query = urllib.parse.parse_qs(url.query)
+
+    def video(value):
+        return {'kind': 'video', 'id': value} if value and _VIDEO_RE.match(value) else None
+
+    if host == 'youtu.be':
+        return video(parts[0] if parts else '')
+    if host not in YOUTUBE_HOSTS:
+        return None
+    if not parts:
+        return None
+    first = parts[0]
+    if first == 'watch':
+        found = video((query.get('v') or [''])[0])
+        if found:
+            return found
+        first = 'playlist'
+    if first == 'playlist':
+        value = (query.get('list') or [''])[0]
+        return {'kind': 'playlist', 'id': value} if _PLAYLIST_RE.match(value) else None
+    if first in ('shorts', 'embed', 'live', 'v') and len(parts) > 1:
+        return video(parts[1])
+    if first == 'channel' and len(parts) > 1 and _CHANNEL_ID_RE.match(parts[1]):
+        return {'kind': 'channel', 'id': parts[1]}
+    if _HANDLE_RE.match(first):
+        return {'kind': 'channel', 'id': first}
+    return None
+
+
+def youtube_key(entry):
+    """What makes two entries the same (as kancild sees it)."""
+    value = entry['id']
+    if entry['kind'] == 'channel' and value.startswith('@'):
+        value = value.lower()
+    return entry['kind'], value
+
+
+def youtube_url(entry):
+    """The link to open an entry in a browser."""
+    kind, value = entry['kind'], entry['id']
+    if kind == 'video':
+        return f'https://www.youtube.com/watch?v={value}'
+    if kind == 'playlist':
+        return f'https://www.youtube.com/playlist?list={value}'
+    if value.startswith('@'):
+        return f'https://www.youtube.com/{value}'
+    return f'https://www.youtube.com/channel/{value}'
+
+
+def add_youtube(policy, entry, title=''):
+    """@policy with @entry ({"kind", "id"}) added at the top of the list.
+    An entry already there only gets the new title (when one is given)."""
+    policy = normalized_policy(policy)
+    items = policy.setdefault('youtube', [])
+    title = (title or '').strip()
+    for item in items:
+        if youtube_key(item) == youtube_key(entry):
+            if title:
+                item['title'] = title
+            return policy
+    items.insert(0, {'kind': entry['kind'], 'id': entry['id'], 'title': title})
+    return policy
+
+
+def remove_youtube(policy, entry):
+    policy = normalized_policy(policy)
+    policy['youtube'] = [item for item in policy.get('youtube', [])
+                         if youtube_key(item) != youtube_key(entry)]
+    return policy

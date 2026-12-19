@@ -89,6 +89,62 @@ class PolicyEditTest(unittest.TestCase):
         self.assertEqual(p['app_limits']['x.desktop'], 24 * 60)
 
 
+class YoutubeTest(unittest.TestCase):
+    def test_parse_links(self):
+        cases = {
+            'https://www.youtube.com/@SesameStreet': ('channel', '@SesameStreet'),
+            'youtube.com/@SesameStreet/videos': ('channel', '@SesameStreet'),
+            '@nussaofficialseries': ('channel', '@nussaofficialseries'),
+            'https://www.youtube.com/channel/UCu0yQD7NFMyLu_-TmKa4Hqg':
+                ('channel', 'UCu0yQD7NFMyLu_-TmKa4Hqg'),
+            'UCu0yQD7NFMyLu_-TmKa4Hqg': ('channel', 'UCu0yQD7NFMyLu_-TmKa4Hqg'),
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s': ('video', 'dQw4w9WgXcQ'),
+            'https://youtu.be/dQw4w9WgXcQ?si=abc': ('video', 'dQw4w9WgXcQ'),
+            'https://m.youtube.com/shorts/dQw4w9WgXcQ': ('video', 'dQw4w9WgXcQ'),
+            'https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG':
+                ('playlist', 'PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'),
+            'https://www.youtube.com/watch?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG':
+                ('playlist', 'PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'),
+        }
+        for text, (kind, ident) in cases.items():
+            self.assertEqual(kc.parse_youtube(text), {'kind': kind, 'id': ident}, text)
+        for text in ('', 'hello there', 'https://vimeo.com/123456',
+                     'https://www.youtube.com/c/SesameStreet',
+                     'https://www.youtube.com/user/sesamestreet',
+                     'https://www.youtube.com/', 'https://evil.com/@SesameStreet',
+                     'https://www.youtube.com/watch?v=short',
+                     'dQw4w9WgXcQ', 'SesameStree'):
+            self.assertIsNone(kc.parse_youtube(text), text)
+
+    def test_urls(self):
+        self.assertEqual(kc.youtube_url({'kind': 'channel', 'id': '@a_b'}),
+                         'https://www.youtube.com/@a_b')
+        self.assertEqual(kc.youtube_url({'kind': 'video', 'id': 'dQw4w9WgXcQ'}),
+                         'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+
+    def test_normalized_keeps_the_list_only_when_there(self):
+        self.assertNotIn('youtube', kc.normalized_policy({'mode': 'school'}))
+        items = [{'kind': 'video', 'id': 'dQw4w9WgXcQ', 'title': ''}]
+        n = kc.normalized_policy({'mode': 'school', 'youtube': items})
+        self.assertEqual(n['youtube'], items)
+        self.assertIsNot(n['youtube'][0], items[0])
+
+    def test_add_and_remove(self):
+        p = kc.normalized_policy({'mode': 'school', 'youtube': [
+            {'kind': 'channel', 'id': '@SesameStreet', 'title': 'Sesame Street'}]})
+        p = kc.add_youtube(p, {'kind': 'video', 'id': 'dQw4w9WgXcQ'}, ' Song ')
+        self.assertEqual(p['youtube'][0], {'kind': 'video', 'id': 'dQw4w9WgXcQ', 'title': 'Song'})
+        same = kc.add_youtube(p, {'kind': 'channel', 'id': '@sesamestreet'})
+        self.assertEqual(len(same['youtube']), 2)
+        self.assertEqual(same['youtube'][1]['title'], 'Sesame Street')
+        renamed = kc.add_youtube(p, {'kind': 'channel', 'id': '@sesamestreet'}, 'Elmo')
+        self.assertEqual(renamed['youtube'][1]['title'], 'Elmo')
+        gone = kc.remove_youtube(p, {'kind': 'channel', 'id': '@SESAMESTREET'})
+        self.assertEqual([e['kind'] for e in gone['youtube']], ['video'])
+        # Switching mode keeps the list: it is shared by both modes.
+        self.assertEqual(kc.set_mode(p, 'preschool')['youtube'], p['youtube'])
+
+
 class SmallHelpersTest(unittest.TestCase):
     def test_hhmm(self):
         self.assertEqual(kc.parse_hhmm('07:30'), (7, 30))

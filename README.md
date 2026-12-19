@@ -13,6 +13,9 @@ them.
   screen when time is up, and "minutes left" warnings.
 - **Kancil Control Center**: the parents' settings and usage dashboard,
   opened inside the child's session and protected by a parent PIN.
+- **Watch (Nonton)**: a YouTube allow-list of channels, videos and playlists,
+  starting with a default list of children's channels. Kancil video apps
+  read it from kancil-service and show only what is on it.
 
 Kancil and Praya can both be installed, but only one of them is on at a
 time: turning one on (in Extensions, or with `gnome-extensions enable`)

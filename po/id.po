@@ -1015,3 +1015,71 @@ msgstr "Sudah selesai main?"
 #: preschool.js
 msgid "Turn off"
 msgstr "Matikan"
+
+#: kancil-control-center.py
+msgid "Watch"
+msgstr "Nonton"
+
+#: kancil-control-center.py
+msgid "Add to the list"
+msgstr "Tambah ke daftar"
+
+#: kancil-control-center.py
+msgid "Paste the YouTube link of a channel, a video or a playlist."
+msgstr "Tempel tautan YouTube sebuah kanal, video, atau daftar putar."
+
+#: kancil-control-center.py
+msgid "YouTube link"
+msgstr "Tautan YouTube"
+
+#: kancil-control-center.py
+msgid "Name (optional)"
+msgstr "Nama (tidak wajib)"
+
+#: kancil-control-center.py
+msgid "Add"
+msgstr "Tambah"
+
+#: kancil-control-center.py
+msgid "Allowed on YouTube"
+msgstr "Boleh ditonton di YouTube"
+
+#: kancil-control-center.py
+msgid "Kancil video apps show only these channels, videos and playlists."
+msgstr "Aplikasi video Kancil hanya menampilkan kanal, video, dan daftar putar ini."
+
+#: kancil-control-center.py
+msgid "Nothing yet"
+msgstr "Belum ada"
+
+#: kancil-control-center.py
+msgid "Nothing on YouTube can be watched."
+msgstr "Tidak ada yang bisa ditonton di YouTube."
+
+#: kancil-control-center.py
+msgid "Update the Kancil service"
+msgstr "Perbarui layanan Kancil"
+
+#: kancil-control-center.py
+msgid "The YouTube list needs kancil-service 0.2.2 or later."
+msgstr "Daftar YouTube memerlukan kancil-service 0.2.2 atau yang lebih baru."
+
+#: kancil-control-center.py
+msgid "Channel"
+msgstr "Kanal"
+
+#: kancil-control-center.py
+msgid "Playlist"
+msgstr "Daftar putar"
+
+#: kancil-control-center.py
+msgid "Open on YouTube"
+msgstr "Buka di YouTube"
+
+#: kancil-control-center.py
+msgid "Remove"
+msgstr "Hapus"
+
+#: kancil-control-center.py
+msgid "That is not a YouTube channel, video or playlist link."
+msgstr "Itu bukan tautan kanal, video, atau daftar putar YouTube."

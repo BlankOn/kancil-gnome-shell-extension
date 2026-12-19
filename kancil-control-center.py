@@ -280,6 +280,112 @@ class AppsEditor(Gtk.Box):
 
 
 # ---------------------------------------------------------------------------
+# YouTube allow-list ("Watch")
+# ---------------------------------------------------------------------------
+YOUTUBE_ICONS = {
+    'channel': 'avatar-default-symbolic',
+    'video': 'video-x-generic-symbolic',
+    'playlist': 'view-list-symbolic',
+}
+
+
+class YoutubeEditor(Adw.PreferencesPage):
+    """The YouTube channels, videos and playlists the child may watch.
+
+    kancild keeps the list (with a default list of children's channels); a
+    video app for children reads it with GetYoutubeAllowList.
+    """
+
+    def __init__(self, get_policy, on_change, toast):
+        super().__init__()
+        self._get_policy = get_policy
+        self._on_change = on_change
+        self._toast = toast
+        self._rows = []
+
+        add = Adw.PreferencesGroup(
+            title=_('Add to the list'),
+            description=_('Paste the YouTube link of a channel, a video or a playlist.'))
+        self._link = Adw.EntryRow(title=_('YouTube link'))
+        self._link.connect('entry-activated', lambda _r: self._add())
+        self._name = Adw.EntryRow(title=_('Name (optional)'))
+        self._name.connect('entry-activated', lambda _r: self._add())
+        add.add(self._link)
+        add.add(self._name)
+        button = Gtk.Button(label=_('Add'), halign=Gtk.Align.END, margin_top=12)
+        button.add_css_class('suggested-action')
+        button.connect('clicked', lambda _b: self._add())
+        add.add(button)
+        self.add(add)
+
+        self._group = Adw.PreferencesGroup(
+            title=_('Allowed on YouTube'),
+            description=_('Kancil video apps show only these channels, videos and playlists.'))
+        self._empty = Adw.ActionRow(
+            title=_('Nothing yet'),
+            subtitle=_('Nothing on YouTube can be watched.'))
+        self._group.add(self._empty)
+        self.add(self._group)
+
+        self._unavailable = Adw.StatusPage(
+            icon_name='software-update-available-symbolic',
+            title=_('Update the Kancil service'),
+            description=_('The YouTube list needs kancil-service 0.2.2 or later.'))
+
+    def refresh(self):
+        policy = self._get_policy()
+        for row in self._rows:
+            self._group.remove(row)
+        self._rows = []
+        items = policy.get('youtube')
+        self._empty.set_visible(not items)
+        for entry in items or []:
+            row = self._make_row(entry)
+            self._group.add(row)
+            self._rows.append(row)
+
+    def _make_row(self, entry):
+        kind_names = {'channel': _('Channel'), 'video': _('Video'),
+                      'playlist': _('Playlist')}
+        title = entry.get('title') or entry['id']
+        row = Adw.ActionRow(title=GLib.markup_escape_text(title),
+                            subtitle=GLib.markup_escape_text(
+                                f"{kind_names[entry['kind']]} · {entry['id']}"),
+                            title_lines=1, subtitle_lines=1)
+        row.add_prefix(Gtk.Image(icon_name=YOUTUBE_ICONS[entry['kind']]))
+
+        open_button = Gtk.Button(icon_name='adw-external-link-symbolic',
+                                 valign=Gtk.Align.CENTER,
+                                 tooltip_text=_('Open on YouTube'))
+        open_button.add_css_class('flat')
+        open_button.connect('clicked', lambda _b: Gtk.UriLauncher.new(
+            kc.youtube_url(entry)).launch(self.get_root(), None, None))
+        row.add_suffix(open_button)
+
+        remove = Gtk.Button(icon_name='user-trash-symbolic', valign=Gtk.Align.CENTER,
+                            tooltip_text=_('Remove'))
+        remove.add_css_class('flat')
+        remove.connect('clicked', lambda _b: self._remove(entry))
+        row.add_suffix(remove)
+        return row
+
+    def _add(self):
+        entry = kc.parse_youtube(self._link.get_text())
+        if not entry:
+            self._toast(_('That is not a YouTube channel, video or playlist link.'))
+            self._link.grab_focus()
+            return
+        self._on_change(kc.add_youtube(self._get_policy(), entry, self._name.get_text()))
+        self._link.set_text('')
+        self._name.set_text('')
+        self.refresh()
+
+    def _remove(self, entry):
+        self._on_change(kc.remove_youtube(self._get_policy(), entry))
+        self.refresh()
+
+
+# ---------------------------------------------------------------------------
 # Screen time editor
 # ---------------------------------------------------------------------------
 class TimeEditor(Adw.PreferencesPage):
@@ -899,6 +1005,13 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         self._views.add_titled_with_icon(apps_scroll, 'apps', _('Apps'),
                                          'view-app-grid-symbolic')
 
+        self._youtube_editor = YoutubeEditor(lambda: self._policy, self._set_policy, self.toast)
+        self._watch = Gtk.Stack()
+        self._watch.add_named(self._youtube_editor, 'list')
+        self._watch.add_named(self._youtube_editor._unavailable, 'unavailable')
+        self._views.add_titled_with_icon(self._watch, 'watch', _('Watch'),
+                                         'video-x-generic-symbolic')
+
         self._time_editor = TimeEditor(lambda: self._policy, self._set_policy,
                                        kancil=self._kancil, toast=self.toast)
         self._views.add_titled_with_icon(self._time_editor, 'time', _('Screen time'),
@@ -949,12 +1062,33 @@ class ControlCenterWindow(Adw.ApplicationWindow):
             self._dashboard.refresh()
         elif name == 'apps':
             self._apps_editor.refresh()
+        elif name == 'watch':
+            self._refresh_watch()
         elif name == 'time':
             try:
                 status = self._kancil.status()
             except KancilError:
                 status = None
             self._time_editor.refresh(status)
+
+    def _refresh_watch(self):
+        if 'youtube' not in self._policy:
+            # kancild gives a policy its default list when it is saved (a
+            # policy made in this window, or one from before the list
+            # existed): save now and read it back.
+            if self._save_id:
+                GLib.source_remove(self._save_id)
+            self._save()
+            try:
+                stored = self._kancil.policy() or {}
+            except KancilError:
+                stored = {}
+            if isinstance(stored.get('youtube'), list):
+                self._policy['youtube'] = stored['youtube']
+        available = 'youtube' in self._policy
+        self._watch.set_visible_child_name('list' if available else 'unavailable')
+        if available:
+            self._youtube_editor.refresh()
 
     def _change_pin_clicked(self):
         pin = self._change_pin.get_text()

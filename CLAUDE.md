@@ -142,8 +142,15 @@ which also enforces them. The extension only shapes the interface:
   by `test_kancil_control.py`): the parents' GTK4/libadwaita app, run inside
   the child's session from the Kancil menu or a long press on the child's name.
   First-run setup wizard, then a parent PIN (held by kancild, never the
-  account password); dashboard, apps with per-app limits, screen time,
-  security. `id.blankonlinux.KancilControlCenter.desktop` gives it a name.
+  account password); dashboard, apps with per-app limits, "Watch" (Nonton:
+  the YouTube allow-list), screen time, security.
+  `id.blankonlinux.KancilControlCenter.desktop` gives it a name.
+- **YouTube allow-list** ("Watch"): channels (`@handle` or `UC…` id), videos
+  and playlists, parsed from pasted links by `kc.parse_youtube`. kancild
+  (0.2.2+) keeps it in the policy's `youtube` key, shared by both modes, with
+  a default list of children's channels, and a video app for children reads
+  it over the same D-Bus API with `GetYoutubeAllowList()` (re-read on
+  `PolicyChanged`). kancild does not block YouTube itself.
 - The extension reports the app in front and idle time to kancild
   (`ReportActivity`) for the per-app history and limits.
 - **`displayScale.js`**: while preschool is on, the display scale is set to
