@@ -1169,6 +1169,14 @@ msgid "Touchscreen off."
 msgstr "Layar sentuh dimatikan."
 
 #: kancil-control-center.py
+msgid "Update kancil-service to use this switch."
+msgstr "Perbarui kancil-service untuk memakai pengaturan ini."
+
+#: kancil-control-center.py
+msgid "No touchscreen found on this computer."
+msgstr "Tidak ada layar sentuh di komputer ini."
+
+#: kancil-control-center.py
 msgid "Name on the home screen"
 msgstr "Nama di beranda"
 

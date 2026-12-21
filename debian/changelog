@@ -1,3 +1,11 @@
+kancil-gnome-shell-extension (0.1.19-1) sinambung; urgency=medium
+
+  * Control Center: the Touchscreen switch is always shown. It is greyed
+    out, with the reason, when kancild is too old or there is no
+    touchscreen.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Mon, 21 Dec 2026 10:59:40 +0700
+
 kancil-gnome-shell-extension (0.1.18-1) sinambung; urgency=medium
 
   * Preschool top bar: the app title stays centred on the bar after home

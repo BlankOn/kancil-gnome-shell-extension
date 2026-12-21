@@ -1219,12 +1219,9 @@ class ControlCenterWindow(Adw.ApplicationWindow):
         row.add_suffix(button)
         row.set_activatable_widget(button)
         group.add(row)
-        # Only on computers with a touchscreen (see _refresh_touchscreen).
-        self._touch_row = Adw.SwitchRow(
-            title=_('Touchscreen'),
-            subtitle=_('When off, only the mouse and keyboard work. '
-                       'For every account on this computer.'),
-            visible=False)
+        # Always shown; greyed out, with the reason, when it cannot be used
+        # (see _refresh_touchscreen).
+        self._touch_row = Adw.SwitchRow(title=_('Touchscreen'), sensitive=False)
         self._touch_row.add_prefix(Gtk.Image(icon_name='tablet-symbolic'))
         self._touch_row.connect('notify::active', lambda *_a: self._touchscreen_changed())
         group.add(self._touch_row)
@@ -1301,9 +1298,16 @@ class ControlCenterWindow(Adw.ApplicationWindow):
     def _refresh_touchscreen(self):
         state = self._kancil.touchscreen() if self._kancil else None
         self._touch_updating = True
-        self._touch_row.set_visible(bool(state and state.get('present')))
-        if state:
-            self._touch_row.set_active(bool(state.get('enabled', True)))
+        if state is None:
+            subtitle = _('Update kancil-service to use this switch.')
+        elif not state.get('present'):
+            subtitle = _('No touchscreen found on this computer.')
+        else:
+            subtitle = _('When off, only the mouse and keyboard work. '
+                         'For every account on this computer.')
+        self._touch_row.set_subtitle(subtitle)
+        self._touch_row.set_sensitive(bool(state and state.get('present')))
+        self._touch_row.set_active(bool(state.get('enabled', True)) if state else True)
         self._touch_updating = False
 
     def _touchscreen_changed(self):
