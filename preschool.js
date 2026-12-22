@@ -6,8 +6,9 @@
  *
  *   - Top bar: bigger, with a larger BlankOn logo (opens home), the open
  *     app's name with a big close button, the time left ("Time left: 3
- *     min"), and brightness and volume buttons. Taskbar, date/time, show desktop and the quick settings
- *     menu are hidden; only the battery icon stays.
+ *     min"), and brightness, volume and network (Wi-Fi or cable) buttons.
+ *     Taskbar, date/time, show desktop and the quick settings menu are
+ *     hidden; only the battery icon stays.
  *   - Home: the Kancil panel as an almost full-screen grid of big tiles for
  *     the apps the parent allowed. It never opens by itself: the logo
  *     opens and closes it, also over a running app ("peek").
@@ -35,6 +36,7 @@ import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
+import NM from 'gi://NM';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -50,6 +52,9 @@ import {
     homeAppIds,
     homeColumns,
     matchesSearch,
+    networkIcon,
+    signalLevel,
+    wifiNetworks,
     GTK_SCROLLBAR_CSS,
     withKancilCss,
     withoutKancilCss,
@@ -1352,10 +1357,10 @@ class PreschoolPowerDialog {
 // Volume: a big button with a slider popup
 // ---------------------------------------------------------------------------
 // A big top bar button that opens a slider under it (volume, brightness).
-// Subclasses connect their source, call _setLevel() when it changes and
-// implement _onSliderChanged() and _available().
-class PreschoolSliderButton {
-    constructor({icon, lowIcon, highIcon}) {
+// A round button on the top bar that opens a popup under itself. A tap
+// anywhere else closes the popup again.
+class PreschoolPopupButton {
+    constructor({icon}) {
         this.button = new St.Button({
             style_class: 'kancil-preschool-icon-button',
             can_focus: true,
@@ -1372,28 +1377,8 @@ class PreschoolSliderButton {
             reactive: true,
             visible: false,
         });
-        this._popup.add_child(new St.Icon({icon_name: lowIcon, icon_size: 24}));
-        this._slider = new Slider.Slider(0);
-        this._slider.x_expand = true;
-        // Keep GNOME's 'slider' class: it is what draws the track line.
-        this._slider.add_style_class_name('kancil-preschool-slider');
-        this._sliderId = this._slider.connect('notify::value', () => {
-            this._settingLevel = true;
-            this._onSliderChanged(this._slider.value);
-            this._settingLevel = false;
-        });
-        this._popup.add_child(this._slider);
-        this._popup.add_child(new St.Icon({icon_name: highIcon, icon_size: 24}));
+        this._popupWidth = 320;
         addKancilChrome(this._popup);
-    }
-
-    // The slider follows the source, except while the child moves it.
-    _setLevel(level) {
-        if (this._settingLevel)
-            return;
-        this._slider.block_signal_handler(this._sliderId);
-        this._slider.value = level;
-        this._slider.unblock_signal_handler(this._sliderId);
     }
 
     // Shown when there is something to control, unless the top bar has
@@ -1404,6 +1389,9 @@ class PreschoolSliderButton {
             this.closePopup();
     }
 
+    _onPopupOpened() {
+    }
+
     _togglePopup() {
         if (this._popup.visible) {
             this.closePopup();
@@ -1412,11 +1400,12 @@ class PreschoolSliderButton {
         let [bx, by] = this.button.get_transformed_position();
         let [, bh] = this.button.get_transformed_size();
         let monitor = Main.layoutManager.primaryMonitor;
-        let width = 320;
+        let width = this._popupWidth;
         this._popup.set_width(width);
         let x = Math.min(bx, monitor.x + monitor.width - width - HOME_MARGIN);
         this._popup.set_position(Math.max(monitor.x + HOME_MARGIN, x), by + bh + 8);
         this._popup.visible = true;
+        this._onPopupOpened();
 
         // An invisible layer behind the popup catches the next tap anywhere
         // else (on an app too, whose input never reaches the shell) and
@@ -1466,6 +1455,35 @@ class PreschoolSliderButton {
         Main.layoutManager.removeChrome(this._popup);
         this._popup.destroy();
         this.button.destroy();
+    }
+}
+
+// Subclasses connect their source, call _setLevel() when it changes and
+// implement _onSliderChanged() and _available().
+class PreschoolSliderButton extends PreschoolPopupButton {
+    constructor({icon, lowIcon, highIcon}) {
+        super({icon});
+        this._popup.add_child(new St.Icon({icon_name: lowIcon, icon_size: 24}));
+        this._slider = new Slider.Slider(0);
+        this._slider.x_expand = true;
+        // Keep GNOME's 'slider' class: it is what draws the track line.
+        this._slider.add_style_class_name('kancil-preschool-slider');
+        this._sliderId = this._slider.connect('notify::value', () => {
+            this._settingLevel = true;
+            this._onSliderChanged(this._slider.value);
+            this._settingLevel = false;
+        });
+        this._popup.add_child(this._slider);
+        this._popup.add_child(new St.Icon({icon_name: highIcon, icon_size: 24}));
+    }
+
+    // The slider follows the source, except while the child moves it.
+    _setLevel(level) {
+        if (this._settingLevel)
+            return;
+        this._slider.block_signal_handler(this._sliderId);
+        this._slider.value = level;
+        this._slider.unblock_signal_handler(this._sliderId);
     }
 }
 
@@ -1577,6 +1595,306 @@ class PreschoolBrightness extends PreschoolSliderButton {
     destroy() {
         this._scale?.disconnectObject(this);
         this._manager?.disconnectObject(this);
+        super.destroy();
+    }
+}
+
+// Network, before the battery: Wi-Fi (with its signal) or the cable. A tap
+// shows what the computer is connected to and the Wi-Fi networks around;
+// tapping one connects to it. A new network with a password gets GNOME's
+// own password dialog (its network agent asks NetworkManager's secrets).
+class PreschoolNetwork extends PreschoolPopupButton {
+    constructor({onConnecting}) {
+        super({icon: 'network-wired-disconnected-symbolic'});
+        this._onConnecting = onConnecting;
+        this._popupWidth = 360;
+        this._popup.orientation = Clutter.Orientation.VERTICAL;
+        this._popup.add_style_class_name('kancil-preschool-network');
+
+        this._statusLabel = new St.Label({style_class: 'kancil-preschool-network-status'});
+        this._statusLabel.clutter_text.line_wrap = true;
+        this._popup.add_child(this._statusLabel);
+
+        this._wiredRow = new St.BoxLayout({style_class: 'kancil-preschool-network-row'});
+        this._wiredRow.add_child(new St.Icon({icon_name: 'network-wired-symbolic', icon_size: 20}));
+        this._wiredLabel = new St.Label({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
+        this._wiredRow.add_child(this._wiredLabel);
+        this._popup.add_child(this._wiredRow);
+
+        this._wifiOnButton = new St.Button({
+            style_class: 'kancil-preschool-network-wifi-on',
+            label: _('Turn on Wi-Fi'),
+            can_focus: true,
+            x_align: Clutter.ActorAlign.START,
+        });
+        connectClickHandler(this._wifiOnButton, () => this._enableWifi());
+        this._popup.add_child(this._wifiOnButton);
+
+        this._wifiTitle = new St.Label({
+            style_class: 'kancil-preschool-network-title',
+            text: _('Wi-Fi networks'),
+        });
+        this._popup.add_child(this._wifiTitle);
+        this._list = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL});
+        this._scroll = new St.ScrollView({
+            style_class: 'kancil-preschool-network-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            child: this._list,
+        });
+        enableTouchScroll(this._scroll);
+        this._popup.add_child(this._scroll);
+
+        this._devices = [];
+        this._activeAp = null;
+        this._syncId = 0;
+        this._cancellable = new Gio.Cancellable();
+        NM.Client.new_async(this._cancellable, (_o, result) => {
+            try {
+                this._client = NM.Client.new_finish(result);
+            } catch (e) {
+                if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                    console.warn(`Kancil: no NetworkManager: ${e.message}`);
+                return;
+            }
+            let queue = () => this._queueSync();
+            for (let signal of ['notify::primary-connection', 'notify::activating-connection',
+                'notify::wireless-enabled', 'notify::state', 'active-connection-added',
+                'active-connection-removed'])
+                this._client.connectObject(signal, queue, this);
+            this._client.connectObject('device-added', () => this._bindDevices(), this);
+            this._client.connectObject('device-removed', () => this._bindDevices(), this);
+            this._bindDevices();
+        });
+    }
+
+    _bindDevices() {
+        for (let device of this._devices)
+            device.disconnectObject(this);
+        // Real Wi-Fi and Ethernet ports only (veth and other virtual
+        // devices are Ethernet to NetworkManager too).
+        this._devices = this._client.get_devices().filter(d =>
+            [NM.DeviceType.WIFI, NM.DeviceType.ETHERNET].includes(d.get_device_type()) &&
+            d.get_managed());
+        let queue = () => this._queueSync();
+        for (let device of this._devices) {
+            device.connectObject('state-changed', queue, this);
+            if (device.get_device_type() === NM.DeviceType.WIFI) {
+                device.connectObject('notify::active-access-point', queue, this);
+                device.connectObject('access-point-added', queue, this);
+                device.connectObject('access-point-removed', queue, this);
+            }
+        }
+        this._queueSync();
+    }
+
+    _queueSync() {
+        if (this._syncId)
+            return;
+        this._syncId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._syncId = 0;
+            this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _wifiDevices() {
+        return this._devices.filter(d => d.get_device_type() === NM.DeviceType.WIFI);
+    }
+
+    _ethernetDevices() {
+        return this._devices.filter(d => d.get_device_type() === NM.DeviceType.ETHERNET);
+    }
+
+    _available() {
+        return this._devices.length > 0;
+    }
+
+    static _ssid(ap) {
+        let bytes = ap?.get_ssid();
+        return bytes ? NM.utils_ssid_to_utf8(bytes.get_data()) : '';
+    }
+
+    // What the computer is connected to now (or connecting to).
+    _state() {
+        let client = this._client;
+        let state = {
+            kind: 'none', connecting: false, strength: 0, name: '',
+            hasWifi: this._wifiDevices().length > 0,
+            wifiEnabled: client?.wireless_enabled ?? false,
+        };
+        let active = client?.get_primary_connection() ?? client?.get_activating_connection();
+        if (!active)
+            return state;
+        state.connecting = active.get_state() !== NM.ActiveConnectionState.ACTIVATED;
+        let type = active.get_connection_type();
+        if (type === '802-11-wireless') {
+            state.kind = 'wifi';
+            let ap = active.get_devices()[0]?.get_active_access_point?.();
+            state.strength = ap?.get_strength() ?? 0;
+            state.name = PreschoolNetwork._ssid(ap) || active.get_id();
+            state.ap = ap;
+        } else {
+            state.kind = type === '802-3-ethernet' ? 'ethernet' : 'other';
+            state.name = active.get_id();
+        }
+        return state;
+    }
+
+    _sync() {
+        if (!this._client)
+            return;
+        let state = this._state();
+        // Follow the strength of the network in use.
+        if (this._activeAp !== (state.ap ?? null)) {
+            this._activeAp?.disconnectObject(this);
+            this._activeAp = state.ap ?? null;
+            this._activeAp?.connectObject('notify::strength', () => this._queueSync(), this);
+        }
+        this._icon.icon_name = networkIcon(state);
+        this.syncVisibility();
+        if (this._popup.visible)
+            this._fillPopup(state);
+    }
+
+    _onPopupOpened() {
+        for (let device of this._wifiDevices())
+            device.request_scan_async(null, null);
+        this._fillPopup(this._state());
+    }
+
+    _fillPopup(state) {
+        let quoted = `“${state.name}”`;
+        let text;
+        if (state.kind === 'wifi') {
+            text = state.connecting ? _('Connecting to %s…').replace('%s', quoted)
+                : _('Connected to Wi-Fi %s').replace('%s', quoted);
+        } else if (state.kind === 'ethernet') {
+            text = state.connecting ? _('Connecting by cable…') : _('Connected by cable');
+        } else if (state.kind === 'other') {
+            text = _('Connected to %s').replace('%s', quoted);
+        } else {
+            text = _('Not connected');
+        }
+        this._statusLabel.text = text;
+
+        let wired = this._ethernetDevices();
+        this._wiredRow.visible = wired.length > 0;
+        let plugged = wired.some(d => d.get_carrier?.());
+        this._wiredLabel.text = state.kind === 'ethernet' ? _('Cable: connected')
+            : plugged ? _('Cable: plugged in, not connected') : _('Cable: not plugged in');
+
+        let wifi = this._wifiDevices();
+        let wifiOn = this._client.wireless_enabled;
+        this._wifiOnButton.visible = wifi.length > 0 && !wifiOn;
+        this._wifiTitle.visible = wifi.length > 0 && wifiOn;
+        this._scroll.visible = wifi.length > 0 && wifiOn;
+        this._list.destroy_all_children();
+        if (!this._scroll.visible)
+            return;
+
+        let points = [];
+        for (let device of wifi) {
+            for (let ap of device.get_access_points()) {
+                let secured = ap.get_flags() !== NM['80211ApFlags'].NONE ||
+                    ap.get_wpa_flags() !== NM['80211ApSecurityFlags'].NONE ||
+                    ap.get_rsn_flags() !== NM['80211ApSecurityFlags'].NONE;
+                points.push({ssid: PreschoolNetwork._ssid(ap), strength: ap.get_strength(),
+                    secured, ap, device});
+            }
+        }
+        let activeName = state.kind === 'wifi' ? state.name : null;
+        let networks = wifiNetworks(points, activeName);
+        if (networks.length === 0) {
+            this._list.add_child(new St.Label({
+                style_class: 'kancil-preschool-network-empty',
+                text: _('Looking for Wi-Fi networks…'),
+            }));
+            return;
+        }
+        for (let network of networks)
+            this._list.add_child(this._networkRow(network, network.ssid === activeName));
+    }
+
+    _networkRow(network, active) {
+        let row = new St.Button({
+            style_class: 'kancil-preschool-network-item',
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+            x_expand: true,
+        });
+        if (active)
+            row.add_style_pseudo_class('checked');
+        let box = new St.BoxLayout({style_class: 'kancil-preschool-network-row', x_expand: true});
+        box.add_child(new St.Icon({
+            icon_name: `network-wireless-signal-${signalLevel(network.strength)}-symbolic`,
+            icon_size: 20,
+        }));
+        box.add_child(new St.Label({
+            text: network.ssid,
+            x_expand: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        if (network.secured)
+            box.add_child(new St.Icon({icon_name: 'channel-secure-symbolic', icon_size: 16}));
+        if (active)
+            box.add_child(new St.Icon({icon_name: 'object-select-symbolic', icon_size: 18}));
+        row.set_child(box);
+        connectClickHandler(row, () => {
+            if (!active)
+                this._connect(network);
+        });
+        return row;
+    }
+
+    _connect({ap, device, ssid}) {
+        let client = this._client;
+        // A network used before has a saved connection (with its password).
+        let saved = ap.filter_connections(device.filter_connections(client.get_connections()));
+        let done = (method, result) => {
+            try {
+                client[method](result);
+            } catch (e) {
+                console.warn(`Kancil: could not connect to ${ssid}: ${e.message}`);
+            }
+            this._queueSync();
+        };
+        if (saved.length > 0) {
+            client.activate_connection_async(saved[0], device, ap.get_path(), null,
+                (_c, result) => done('activate_connection_finish', result));
+        } else {
+            client.add_and_activate_connection_async(null, device, ap.get_path(), null,
+                (_c, result) => done('add_and_activate_connection_finish', result));
+        }
+        // GNOME's password dialog opens under Kancil's home and popups:
+        // make way for it.
+        this.closePopup();
+        this._onConnecting?.();
+    }
+
+    _enableWifi() {
+        this._client.dbus_set_property(NM.DBUS_PATH, NM.DBUS_INTERFACE, 'WirelessEnabled',
+            new GLib.Variant('b', true), -1, null, (client, result) => {
+                try {
+                    client.dbus_set_property_finish(result);
+                } catch (e) {
+                    console.warn(`Kancil: could not turn on Wi-Fi: ${e.message}`);
+                }
+            });
+    }
+
+    destroy() {
+        this._cancellable.cancel();
+        if (this._syncId)
+            GLib.source_remove(this._syncId);
+        this._syncId = 0;
+        this._activeAp?.disconnectObject(this);
+        for (let device of this._devices)
+            device.disconnectObject(this);
+        this._devices = [];
+        this._client?.disconnectObject(this);
+        this._client = null;
         super.destroy();
     }
 }
@@ -1886,6 +2204,9 @@ export class PreschoolMode {
         this._rightBox.add_child(this._brightness.button);
         this._volume = new PreschoolVolume();
         this._rightBox.add_child(this._volume.button);
+        // Then the network, right before the battery.
+        this._network = new PreschoolNetwork({onConnecting: () => this._hideHome(false)});
+        this._rightBox.add_child(this._network.button);
         Main.panel._rightBox.insert_child_at_index(this._rightBox, 0);
         // The big close button sits at the right end of the bar, above where
         // apps normally put their own close button (hidden in this mode).
@@ -1908,6 +2229,8 @@ export class PreschoolMode {
         if (quickSettings && this._quickSettingsReactive !== undefined)
             quickSettings.reactive = this._quickSettingsReactive;
 
+        this._network.destroy();
+        this._network = null;
         this._volume.destroy();
         this._volume = null;
         this._brightness.destroy();
@@ -2224,7 +2547,7 @@ export class PreschoolMode {
                 });
                 this._quickHidden.push({actor: child, id, wasVisible});
             }
-            for (let button of [this._volume, this._brightness]) {
+            for (let button of [this._volume, this._brightness, this._network]) {
                 button.suppressed = true;
                 button.syncVisibility();
             }
@@ -2234,7 +2557,7 @@ export class PreschoolMode {
                 actor.visible = wasVisible;
             }
             this._quickHidden = null;
-            for (let button of [this._volume, this._brightness]) {
+            for (let button of [this._volume, this._brightness, this._network]) {
                 button.suppressed = false;
                 button.syncVisibility();
             }

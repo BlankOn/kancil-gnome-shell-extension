@@ -1195,3 +1195,51 @@ msgstr "Nama yang dilihat anak untuk %s. Kosongkan untuk memakai nama aplikasi a
 #: kancil-control-center.py
 msgid "Save"
 msgstr "Simpan"
+
+#: preschool.js
+msgid "Turn on Wi-Fi"
+msgstr "Nyalakan Wi-Fi"
+
+#: preschool.js
+msgid "Wi-Fi networks"
+msgstr "Jaringan Wi-Fi"
+
+#: preschool.js
+msgid "Connecting to %s…"
+msgstr "Menghubungkan ke %s…"
+
+#: preschool.js
+msgid "Connected to Wi-Fi %s"
+msgstr "Terhubung ke Wi-Fi %s"
+
+#: preschool.js
+msgid "Connecting by cable…"
+msgstr "Menghubungkan lewat kabel…"
+
+#: preschool.js
+msgid "Connected by cable"
+msgstr "Terhubung lewat kabel"
+
+#: preschool.js
+msgid "Connected to %s"
+msgstr "Terhubung ke %s"
+
+#: preschool.js
+msgid "Not connected"
+msgstr "Tidak terhubung"
+
+#: preschool.js
+msgid "Cable: connected"
+msgstr "Kabel: terhubung"
+
+#: preschool.js
+msgid "Cable: plugged in, not connected"
+msgstr "Kabel: terpasang, belum terhubung"
+
+#: preschool.js
+msgid "Cable: not plugged in"
+msgstr "Kabel: tidak terpasang"
+
+#: preschool.js
+msgid "Looking for Wi-Fi networks…"
+msgstr "Mencari jaringan Wi-Fi…"

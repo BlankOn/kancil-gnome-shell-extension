@@ -683,6 +683,62 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
+/* Network popup (Wi-Fi or cable), under the network icon on the top bar. */
+.kancil-preschool-network {
+    spacing: 10px;
+}
+
+.kancil-preschool-network-status {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.kancil-preschool-network-title {
+    margin-top: 6px;
+    font-size: 13px;
+    color: rgba(241, 239, 232, 0.65);
+}
+
+.kancil-preschool-network-row {
+    spacing: 12px;
+}
+
+.kancil-preschool-network-scroll {
+    max-height: 320px;
+}
+
+.kancil-preschool-network-item {
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.kancil-preschool-network-item:hover,
+.kancil-preschool-network-item:focus {
+    background-color: rgba(255, 255, 255, 0.10);
+}
+
+.kancil-preschool-network-item:checked {
+    background-color: rgba(250, 199, 117, 0.22);
+}
+
+.kancil-preschool-network-empty {
+    padding: 10px 12px;
+    color: rgba(241, 239, 232, 0.65);
+}
+
+.kancil-preschool-network-wifi-on {
+    background-color: #FAC775;
+    color: #412402;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: bold;
+}
+
+.kancil-preschool-network-wifi-on:hover,
+.kancil-preschool-network-wifi-on:focus {
+    background-color: #FAEEDA;
+}
+
 .kancil-preschool-slider {
     height: 40px;
     color: #F1EFE8;

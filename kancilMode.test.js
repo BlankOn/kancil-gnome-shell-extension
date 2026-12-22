@@ -9,6 +9,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    networkIcon,
+    signalLevel,
+    wifiNetworks,
     isLeftoverUnit,
     isScreenOff,
     withKancilCss,
@@ -340,4 +343,35 @@ test('isLeftoverUnit: a portal from before this shell is left over', () => {
     assert.equal(isLeftoverUnit({activeState: 'active', startedAt: 0}, shell), false);
     assert.equal(isLeftoverUnit({activeState: 'active', startedAt: 4_000_000}, 0), false);
     assert.equal(isLeftoverUnit(null, shell), false);
+});
+
+test('signalLevel follows GNOME\'s steps', () => {
+    assert.equal(signalLevel(100), 'excellent');
+    assert.equal(signalLevel(60), 'good');
+    assert.equal(signalLevel(40), 'ok');
+    assert.equal(signalLevel(10), 'weak');
+    assert.equal(signalLevel(0), 'none');
+});
+
+test('networkIcon: Wi-Fi, cable, connecting, offline', () => {
+    assert.equal(networkIcon({kind: 'wifi', strength: 90}), 'network-wireless-signal-excellent-symbolic');
+    assert.equal(networkIcon({kind: 'wifi', connecting: true}), 'network-wireless-acquiring-symbolic');
+    assert.equal(networkIcon({kind: 'ethernet'}), 'network-wired-symbolic');
+    assert.equal(networkIcon({kind: 'ethernet', connecting: true}), 'network-wired-acquiring-symbolic');
+    assert.equal(networkIcon({kind: 'none', hasWifi: true, wifiEnabled: true}), 'network-wireless-offline-symbolic');
+    assert.equal(networkIcon({kind: 'none', hasWifi: true, wifiEnabled: false}), 'network-wireless-disabled-symbolic');
+    assert.equal(networkIcon({kind: 'none', hasWifi: false}), 'network-wired-disconnected-symbolic');
+});
+
+test('wifiNetworks: one per name, current first, then strongest', () => {
+    const list = wifiNetworks([
+        {ssid: 'Rumah', strength: 40},
+        {ssid: 'Rumah', strength: 70},
+        {ssid: '', strength: 99},
+        {ssid: 'Kantor', strength: 90},
+        {ssid: 'Tetangga', strength: 20},
+    ], 'Tetangga');
+    assert.deepEqual(list.map(n => [n.ssid, n.strength]),
+        [['Tetangga', 20], ['Kantor', 90], ['Rumah', 70]]);
+    assert.equal(wifiNetworks([{ssid: 'a', strength: 1}, {ssid: 'b', strength: 2}], null, 1).length, 1);
 });

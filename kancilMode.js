@@ -434,3 +434,50 @@ export function isLeftoverUnit(unit, shellStartedAt) {
         return false;
     return Boolean(shellStartedAt) && unit.startedAt > 0 && unit.startedAt < shellStartedAt;
 }
+
+// ---- network indicator (preschool top bar) ---------------------------------
+
+// GNOME's signal-strength icon names for a Wi-Fi strength (0-100).
+export function signalLevel(strength) {
+    if (strength >= 80)
+        return 'excellent';
+    if (strength >= 55)
+        return 'good';
+    if (strength >= 30)
+        return 'ok';
+    if (strength >= 5)
+        return 'weak';
+    return 'none';
+}
+
+// The top bar's network icon. @state: {kind: 'wifi' | 'ethernet' | 'other'
+// | 'none', connecting, strength, hasWifi, wifiEnabled}.
+export function networkIcon({kind, connecting, strength, hasWifi, wifiEnabled}) {
+    if (kind === 'wifi') {
+        return connecting ? 'network-wireless-acquiring-symbolic'
+            : `network-wireless-signal-${signalLevel(strength ?? 0)}-symbolic`;
+    }
+    if (kind === 'ethernet' || kind === 'other')
+        return connecting ? 'network-wired-acquiring-symbolic' : 'network-wired-symbolic';
+    if (hasWifi)
+        return wifiEnabled ? 'network-wireless-offline-symbolic' : 'network-wireless-disabled-symbolic';
+    return 'network-wired-disconnected-symbolic';
+}
+
+// The Wi-Fi networks to list from the access points seen: one per name
+// (the strongest), hidden networks (no name) left out, the one in use
+// first, then by strength. @points: [{ssid, strength, ...}].
+export function wifiNetworks(points, activeSsid = null, max = 12) {
+    let best = new Map();
+    for (let point of points) {
+        if (!point.ssid)
+            continue;
+        let seen = best.get(point.ssid);
+        if (!seen || point.strength > seen.strength)
+            best.set(point.ssid, point);
+    }
+    return [...best.values()]
+        .sort((a, b) => (b.ssid === activeSsid) - (a.ssid === activeSsid) ||
+            b.strength - a.strength || a.ssid.localeCompare(b.ssid))
+        .slice(0, max);
+}
