@@ -1,3 +1,11 @@
+kancil-gnome-shell-extension (0.1.20-1) sinambung; urgency=medium
+
+  * Opening the Control Center (a long press on the face) while it is
+    already running brings it back from the background. If it does not
+    respond, it is stopped and opened again.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Tue, 22 Dec 2026 20:41:56 +0700
+
 kancil-gnome-shell-extension (0.1.19-1) sinambung; urgency=medium
 
   * Control Center: the Touchscreen switch is always shown. It is greyed

@@ -2334,6 +2334,24 @@ export class PreschoolMode {
         this._ext._indicator._launchApp(target, info, appId);
     }
 
+    // Bring an already running window back to the front, the way _launch
+    // does for apps (the Control Center, from a long press on the face).
+    bringForward(window) {
+        let target = this._tracker.get_window_app(window);
+        let running = Shell.AppSystem.get_default().get_running()
+            .filter(app => app.get_windows().some(w => this._isAppWindow(w)));
+        for (let app of running) {
+            if (app !== target)
+                this._sendToBackground(app);
+        }
+        if (target)
+            this._recentApps = touchRecent(this._recentApps, target.get_id());
+        this._hideHome(false);
+        if (window.minimized)
+            window.unminimize();
+        Main.activateWindow(window);
+    }
+
     _closeCurrentApp() {
         // With a dialog in front (a save dialog, say), close only that: the
         // app may be asking about unsaved work.

@@ -51,6 +51,22 @@ import {
 // Praya and Kancil are both on (see _queueRivalsCheck).
 const RIVALS_CHECK_MS = 300;
 
+const KANCIL_CONTROL_CENTER_ID = 'id.blankonlinux.KancilControlCenter';
+// A Control Center with no window after this long is stuck while starting.
+const KANCIL_CONTROL_CENTER_START_US = 20 * GLib.USEC_PER_SEC;
+
+// How long to wait for the answer to the shell's ping: mutter's own
+// check-alive-timeout (5 s by default), plus a second.
+function aliveWaitMs() {
+    let timeout = 5000;
+    try {
+        timeout = new Gio.Settings({schema_id: 'org.gnome.mutter'}).get_uint('check-alive-timeout') || timeout;
+    } catch {
+        // Older mutter without the key: its default.
+    }
+    return timeout + 1000;
+}
+
 // D-Bus constants for posture service
 const POSTURE_BUS_NAME = 'com.github.blankon.praya';
 const POSTURE_SERVICE_INTERFACE = 'com.github.blankon.Praya.Posture';
@@ -310,8 +326,10 @@ export default class KancilExtension extends Extension {
     }
 
     openKancilControlCenter(page = null) {
-        if (this._kancilControlCenter)
-            return; // It is a unique app; a second start would just raise it.
+        if (this._kancilControlCenter) {
+            this._raiseKancilControlCenter(page);
+            return;
+        }
         let script = GLib.build_filenamev([this.path, 'kancil-control-center.py']);
         try {
             let launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
@@ -322,15 +340,80 @@ export default class KancilExtension extends Extension {
             let argv = ['python3', script];
             if (page)
                 argv.push(`--page=${page}`);
-            this._kancilControlCenter = launcher.spawnv(argv);
-            this._kancilControlCenter.wait_async(null, () => {
+            let proc = launcher.spawnv(argv);
+            this._kancilControlCenter = proc;
+            this._kancilControlCenterStarted = GLib.get_monotonic_time();
+            proc.wait_async(null, () => {
+                if (this._kancilControlCenter !== proc)
+                    return;
                 this._kancilControlCenter = null;
                 this._kancil?.refresh();
+                // Stopped because it did not respond: start it again.
+                if (this._kancilControlCenterReopen !== undefined) {
+                    let reopenPage = this._kancilControlCenterReopen;
+                    this._kancilControlCenterReopen = undefined;
+                    this.openKancilControlCenter(reopenPage);
+                }
             });
         } catch (e) {
             log(`Kancil: could not start the Control Center: ${e.message}`);
             this._kancilControlCenter = null;
         }
+    }
+
+    _kancilControlCenterWindows() {
+        let pid = Number(this._kancilControlCenter?.get_identifier());
+        return global.get_window_actors()
+            .map(actor => actor.meta_window)
+            .filter(w => w.get_window_type() === Meta.WindowType.NORMAL &&
+                (w.get_pid() === pid ||
+                 w.get_gtk_application_id() === KANCIL_CONTROL_CENTER_ID));
+    }
+
+    // The Control Center is already running, maybe in the background behind
+    // the child's apps: bring it back as it was. If it does not answer (the
+    // shell pings it), stop it and start it again.
+    _raiseKancilControlCenter(page) {
+        let proc = this._kancilControlCenter;
+        let windows = this._kancilControlCenterWindows();
+        let window = windows.find(w => !w.get_transient_for()) ?? windows[0];
+        if (!window) {
+            // Still starting; or stuck before it ever showed a window.
+            let waited = GLib.get_monotonic_time() - (this._kancilControlCenterStarted ?? 0);
+            if (waited > KANCIL_CONTROL_CENTER_START_US)
+                this._restartKancilControlCenter(page);
+            return;
+        }
+        let time = global.get_current_time();
+        if (this._preschool?.active) {
+            this._preschool.bringForward(window);
+        } else {
+            if (window.minimized)
+                window.unminimize();
+            Main.activateWindow(window, time);
+        }
+
+        window.check_alive(time);
+        if (this._kancilAliveId)
+            GLib.source_remove(this._kancilAliveId);
+        this._kancilAliveId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, aliveWaitMs(), () => {
+            this._kancilAliveId = 0;
+            if (this._kancilControlCenter === proc && !window.is_alive) {
+                log('Kancil: the Control Center does not respond; starting it again');
+                this._restartKancilControlCenter(page);
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _restartKancilControlCenter(page) {
+        if (!this._kancilControlCenter) {
+            this.openKancilControlCenter(page);
+            return;
+        }
+        // Started again when it has exited (see openKancilControlCenter).
+        this._kancilControlCenterReopen = page;
+        this._kancilControlCenter.force_exit();
     }
 
     _loadServicesConfig() {
@@ -2564,6 +2647,11 @@ export default class KancilExtension extends Extension {
         this._kancilAppTimeUp = null;
         this._kancilBanner?.hide();
         this._kancilBanner = null;
+        if (this._kancilAliveId) {
+            GLib.source_remove(this._kancilAliveId);
+            this._kancilAliveId = 0;
+        }
+        this._kancilControlCenterReopen = undefined;
         if (this._kancilControlCenter) {
             this._kancilControlCenter.force_exit();
             this._kancilControlCenter = null;
