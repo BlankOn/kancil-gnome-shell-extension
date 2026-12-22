@@ -1,3 +1,10 @@
+kancil-gnome-shell-extension (0.1.22-1) sinambung; urgency=medium
+
+  * "Bersihkan memori" force closes every open app at once, including
+    the ones waiting in the background, instead of asking them to close.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Tue, 22 Dec 2026 21:57:24 +0700
+
 kancil-gnome-shell-extension (0.1.21-1) sinambung; urgency=medium
 
   * Home: a smaller "Bersihkan memori" (Clear memory) button before the

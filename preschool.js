@@ -71,8 +71,6 @@ const HOME_MARGIN = 10;
 const APP_TITLE_ICON_SIZE = 26;
 // Apps the big close button really closes; others go to the background.
 // By application id, so it also works without the app's desktop file.
-// After "Clear memory", apps still open this long later are stopped.
-const CLEAR_MEMORY_KILL_MS = 6000;
 const REALLY_CLOSE_APP_IDS = ['id.blankonlinux.KancilControlCenter'];
 // Background and text of a tile whose app's time is up today.
 const TIME_UP_TILE_COLORS = ['#B4B2A9', '#444441'];
@@ -2375,32 +2373,23 @@ export class PreschoolMode {
         Main.activateWindow(window);
     }
 
-    // "Clear memory" on home: close every open app, the one in front and
-    // those waiting in the background. An app still running a few seconds
-    // later is asked to quit, and then stopped, unless it is asking about
-    // unsaved work (a dialog is open).
+    // "Clear memory" on home: force close every open app at once, the one in
+    // front and those waiting in the background (minimized). They are not
+    // asked first: unsaved work is lost.
     _clearMemory() {
-        let appSystem = Shell.AppSystem.get_default();
-        let running = appSystem.get_running()
-            .filter(app => app.get_windows().some(w => this._isAppWindow(w)));
+        let windows = global.get_window_actors()
+            .map(actor => actor.meta_window)
+            .filter(w => this._isAppWindow(w) || this._isDialogWindow(w));
+        let pids = new Set();
+        for (let window of windows) {
+            let pid = window.get_pid();
+            if (pid > 0 && pids.has(pid))
+                continue; // kill() stops the whole client: once is enough.
+            pids.add(pid);
+            console.log(`Kancil: clearing memory, stopping ${window.get_wm_class() ?? 'a window'} (${pid})`);
+            window.kill();
+        }
         this._recentApps = [];
-        for (let app of running)
-            this._closeApp(app);
-        GLib.timeout_add(GLib.PRIORITY_DEFAULT, CLEAR_MEMORY_KILL_MS, () => {
-            if (!this._active)
-                return GLib.SOURCE_REMOVE;
-            for (let app of running) {
-                let windows = app.get_windows();
-                if (windows.some(w => this._isDialogWindow(w)))
-                    continue;
-                let window = windows.find(w => this._isAppWindow(w));
-                if (window) {
-                    console.log(`Kancil: ${app.get_id()} did not close; stopping it`);
-                    window.kill();
-                }
-            }
-            return GLib.SOURCE_REMOVE;
-        });
     }
 
     _closeCurrentApp() {
