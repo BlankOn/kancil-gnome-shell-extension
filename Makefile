@@ -17,7 +17,7 @@ UUID = $(shell tools/gen-distro.sh --print-uuid 2>/dev/null)
 EXT_DIR = $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 EXT_FILES = extension.js indicator.js constants.js chatbot.js chatbotEndpoint.js taskbar.js \
 	translations.js touch-helper.js startButton.js searchProviders.js \
-	searchResults.js searchEngine.js powerIndicator.js rivals.js kancilMode.js kancilClient.js preschool.js displayScale.js restScreen.js distro.js metadata.json \
+	searchResults.js searchEngine.js powerIndicator.js rivals.js kancilMode.js kancilClient.js preschool.js displayScale.js restScreen.js sessionRepair.js distro.js metadata.json \
 	contributors.py stylesheet.css lowspec-dialog.py kancil-preferences.py distro.py assets locale \
 	kancil_control.py kancil-control-center.py
 

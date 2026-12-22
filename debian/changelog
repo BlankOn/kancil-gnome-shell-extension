@@ -1,3 +1,14 @@
+kancil-gnome-shell-extension (0.1.21-1) sinambung; urgency=medium
+
+  * Home: a smaller "Bersihkan memori" (Clear memory) button before the
+    power button closes every open app; one that does not close within a
+    few seconds is stopped, unless it is asking about unsaved work.
+  * Apps no longer hang at the spinning cursor after logging out and in
+    again: a portal service left over from the previous session (an app
+    started it again while logging out) is restarted at login.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Tue, 22 Dec 2026 21:20:36 +0700
+
 kancil-gnome-shell-extension (0.1.20-1) sinambung; urgency=medium
 
   * Opening the Control Center (a long press on the face) while it is

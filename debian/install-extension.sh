@@ -30,7 +30,7 @@ install -d "$EXT"
 # Variant-agnostic sources.
 for f in extension.js indicator.js constants.js chatbot.js chatbotEndpoint.js taskbar.js \
 	translations.js touch-helper.js startButton.js searchProviders.js \
-	searchResults.js searchEngine.js powerIndicator.js rivals.js kancilMode.js kancilClient.js preschool.js displayScale.js restScreen.js \
+	searchResults.js searchEngine.js powerIndicator.js rivals.js kancilMode.js kancilClient.js preschool.js displayScale.js restScreen.js sessionRepair.js \
 	contributors.py kancil_control.py stylesheet.css; do
 	install -m 644 "$f" "$EXT/"
 done

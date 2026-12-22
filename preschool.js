@@ -71,6 +71,8 @@ const HOME_MARGIN = 10;
 const APP_TITLE_ICON_SIZE = 26;
 // Apps the big close button really closes; others go to the background.
 // By application id, so it also works without the app's desktop file.
+// After "Clear memory", apps still open this long later are stopped.
+const CLEAR_MEMORY_KILL_MS = 6000;
 const REALLY_CLOSE_APP_IDS = ['id.blankonlinux.KancilControlCenter'];
 // Background and text of a tile whose app's time is up today.
 const TIME_UP_TILE_COLORS = ['#B4B2A9', '#444441'];
@@ -251,7 +253,7 @@ function settingsFor(schemaId) {
 // Home: the almost full-screen Kancil panel with big app tiles
 // ---------------------------------------------------------------------------
 class PreschoolHome {
-    constructor({onLaunch, onParentHold, onPower}) {
+    constructor({onLaunch, onParentHold, onPower, onClearMemory}) {
         this._onLaunch = onLaunch;
         this._onParentHold = onParentHold;
         this._timeUp = new Set();
@@ -339,6 +341,26 @@ class PreschoolHome {
         topRow.add_child(header);
         topRow.add_child(this._search);
         topRow.add_child(new St.Widget({x_expand: true}));
+        // Before it, smaller: close every open app, to free the memory
+        // that apps waiting in the background hold.
+        this._clearButton = new St.Button({
+            style_class: 'kancil-preschool-clear',
+            can_focus: true,
+            reactive: true,
+            track_hover: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        let clearBox = new St.BoxLayout({style_class: 'kancil-preschool-clear-box'});
+        clearBox.add_child(new St.Icon({icon_name: 'edit-clear-all-symbolic', icon_size: 16}));
+        this._clearLabel = new St.Label({
+            text: _('Clear memory'),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        clearBox.add_child(this._clearLabel);
+        this._clearButton.set_child(clearBox);
+        connectClickHandler(this._clearButton, () => onClearMemory?.());
+        topRow.add_child(this._clearButton);
+
         this._powerButton = new St.Button({
             style_class: 'kancil-preschool-power',
             child: new St.Icon({icon_name: 'system-shutdown-symbolic', icon_size: 32}),
@@ -1603,6 +1625,7 @@ export class PreschoolMode {
             onLaunch: id => this._launch(id),
             onParentHold: () => this._ext.openKancilControlCenter(),
             onPower: () => this._power.open(),
+            onClearMemory: () => this._clearMemory(),
         });
         this._power = new PreschoolPowerDialog({onChoose: action => this._endSession(action)});
         this._patchEndSessionDialog();
@@ -2350,6 +2373,34 @@ export class PreschoolMode {
         if (window.minimized)
             window.unminimize();
         Main.activateWindow(window);
+    }
+
+    // "Clear memory" on home: close every open app, the one in front and
+    // those waiting in the background. An app still running a few seconds
+    // later is asked to quit, and then stopped, unless it is asking about
+    // unsaved work (a dialog is open).
+    _clearMemory() {
+        let appSystem = Shell.AppSystem.get_default();
+        let running = appSystem.get_running()
+            .filter(app => app.get_windows().some(w => this._isAppWindow(w)));
+        this._recentApps = [];
+        for (let app of running)
+            this._closeApp(app);
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, CLEAR_MEMORY_KILL_MS, () => {
+            if (!this._active)
+                return GLib.SOURCE_REMOVE;
+            for (let app of running) {
+                let windows = app.get_windows();
+                if (windows.some(w => this._isDialogWindow(w)))
+                    continue;
+                let window = windows.find(w => this._isAppWindow(w));
+                if (window) {
+                    console.log(`Kancil: ${app.get_id()} did not close; stopping it`);
+                    window.kill();
+                }
+            }
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     _closeCurrentApp() {

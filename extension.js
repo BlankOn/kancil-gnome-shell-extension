@@ -33,6 +33,7 @@ import { KancilTaskbar } from './taskbar.js';
 import { KancilClient } from './kancilClient.js';
 import { isPreschool } from './kancilMode.js';
 import { PreschoolMode } from './preschool.js';
+import { repairLeftoverPortal } from './sessionRepair.js';
 import {
     KancilAppTimeUp,
     KancilBanner,
@@ -77,6 +78,12 @@ export default class KancilExtension extends Extension {
         // Kancil and Praya cannot be on together: the one turned on last
         // wins (see rivals.js).
         this._watchRivals();
+        // Apps hang at the spinner when a previous session left its portal
+        // behind (see sessionRepair.js). Once per shell.
+        if (!this._portalChecked) {
+            this._portalChecked = true;
+            repairLeftoverPortal();
+        }
         // Load services configuration
         this._loadServicesConfig();
 

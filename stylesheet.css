@@ -710,6 +710,28 @@
     height: 64px;
 }
 
+/* Top right of home, before the power button: close every open app. */
+.kancil-preschool-clear {
+    background-color: #F1EFE8;
+    color: #444441;
+    border-radius: 999px;
+    height: 34px;
+    padding: 0 12px;
+    margin-right: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.kancil-preschool-clear:hover,
+.kancil-preschool-clear:focus {
+    background-color: #D3D1C7;
+    color: #2C2C2A;
+}
+
+.kancil-preschool-clear-box {
+    spacing: 6px;
+}
+
 /* Top right of home: turn off, restart, log out. */
 .kancil-preschool-power {
     background-color: #E24B4A;

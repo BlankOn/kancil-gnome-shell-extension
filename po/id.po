@@ -1016,6 +1016,10 @@ msgstr "Sudah selesai main?"
 msgid "Turn off"
 msgstr "Matikan"
 
+#: preschool.js
+msgid "Clear memory"
+msgstr "Bersihkan memori"
+
 #: kancil-control-center.py
 msgid "Watch"
 msgstr "Nonton"
