@@ -37,6 +37,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import NM from 'gi://NM';
+import Polkit from 'gi://Polkit';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -1599,6 +1600,27 @@ class PreschoolBrightness extends PreschoolSliderButton {
     }
 }
 
+function isEnterprise(ap) {
+    let x8021 = NM['80211ApSecurityFlags'].KEY_MGMT_802_1X;
+    return Boolean((ap.get_wpa_flags() & x8021) || (ap.get_rsn_flags() & x8021));
+}
+
+// Whether this account may add Wi-Fi networks for the whole computer (as
+// GNOME's Wi-Fi menu checks); otherwise new ones are for this account only.
+let _mayShare = null;
+function mayShareNetworks() {
+    if (_mayShare === null) {
+        try {
+            _mayShare = Polkit.Permission.new_sync(
+                'org.freedesktop.NetworkManager.settings.modify.system', null, null)
+                ?.get_allowed() ?? false;
+        } catch {
+            _mayShare = false;
+        }
+    }
+    return _mayShare;
+}
+
 // Network, before the battery: Wi-Fi (with its signal) or the cable. A tap
 // shows what the computer is connected to and the Wi-Fi networks around;
 // tapping one connects to it. A new network with a password gets GNOME's
@@ -1805,6 +1827,8 @@ class PreschoolNetwork extends PreschoolPopupButton {
         }
         let activeName = state.kind === 'wifi' ? state.name : null;
         let networks = wifiNetworks(points, activeName);
+        for (let network of networks)
+            network.points = points.filter(p => p.ssid === network.ssid && p.device === network.device);
         if (networks.length === 0) {
             this._list.add_child(new St.Label({
                 style_class: 'kancil-preschool-network-empty',
@@ -1848,10 +1872,13 @@ class PreschoolNetwork extends PreschoolPopupButton {
         return row;
     }
 
-    _connect({ap, device, ssid}) {
+    // Like GNOME's own Wi-Fi menu (ui/status/network.js). Saved connections
+    // are matched with ap.connection_valid(): ap/device.filter_connections()
+    // hand back an array GJS cannot free, which crashed the shell.
+    _connect({ap, device, ssid, points}) {
         let client = this._client;
-        // A network used before has a saved connection (with its password).
-        let saved = ap.filter_connections(device.filter_connections(client.get_connections()));
+        let sameName = points.map(p => p.ap);
+        let [saved] = client.get_connections().filter(c => sameName.some(a => a.connection_valid(c)));
         let done = (method, result) => {
             try {
                 client[method](result);
@@ -1860,11 +1887,29 @@ class PreschoolNetwork extends PreschoolPopupButton {
             }
             this._queueSync();
         };
-        if (saved.length > 0) {
-            client.activate_connection_async(saved[0], device, ap.get_path(), null,
+        if (saved) {
+            client.activate_connection_async(saved, device, null, null,
                 (_c, result) => done('activate_connection_finish', result));
+        } else if (isEnterprise(ap)) {
+            // A school or office network with a user name: GNOME Settings
+            // asks for it.
+            let devicePath = NM.Object.prototype.get_path.call(device);
+            try {
+                GLib.spawn_async(null, ['gnome-control-center', 'wifi', 'connect-8021x-wifi',
+                    devicePath, ap.get_path()], null, GLib.SpawnFlags.SEARCH_PATH, null);
+            } catch (e) {
+                console.warn(`Kancil: could not open Settings for ${ssid}: ${e.message}`);
+            }
         } else {
-            client.add_and_activate_connection_async(null, device, ap.get_path(), null,
+            // A new network. Only for this account, unless it may change the
+            // computer's network settings; GNOME asks for the password.
+            let connection = new NM.SimpleConnection();
+            if (!mayShareNetworks()) {
+                let setting = new NM.SettingConnection();
+                setting.add_permission('user', GLib.get_user_name(), null);
+                connection.add_setting(setting);
+            }
+            client.add_and_activate_connection_async(connection, device, ap.get_path(), null,
                 (_c, result) => done('add_and_activate_connection_finish', result));
         }
         // GNOME's password dialog opens under Kancil's home and popups:
@@ -2589,8 +2634,8 @@ export class PreschoolMode {
     // ---- actions -----------------------------------------------------------
 
     _onLogo() {
-        this._volume.closePopup();
-        this._brightness.closePopup();
+        for (let button of this._barButtons())
+            button.closePopup();
         if (!this._home.shown) {
             this._showHome();
             return;
@@ -2610,20 +2655,33 @@ export class PreschoolMode {
         this._updateTopBar();
         if (this._homeOutsideId)
             return;
-        // Close home on a tap anywhere outside it. The logo is left out: its
-        // own handler toggles home.
+        // Close home on a tap anywhere outside it. The top bar is left out
+        // (the logo toggles home itself; the volume, brightness and network
+        // buttons open their popups over it), and so are those popups and
+        // the layer that closes them.
         this._homeOutsideId = global.stage.connect('captured-event', (_actor, event) => {
             let type = event.type();
             if (type !== Clutter.EventType.BUTTON_PRESS && type !== Clutter.EventType.TOUCH_BEGIN)
                 return Clutter.EVENT_PROPAGATE;
             let [x, y] = event.get_coords();
             let target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
-            if (target && !this._home.actor.contains(target) &&
-                !this._power.actor.contains(target) &&
-                !this._ext._indicator.contains(target))
+            if (target && !this._keepsHomeOpen(target))
                 this._hideHome();
             return Clutter.EVENT_PROPAGATE;
         });
+    }
+
+    _barButtons() {
+        return [this._volume, this._brightness, this._network].filter(Boolean);
+    }
+
+    _keepsHomeOpen(target) {
+        if (this._home.actor.contains(target) || this._power.actor.contains(target) ||
+            this._ext._indicator.contains(target) ||
+            Main.layoutManager.panelBox.contains(target))
+            return true;
+        return this._barButtons().some(button =>
+            button._popup.contains(target) || target === button._scrim);
     }
 
     // Close home and, peek-style, go back to the running app if any

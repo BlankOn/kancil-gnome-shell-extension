@@ -1,3 +1,13 @@
+kancil-gnome-shell-extension (0.1.24-1) sinambung; urgency=medium
+
+  * Network button: tapping a saved Wi-Fi network no longer crashes the
+    shell (and ends the session). Connections are matched and made the
+    way GNOME's own Wi-Fi menu does; a new network is saved for this
+    account only when it may not change the computer's settings.
+  * Taps on the top bar and its popups no longer close home.
+
+ -- BlankOn Linux <blankon-dev@googlegroups.com>  Fri, 25 Dec 2026 14:07:37 +0700
+
 kancil-gnome-shell-extension (0.1.23-1) sinambung; urgency=medium
 
   * Preschool top bar: a network button before the battery (Wi-Fi with
